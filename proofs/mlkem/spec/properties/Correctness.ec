@@ -8,7 +8,8 @@ from JazzEC require import Array25 Array256 Array384 Array128 Array168  Array32.
 (*---*) import BitEncoding BitChunking BS2Int.
 (*---*) import RField RealOrder IntOrder IntID.
 
-require import MLKEMLib DistrExtra.
+from Spec require import MLKEMLib.
+require import DistrExtra.
 require NttResidue.
 from Spec require import GFq Rq Symmetric Sampling Serialization.
 from Spec require MLKEM.
