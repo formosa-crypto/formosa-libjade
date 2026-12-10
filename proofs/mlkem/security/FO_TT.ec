@@ -1443,7 +1443,11 @@ proof.
   proc; if => //; inline *; wp.
   rcondf{1} ^if; 1: by auto.
   rcondf{2} ^if; 1: by auto.
-  auto => />; smt (get_setE).
+  auto => /> &2 hee hx r _; split => hxm hl; have {hee} hee := hee hl.
+  + by rewrite get_set_sameE oget_some; apply eq_except_set_eq.
+  apply/eq_exceptP => y hy; rewrite get_setE.
+  case: (y = x{2}) => [->|_]; last by move/eq_exceptP: hee; apply.
+  by rewrite -some_oget.
 qed.
 
 local lemma H_bad_Orclb1' &m : 
