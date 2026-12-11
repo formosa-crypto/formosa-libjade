@@ -732,6 +732,63 @@ transitivity SampleS.sample (true ==> ={res}) (true ==> ={res}) => //; 1: exact 
 by proc; inline *; auto.
 qed.
 
+(* The same with the leakage of ExpandS (ExpandSL): over a fresh oracle,
+   the acceptance patterns are independent of s1 and s2 *)
+equiv rbpL_ro_fresh (x : W8.t list) (m0 : (W8.t list * int, W8.t list) fmap) :
+  RejBoundedPolyL(XOFS_O(RO_S.RO)).sample ~ RejBoundedPolyL(XOFS_F).sample :
+  ={rho} /\ Bytes66.to_list rho{1} = x /\ RO_S.RO.m{1} = m0 /\ (forall c, (x, c) \notin m0)
+  ==> ={res} /\ forall (y : W8.t list * int), y.`1 <> x => RO_S.RO.m{1}.[y] = m0.[y].
+proof.
+proc; inline XOFS_O(RO_S.RO).init XOFS_F.init.
+while (={j, a, bs} /\ Bytes66.to_list XOFS_O.seed{1} = x /\ XOFS_O.pos{1} = XOFS_F.pos{2} /\
+       sfresh_inv x m0 RO_S.RO.m{1} XOFS_F.pos{2} XOFS_F.buf{2}).
+- by wp; call (next_ro_fresh x m0); auto.
+by auto => /> &2 hn; rewrite /sfresh_inv /= => />; smt().
+qed.
+
+equiv expandSL_ro_fresh : ExpandSL(XOFS_O(RO_S.RO)).sample ~ ExpandSL(XOFS_F).sample :
+  ={rho} /\ RO_S.RO.m{1} = empty ==> ={res}.
+proof.
+have hlk : lvec + kvec <= 65536 by smt(param_sets).
+proc.
+while (={r, s2, sl, rho} /\ 0 <= r{1} /\ sfresh_from rho{1} RO_S.RO.m{1} (r{1} + lvec)).
+- wp; exlim rho{1}, r{1}, RO_S.RO.m{1} => rho0 r0 m0.
+  call (rbpL_ro_fresh (Bytes66.to_list (sseed rho0 (r0 + lvec))) m0).
+  auto => /> hr hm hk; split; 1: by move=> c; apply hm; smt(gt0_l).
+  move=> _ _ m' hf; split; 1: smt().
+  rewrite (_ : r0 + 1 + lvec = r0 + lvec + 1) 1:/#.
+  by apply (sfresh_from_step _ _ _ _ _ hm hf); smt(gt0_l).
+wp; while (={r, s1, s2, sl, rho} /\ 0 <= r{1} <= lvec /\ sfresh_from rho{1} RO_S.RO.m{1} r{1}).
+- wp; exlim rho{1}, r{1}, RO_S.RO.m{1} => rho0 r0 m0.
+  call (rbpL_ro_fresh (Bytes66.to_list (sseed rho0 r0)) m0).
+  auto => /> hr hr' hm hl; split; 1: by move=> c; apply hm; smt(gt0_k).
+  by move=> _ _ m' hf; split; [smt() | apply (sfresh_from_step _ _ _ _ _ hm hf)].
+auto => /> &2; split; 1: by move=> r' c _; rewrite mem_empty.
+by move=> m r _ h1 h2 h3; rewrite (_ : r = lvec) 1:/#.
+qed.
+
+module SS7L = {
+  proc sample() : (polylvec * polykvec) * leakage = {
+    var s1, s2, sl;
+    s1 <$ dpolyl (dpoly (-Eta) Eta);
+    s2 <$ dpolyk (dpoly (-Eta) Eta);
+    sl <@ SampleSL.pats(lvec + kvec);
+    return ((s1, s2), sl);
+  }
+}.
+
+lemma expandSL_fresh :
+  equiv[ExpandSL(XOFS_O(RO_S.RO)).sample ~ SS7L.sample : RO_S.RO.m{1} = empty ==> ={res}].
+proof.
+transitivity ExpandSL(XOFS_F).sample
+  (={rho} /\ RO_S.RO.m{1} = empty ==> ={res}) (true ==> ={res}) => //.
+- by move=> &1 _ h; exists arg{1}.
+- exact expandSL_ro_fresh.
+transitivity SampleSL.sample (true ==> ={res}) (true ==> ={res}) => //; 1: exact ExpandSL_fresh.
+proc; inline SampleS.sample SampleS.l SampleS.k; wp.
+by call (: true); [sim | auto].
+qed.
+
 module SR7 = {
   proc a() : Bytes32.t = {
     var r0, rho;

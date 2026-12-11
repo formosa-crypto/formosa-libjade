@@ -14,6 +14,11 @@ require DParams DRing DVect SampleInBallEquiv PROM.
       SampleInBall (its sign bytes and the pairs (position, byte) of its
       rejection loop), [c] and the outcomes of the rejection tests that are
       performed
+    - the leakage of key generation ([keygen_leak]): [rho] and the
+      acceptance patterns of the sampling of [s1] and [s2] (FIPS 204: the
+      acceptance bits of the half-bytes read by RejBoundedPoly), drawn
+      independently of [s1] and [s2]; it is simulatable from the public
+      key ([Wrap])
     - hash-then-sign: mu <- Hmu(tr, m), tr <- Htr(pk)
     - a bounded signing loop and the FIPS 204 range for y
     The file also defines the EF-CMA security game of the scheme (random
@@ -211,6 +216,13 @@ op rho_leak (rho : seed) : leakage = [List (map Int (rho_enc rho))].
 
 op [lossless full uniform] dseed : seed distr.
 
+(* The leakage of the sampling of the secret vectors [s1] and [s2] by key
+   generation (FIPS 204: the acceptance bits of the half-bytes read by the
+   l + k runs of RejBoundedPoly). Over a fresh XOF it is independent of
+   [s1] and [s2] (spec/properties/MLDSA_ExpandS.ec, [ExpandSL_fresh]): the
+   target draws it independently. *)
+op [lossless] dkpat : leakage distr.
+
 type PK = seed * high2 list.
 type SK = seed * tr_t * vector * vector * vector.
 type response_t = vector * hint_t list.
@@ -353,6 +365,21 @@ module MLDSA (XA : XOF_A, XC : SIB.XOF_t, Htr : Hash_tr, Hmu : Hash_mu, Hct : Ha
     pk  <- (rho, base2highbitsV t);
     tr  <@ Htr.get(pk);
     return (pk, (rho, tr, s1, s2, base2lowbitsV t));
+  }
+
+  (* [keygen] with its leakage: [rho] and the acceptance patterns of the
+     sampling of [s1] and [s2] *)
+  proc keygen_leak() : PK * SK * leakage = {
+    var rho, mA, la, s1, s2, lp, t, pk, tr;
+    rho <$ dseed;
+    (mA, la) <@ ExpandA(XA).get(rho);
+    s1  <$ dvector (dRq_ eta_) l;
+    s2  <$ dvector (dRq_ eta_) k;
+    lp  <$ dkpat;
+    t   <- mA *^ s1 + s2;
+    pk  <- (rho, base2highbitsV t);
+    tr  <@ Htr.get(pk);
+    return (pk, (rho, tr, s1, s2, base2lowbitsV t), lcat (rho_leak rho) lp);
   }
 
   proc sign(sk : SK, m : M) : Sig option * leakage = {
@@ -515,6 +542,74 @@ module EF_CMA_MLDSA (A : Adv_EFCMA) = {
     return nrqs <= qS /\ is_valid /\ is_fresh;
   }
 }.
+
+(* The game with the leakage of key generation given to the adversary,
+   together with the public key *)
+module type Adv_EFCMA_L (XA : XOF_A) (XC : SIB.XOF_t) (Htr : Hash_tr)
+                        (Hmu : Hash_mu) (Hct : Hash_ct) (O : SOracle_CMA) = {
+  proc forge(pk : PK, kl : leakage) : M * Sig
+}.
+
+module EF_CMA_MLDSA_L (A : Adv_EFCMA_L) = {
+  module S = MLDSA(XA.RO, SIB.XOF.RO, ROtr.RO, ROmu.RO, ROct.RO)
+  module O = O_CMA(XA.RO, SIB.XOF.RO, ROtr.RO, ROmu.RO, ROct.RO)
+
+  proc main() : bool = {
+    var pk, sk, kl, m, sig, nrqs;
+    var is_valid, is_fresh;
+
+    ROs.init();
+    (pk, sk, kl) <@ S.keygen_leak();
+    O.init(sk);
+    (m, sig) <@ A(XA.RO, SIB.XOF.RO, ROtr.RO, ROmu.RO, ROct.RO, O).forge(pk, kl);
+    is_valid <@ S.verify(pk, m, sig);
+    is_fresh <@ O.fresh(m);
+    nrqs <@ O.nr_queries();
+    return nrqs <= qS /\ is_valid /\ is_fresh;
+  }
+}.
+
+(* The leakage of key generation is simulatable from the public key: the
+   wrapper draws the acceptance patterns itself (no oracle query) *)
+module (Wrap (A : Adv_EFCMA_L) : Adv_EFCMA) (XA : XOF_A) (XC : SIB.XOF_t) (Htr : Hash_tr)
+       (Hmu : Hash_mu) (Hct : Hash_ct) (O : SOracle_CMA) = {
+  proc forge(pk : PK) : M * Sig = {
+    var lp, r;
+    lp <$ dkpat;
+    r <@ A(XA, XC, Htr, Hmu, Hct, O).forge(pk, lcat (rho_leak pk.`1) lp);
+    return r;
+  }
+}.
+
+section WrapKeygen.
+
+declare module A <: Adv_EFCMA_L {-XA.RO, -SIB.XOF.RO, -ROtr.RO, -ROmu.RO, -ROct.RO, -O_CMA}.
+
+lemma EF_CMA_L_Wrap &m :
+  Pr[EF_CMA_MLDSA_L(A).main() @ &m : res] = Pr[EF_CMA_MLDSA(Wrap(A)).main() @ &m : res].
+proof.
+byequiv => //; proc.
+inline{1} EF_CMA_MLDSA_L(A).S.keygen_leak.
+inline{2} EF_CMA_MLDSA(Wrap(A)).S.keygen Wrap(A, XA.RO, SIB.XOF.RO, ROtr.RO, ROmu.RO, ROct.RO,
+  EF_CMA_MLDSA(Wrap(A)).O).forge.
+(* the patterns are drawn after the hash of the public key on both sides *)
+swap{1} 6 3; swap{2} 12 -3.
+seq 11 12 : (={glob A, glob XA.RO, glob SIB.XOF.RO, glob ROtr.RO, glob ROmu.RO, glob ROct.RO,
+               glob O_CMA, pk, sk, lp} /\
+             kl{1} = lcat (rho_leak pk1{2}.`1) lp{2} /\ pk1{2} = pk{2}).
+- inline{1} 11; inline{2} 11; wp; rnd.
+  call (: ={ROtr.RO.m}); 1: by sim.
+  wp; rnd; rnd; call (: ={XA.RO.m}); 1: by sim.
+  by inline *; auto.
+inline{1} EF_CMA_MLDSA_L(A).O.fresh EF_CMA_MLDSA_L(A).O.nr_queries.
+inline{2} EF_CMA_MLDSA(Wrap(A)).O.fresh EF_CMA_MLDSA(Wrap(A)).O.nr_queries.
+wp; call (: ={glob XA.RO, glob SIB.XOF.RO, glob ROtr.RO, glob ROmu.RO, glob ROct.RO}); 1: by sim.
+wp; call (: ={glob XA.RO, glob SIB.XOF.RO, glob ROtr.RO, glob ROmu.RO, glob ROct.RO, glob O_CMA});
+  1..6: by sim.
+by auto => />.
+qed.
+
+end section WrapKeygen.
 
 (*************************************)
 (**** Query counting          ********)

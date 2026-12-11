@@ -37,8 +37,10 @@ import Round ZModQ Zq MLDSAParams.
        the weight of the hint exceeds w_hint (or -1).
    The test ||c t0|| < gamma2 is a public computation (c and t0 are leaked)
    and is not in the trace. Nothing else is leaked: the control flow of
-   ExpandA and of the loop is a function of the trace. Key generation and
-   verification return no trace (they ignore the leakage of ExpandA). *)
+   ExpandA and of the loop is a function of the trace. Key generation with
+   its leakage ([keygen_derand_leak]) leaks [rho_leak rho] and the
+   acceptance bits of ExpandS ([ExpandSL]), not the leakage of ExpandA (a
+   public function of rho); verification returns no trace. *)
 
 op poly_decl (p : poly) : decl = List (map (fun (c : coeff) => Int (asint c)) (Array256.to_list p)).
 op poly_leak (p : poly) : leakage = [poly_decl p].
@@ -152,6 +154,27 @@ module MLDSA(XOFA : XOF_RejNTTPoly, XOFS : XOF_RejBPoly, XOFSIB : XOF_SIB, RO : 
      tr <- H_tr pk;
      sk <@ SkEncDec.skEncode(rho,_K,tr,s1,s2,t0);
      return (sk,pk);
+  }
+
+  (* keygen_derand with its leakage: [rho_leak rho], then the leakage of
+     [ExpandSL] (the acceptance bits of the half-bytes read by the lvec +
+     kvec runs of RejBoundedPoly). The leakage of ExpandA is not part of it:
+     it is a public function of rho (which is in pk), and the public XOF. *)
+  proc keygen_derand_leak(eps : Bytes32.t) : (BytesSK.t * BytesPK.t) * leakage = {
+     var sk,rho,rhop,_K,_A,al,s1,s2,ss,sl,t,t1,t0,pk,tr,epsp,leakage;
+     epsp <- Bytes34.of_list (Bytes32.to_list eps ++ [W8.of_int kvec;W8.of_int lvec]);
+     (rho,rhop,_K) <- H_seed epsp;
+     leakage <- rho_leak rho;
+     (_A,al) <@ ExpandA(XOFA).sample(rho);
+     (ss,sl) <@ ExpandSL(XOFS).sample(rhop);
+     (s1,s2) <- ss;
+     leakage <- lcat leakage sl;
+     t <- invnttv (ntt_mulmxv _A (nttv s1)) + s2;
+     (t1,t0) <- Power2Round t;
+     pk <@ PkEncDec.pkEncode(rho,t1);
+     tr <- H_tr pk;
+     sk <@ SkEncDec.skEncode(rho,_K,tr,s1,s2,t0);
+     return ((sk,pk), leakage);
   }
 
   proc sign_derand(sk : BytesSK.t, m : W8.t list, coins : rnd_) : BytesSig.t option * leakage = {
@@ -296,6 +319,22 @@ module MLDSA(XOFA : XOF_RejNTTPoly, XOFS : XOF_RejBPoly, XOFSIB : XOF_SIB, RO : 
     return rb;
   }
 }.
+
+(* Forgetting the leakage gives keygen_derand *)
+equiv keygen_derand_leak_eq (XOFS <: XOF_RejBPoly) (XOFA <: XOF_RejNTTPoly {-XOFS})
+    (XOFSIB <: XOF_SIB) (RO <: LeakyRO) :
+  MLDSA(XOFA, XOFS, XOFSIB, RO).keygen_derand_leak ~
+  MLDSA(XOFA, XOFS, XOFSIB, RO).keygen_derand :
+  ={eps, glob XOFA, glob XOFS} ==> res{1}.`1 = res{2} /\ ={glob XOFA, glob XOFS}.
+proof.
+proc.
+seq 6 4 : (={rho, rhop, _K, _A, s1, s2, glob XOFA, glob XOFS}).
+- wp; call (ExpandSL_eq XOFS); wp; call (: ={glob XOFA}); 1: by sim.
+  by auto.
+wp; call (: true); 1: by sim.
+wp; call (: true); 1: by sim.
+by auto.
+qed.
 
 (* The eager decomposition is equivalent to the standard one.
    Stated for the concrete XOFs to avoid module restriction issues.
