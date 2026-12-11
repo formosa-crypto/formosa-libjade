@@ -158,7 +158,7 @@ hoare polyvec_pointwise_acc_h (a_ref b_ref : W16.t Array_vecn.t) (red_ : int) :
 proof.
 have rgk := kvec_rg.
 proc.
-seq 3 : (inc = kvec - 1 /\ i = 1 /\ red = red_ /\
+seq 2 : (i = 1 /\ red = red_ /\
          lift_array256 r = nttunpack (pacc (lift_polyvec a_ref) (lift_polyvec b_ref) 1) /\
          signed_bound_cxq r 0 256 2 /\
          lift_arrayvecn a = nttunpackv (lift_arrayvecn a_ref) /\
@@ -179,17 +179,17 @@ seq 2 : (i = kvec - 1 /\ red = red_ /\
          lift_arrayvecn a = nttunpackv (lift_arrayvecn a_ref) /\
          lift_arrayvecn b = nttunpackv (lift_arrayvecn b_ref) /\
          signed_boundvecn_cxq a 0 vecn 2 /\ signed_boundvecn_cxq b 0 vecn 2).
-- wp; while (1 <= i <= kvec - 1 /\ inc = kvec - 1 /\ red = red_ /\
+- wp; while (1 <= i <= kvec - 1 /\ red = red_ /\
          lift_array256 r = nttunpack (pacc (lift_polyvec a_ref) (lift_polyvec b_ref) i) /\
          signed_bound_cxq r 0 256 (2 * i) /\
          lift_arrayvecn a = nttunpackv (lift_arrayvecn a_ref) /\
          lift_arrayvecn b = nttunpackv (lift_arrayvecn b_ref) /\
          signed_boundvecn_cxq a 0 vecn 2 /\ signed_boundvecn_cxq b 0 vecn 2); last first.
-  + by auto => &hr [#] -> -> -> -> -> -> -> -> -> /= /#.
+  + by auto => &hr [#] -> -> -> -> -> -> -> -> /= /#.
   wp; ecall (poly_basemul_acc_avx2_h (2 * i)
            (nttunpack (pacc (lift_polyvec a_ref) (lift_polyvec b_ref) i))
            (lift_polyvec a_ref).[i] (lift_polyvec b_ref).[i]).
-  auto => &hr [#] i1 ik -> -> hr hrb ha hb hab hbb ilt.
+  auto => &hr [#] i1 ik -> hr hrb ha hb hab hbb ilt.
   rewrite -/(subarray256 a{hr} i{hr}) -/(subarray256 b{hr} i{hr}).
   have [-> ->] := slice_pre a{hr} a_ref i{hr} _ ha hab; first smt().
   have [-> ->] := slice_pre b{hr} b_ref i{hr} _ hb hbb; first smt().
@@ -221,8 +221,8 @@ qed.
 
 lemma polyvec_pointwise_acc_avx_ll : islossless M.__polyvec_pointwise_acc.
 proof.
-proc; seq 5 : true => //; last by if; [call poly_basemul_acc_red_ll | call poly_basemul_acc_ll].
-wp; while (true) (inc - i).
+proc; seq 4 : true => //; last by if; [call poly_basemul_acc_red_ll | call poly_basemul_acc_ll].
+wp; while (true) (kvec - 1 - i).
 + by move=> z; wp; call poly_basemul_acc_ll; auto => /#.
 by wp; call poly_basemul_ll; auto => /#.
 qed.
@@ -567,18 +567,17 @@ proof.
 proc => /=.
 
 (* the seed expansion: G(coins || kvec) splits into rho and the noise seed *)
-seq 16 5 : (#pre /\ publicseed{1} = rho{2} /\
+seq 19 5 : (#pre /\ publicseed{1} = rho{2} /\
             noiseseed{1} = (G_coins_ds coins{2}).`2 /\
             s{2} = (prg_kg_inner coins{2}).`2 /\
             e{2} = (prg_kg_inner coins{2}).`3).
 + (* the coins, copied into the hash input *)
-  seq 11 5 : (randomnessp{1} = coins{2} /\
+  seq 15 5 : (randomnessp{1} = coins{2} /\
               rho{2} = (G_coins_ds coins{2}).`1 /\
               s{2} = (prg_kg_inner coins{2}).`2 /\
               e{2} = (prg_kg_inner coins{2}).`3 /\
-              inc{1} = 4 /\
               (forall k, 0 <= k < 32 => inbuf{1}.[k] = randomnessp{1}.[k])).
-  + wp; while {1} (inc{1} = 4 /\ 0 <= i{1} <= 4 /\ randomnessp{1} = coins{2} /\
+  + wp; while {1} (0 <= i{1} <= 4 /\ randomnessp{1} = coins{2} /\
                    (forall k, 0 <= k < i{1}*8 => inbuf{1}.[k] = randomnessp{1}.[k]))
                   (4 - i{1}).
     + move => &m z; auto => /> &hr Hi0 Hi1 Hbnd Hgi; do split; 1..2,4:smt().
@@ -601,8 +600,8 @@ seq 16 5 : (#pre /\ publicseed{1} = rho{2} /\
     case (k = 32) => Hk.
     + by rewrite ifF 1:/# ?kvec_val.
     by rewrite ifT 1:/# Hbnd /#.
-  sp 2 0; conseq />.
-  while {1} (0 <= i{1} <= inc{1} /\ inc{1} = 4 /\
+  sp 1 0; conseq />.
+  while {1} (0 <= i{1} <= 4 /\
              buf{1} = Array64.init (fun k =>
                 if 0 <= k < 32 then rho{2}.[k]
                 else (G_coins_ds coins{2}).`2.[k - 32]) /\
@@ -724,8 +723,8 @@ seq 2 2 : (publicseed{1} = rho{2} /\ aa{1} = nttunpackm (unlift_matrix a{2}) /\
 seq 7 3 : (publicseed{1} = rho{2} /\
   sv{2} = BytesPKVec.init (fun i => sk{1}.[i]) /\
   tv{2} = BytesPKVec.init (fun i => aux_3{1}.[i])); last first.
-+ sp 3 0.
-  while {1} (inc{1} = 4 /\ 0 <= i{1} <= 4 /\ publicseed{1} = rho{2} /\
++ sp 2 0.
+  while {1} (0 <= i{1} <= 4 /\ publicseed{1} = rho{2} /\
              sv{2} = BytesPKVec.init (fun i => sk{1}.[i]) /\
              tv{2} = BytesPKVec.init (fun i => aux_3{1}.[i]) /\
              (forall k, 0 <= k < polyvec_bytes => pk{1}.[k] = aux_3{1}.[k]) /\
@@ -960,7 +959,7 @@ proof.
 proc => /=.
 
 (* the key decoding, the seed and the message *)
-seq 14 9 : (#pre /\ publicseed{1} = rho{2} /\
+seq 19 9 : (#pre /\ publicseed{1} = rho{2} /\
   lift_arrayvecn pkpv{1} =
     nttunpackv (Array_vecn.init (fun kk => incoeff (decode12_vec pk{2}.`1).[kk])) /\
   pos_boundvecn_cxq pkpv{1} 0 vecn 2 /\
@@ -968,9 +967,9 @@ seq 14 9 : (#pre /\ publicseed{1} = rho{2} /\
   lift_array256 k{1} = decompress_poly 1 (decode1 m{2}) /\
   pos_bound256_cxq k{1} 0 256 1 /\
   (rv{2}, e1{2}, e2{2}) = prg_enc_inner r{2}).
-+ seq 9 5 : #pre; 1: by auto.
++ seq 15 5 : #pre; 1: by auto.
   wp; ecall {1} (poly_frommsg_corr msgp{1}).
-  wp; while {1} (0 <= w{1} <= 4 /\ inc{1} = 4 /\ pk{1} = _pkp /\
+  wp; while {1} (0 <= w{1} <= 4 /\ pk{1} = _pkp /\
     (forall k, 0 <= k < w{1} * 8 => publicseed{1}.[k] = pk{1}.[polyvec_bytes + k])) (4 - w{1}).
   + move=> &m z; auto => /> &hr w0 w4 hw wlt.
     rewrite (addzC (kvec * 384 %/ 8)) pk_seed_offset; do split; 1,2,4: smt().

@@ -1478,10 +1478,10 @@ module M = {
     return t;
   }
   proc __rol_u64_ref (x:W64.t, i:int) : W64.t = {
+    var oF:bool;
+    var cF:bool;
     var t:W64.t;
     var hAS_BMI2:bool;
-    var  _0:bool;
-    var  _1:bool;
     hAS_BMI2 <@ __HAS_FEATURE (2, ((1 + 2) + 4));
     if (hAS_BMI2) {
       if ((i <> 0)) {
@@ -1491,7 +1491,7 @@ module M = {
       }
     } else {
       if ((i <> 0)) {
-        ( _0,  _1, t) <- (ROL_64 x (W8.of_int i));
+        (oF, cF, t) <- (ROL_64 x (W8.of_int i));
       } else {
         t <- x;
       }
@@ -1520,9 +1520,9 @@ module M = {
     return c;
   }
   proc __theta_rol_ref (c:W64.t Array5.t) : W64.t Array5.t = {
-    var aux:W64.t;
     var d:W64.t Array5.t;
     var x:int;
+    var aux:W64.t;
     d <- witness;
     x <- 0;
     while ((x < 5)) {
@@ -1535,12 +1535,12 @@ module M = {
     return d;
   }
   proc __rol_sum_ref (a:W64.t Array25.t, d:W64.t Array5.t, y:int) : W64.t Array5.t = {
-    var aux:W64.t;
     var b:W64.t Array5.t;
     var x:int;
     var x_:int;
     var y_:int;
     var r:int;
+    var aux:W64.t;
     b <- witness;
     x <- 0;
     while ((x < 5)) {
@@ -1637,6 +1637,8 @@ module M = {
   }
   proc __pround_basic_inlined (e:W64.t Array25.t, a:W64.t Array25.t) : 
   W64.t Array25.t = {
+    var oF:bool;
+    var cF:bool;
     var c679:W64.t Array5.t;
     var x682:W64.t;
     var t684:W64.t;
@@ -1814,64 +1816,6 @@ module M = {
     var t988:W64.t;
     var t989:W64.t;
     var t990:W64.t;
-    var  _0:bool;
-    var  _1:bool;
-    var  _2:bool;
-    var  _3:bool;
-    var  _4:bool;
-    var  _5:bool;
-    var  _6:bool;
-    var  _7:bool;
-    var  _8:bool;
-    var  _9:bool;
-    var  _10:bool;
-    var  _11:bool;
-    var  _12:bool;
-    var  _13:bool;
-    var  _14:bool;
-    var  _15:bool;
-    var  _16:bool;
-    var  _17:bool;
-    var  _18:bool;
-    var  _19:bool;
-    var  _20:bool;
-    var  _21:bool;
-    var  _22:bool;
-    var  _23:bool;
-    var  _24:bool;
-    var  _25:bool;
-    var  _26:bool;
-    var  _27:bool;
-    var  _28:bool;
-    var  _29:bool;
-    var  _30:bool;
-    var  _31:bool;
-    var  _32:bool;
-    var  _33:bool;
-    var  _34:bool;
-    var  _35:bool;
-    var  _36:bool;
-    var  _37:bool;
-    var  _38:bool;
-    var  _39:bool;
-    var  _40:bool;
-    var  _41:bool;
-    var  _42:bool;
-    var  _43:bool;
-    var  _44:bool;
-    var  _45:bool;
-    var  _46:bool;
-    var  _47:bool;
-    var  _48:bool;
-    var  _49:bool;
-    var  _50:bool;
-    var  _51:bool;
-    var  _52:bool;
-    var  _53:bool;
-    var  _54:bool;
-    var  _55:bool;
-    var  _56:bool;
-    var  _57:bool;
     c679 <- witness;
     d762 <- witness;
     c679.[0] <- a.[0];
@@ -1900,39 +1844,39 @@ module M = {
     c679.[3] <- (c679.[3] `^` a.[23]);
     c679.[4] <- (c679.[4] `^` a.[24]);
     x682 <- c679.[1];
-    ( _0,  _1, t684) <- (ROL_64 x682 (W8.of_int 1));
+    (oF, cF, t684) <- (ROL_64 x682 (W8.of_int 1));
     t685 <- (t684 `^` c679.[4]);
     d762.[0] <- t685;
     x687 <- c679.[2];
-    ( _2,  _3, t689) <- (ROL_64 x687 (W8.of_int 1));
+    (oF, cF, t689) <- (ROL_64 x687 (W8.of_int 1));
     t690 <- (t689 `^` c679.[0]);
     d762.[1] <- t690;
     x692 <- c679.[3];
-    ( _4,  _5, t694) <- (ROL_64 x692 (W8.of_int 1));
+    (oF, cF, t694) <- (ROL_64 x692 (W8.of_int 1));
     t695 <- (t694 `^` c679.[1]);
     d762.[2] <- t695;
     x697 <- c679.[4];
-    ( _6,  _7, t699) <- (ROL_64 x697 (W8.of_int 1));
+    (oF, cF, t699) <- (ROL_64 x697 (W8.of_int 1));
     t700 <- (t699 `^` c679.[2]);
     d762.[3] <- t700;
     x702 <- c679.[0];
-    ( _8,  _9, t704) <- (ROL_64 x702 (W8.of_int 1));
+    (oF, cF, t704) <- (ROL_64 x702 (W8.of_int 1));
     t705 <- (t704 `^` c679.[3]);
     d762.[4] <- t705;
     t708 <- a.[0];
     b0712 <- (t708 `^` d762.[0]);
     t715 <- a.[6];
     x717 <- (t715 `^` d762.[1]);
-    ( _10,  _11, b1720) <- (ROL_64 x717 (W8.of_int 44));
+    (oF, cF, b1720) <- (ROL_64 x717 (W8.of_int 44));
     t723 <- a.[12];
     x725 <- (t723 `^` d762.[2]);
-    ( _12,  _13, b2728) <- (ROL_64 x725 (W8.of_int 43));
+    (oF, cF, b2728) <- (ROL_64 x725 (W8.of_int 43));
     t731 <- a.[18];
     x733 <- (t731 `^` d762.[3]);
-    ( _14,  _15, b3736) <- (ROL_64 x733 (W8.of_int 21));
+    (oF, cF, b3736) <- (ROL_64 x733 (W8.of_int 21));
     t739 <- a.[24];
     x741 <- (t739 `^` d762.[4]);
-    ( _16,  _17, b4744) <- (ROL_64 x741 (W8.of_int 14));
+    (oF, cF, b4744) <- (ROL_64 x741 (W8.of_int 14));
     t745 <- b1720;
     t746 <- (t745 `|` b2728);
     t747 <- (t746 `^` b0712);
@@ -1956,19 +1900,19 @@ module M = {
     e.[4] <- t760;
     t763 <- a.[3];
     x765 <- (t763 `^` d762.[3]);
-    ( _18,  _19, t767) <- (ROL_64 x765 (W8.of_int 28));
+    (oF, cF, t767) <- (ROL_64 x765 (W8.of_int 28));
     t771 <- a.[9];
     x773 <- (t771 `^` d762.[4]);
-    ( _20,  _21, b1776) <- (ROL_64 x773 (W8.of_int 20));
+    (oF, cF, b1776) <- (ROL_64 x773 (W8.of_int 20));
     t779 <- a.[10];
     x781 <- (t779 `^` d762.[0]);
-    ( _22,  _23, b2784) <- (ROL_64 x781 (W8.of_int 3));
+    (oF, cF, b2784) <- (ROL_64 x781 (W8.of_int 3));
     t787 <- a.[16];
     x789 <- (t787 `^` d762.[1]);
-    ( _24,  _25, b3792) <- (ROL_64 x789 (W8.of_int 45));
+    (oF, cF, b3792) <- (ROL_64 x789 (W8.of_int 45));
     t795 <- a.[22];
     x797 <- (t795 `^` d762.[2]);
-    ( _26,  _27, b4800) <- (ROL_64 x797 (W8.of_int 61));
+    (oF, cF, b4800) <- (ROL_64 x797 (W8.of_int 61));
     t801 <- b1776;
     t802 <- (t801 `|` b2784);
     t803 <- (t802 `^` t767);
@@ -1992,19 +1936,19 @@ module M = {
     e.[9] <- t816;
     t819 <- a.[1];
     x821 <- (t819 `^` d762.[1]);
-    ( _28,  _29, b0824) <- (ROL_64 x821 (W8.of_int 1));
+    (oF, cF, b0824) <- (ROL_64 x821 (W8.of_int 1));
     t827 <- a.[7];
     x829 <- (t827 `^` d762.[2]);
-    ( _30,  _31, b1832) <- (ROL_64 x829 (W8.of_int 6));
+    (oF, cF, b1832) <- (ROL_64 x829 (W8.of_int 6));
     t835 <- a.[13];
     x837 <- (t835 `^` d762.[3]);
-    ( _32,  _33, b2840) <- (ROL_64 x837 (W8.of_int 25));
+    (oF, cF, b2840) <- (ROL_64 x837 (W8.of_int 25));
     t843 <- a.[19];
     x845 <- (t843 `^` d762.[4]);
-    ( _34,  _35, b3848) <- (ROL_64 x845 (W8.of_int 8));
+    (oF, cF, b3848) <- (ROL_64 x845 (W8.of_int 8));
     t851 <- a.[20];
     x853 <- (t851 `^` d762.[0]);
-    ( _36,  _37, b4856) <- (ROL_64 x853 (W8.of_int 18));
+    (oF, cF, b4856) <- (ROL_64 x853 (W8.of_int 18));
     t857 <- b1832;
     t858 <- (t857 `|` b2840);
     t859 <- (t858 `^` b0824);
@@ -2030,19 +1974,19 @@ module M = {
     e.[14] <- t874;
     t877 <- a.[4];
     x879 <- (t877 `^` d762.[4]);
-    ( _38,  _39, b0882) <- (ROL_64 x879 (W8.of_int 27));
+    (oF, cF, b0882) <- (ROL_64 x879 (W8.of_int 27));
     t885 <- a.[5];
     x887 <- (t885 `^` d762.[0]);
-    ( _40,  _41, b1890) <- (ROL_64 x887 (W8.of_int 36));
+    (oF, cF, b1890) <- (ROL_64 x887 (W8.of_int 36));
     t893 <- a.[11];
     x895 <- (t893 `^` d762.[1]);
-    ( _42,  _43, b2898) <- (ROL_64 x895 (W8.of_int 10));
+    (oF, cF, b2898) <- (ROL_64 x895 (W8.of_int 10));
     t901 <- a.[17];
     x903 <- (t901 `^` d762.[2]);
-    ( _44,  _45, b3906) <- (ROL_64 x903 (W8.of_int 15));
+    (oF, cF, b3906) <- (ROL_64 x903 (W8.of_int 15));
     t909 <- a.[23];
     x911 <- (t909 `^` d762.[3]);
-    ( _46,  _47, b4914) <- (ROL_64 x911 (W8.of_int 56));
+    (oF, cF, b4914) <- (ROL_64 x911 (W8.of_int 56));
     t915 <- b1890;
     t916 <- (t915 `&` b2898);
     t917 <- (t916 `^` b0882);
@@ -2068,19 +2012,19 @@ module M = {
     e.[19] <- t932;
     t935 <- a.[2];
     x937 <- (t935 `^` d762.[2]);
-    ( _48,  _49, b0940) <- (ROL_64 x937 (W8.of_int 62));
+    (oF, cF, b0940) <- (ROL_64 x937 (W8.of_int 62));
     t943 <- a.[8];
     x945 <- (t943 `^` d762.[3]);
-    ( _50,  _51, b1948) <- (ROL_64 x945 (W8.of_int 55));
+    (oF, cF, b1948) <- (ROL_64 x945 (W8.of_int 55));
     t951 <- a.[14];
     x953 <- (t951 `^` d762.[4]);
-    ( _52,  _53, b2956) <- (ROL_64 x953 (W8.of_int 39));
+    (oF, cF, b2956) <- (ROL_64 x953 (W8.of_int 39));
     t959 <- a.[15];
     x961 <- (t959 `^` d762.[0]);
-    ( _54,  _55, b3964) <- (ROL_64 x961 (W8.of_int 41));
+    (oF, cF, b3964) <- (ROL_64 x961 (W8.of_int 41));
     t967 <- a.[21];
     x969 <- (t967 `^` d762.[1]);
-    ( _56,  _57, b4972) <- (ROL_64 x969 (W8.of_int 2));
+    (oF, cF, b4972) <- (ROL_64 x969 (W8.of_int 2));
     t973 <- b1948;
     t974 <- (invw t973);
     t975 <- (t974 `&` b2956);
@@ -6012,7 +5956,6 @@ module M = {
   proc a1____addstate (st:W64.t Array25.t, aT:int, buf:W8.t Array1.t,
                        offset:int, _LEN:int, _TRAILB:int) : W64.t Array25.t *
                                                             int * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var aT8:int;
@@ -6037,9 +5980,8 @@ module M = {
       
     }
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray1.init8 (fun i_0 => buf.[i_0]))
         (offset + dELTA));
@@ -6123,13 +6065,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 1;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a1____addstate (st, aT, buf, offset,
+      (st,  __, offset) <@ a1____addstate (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -6139,7 +6081,8 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a1____addstate (st, 0, buf, offset, _RATE8, 0);
+        (st,  ___0, offset) <@ a1____addstate (st, 0, buf, offset, _RATE8,
+        0);
         (* Erased call to spill *)
         st <@ _keccakf1600 (st);
         (* Erased call to unspill *)
@@ -6149,7 +6092,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a1____addstate (st, aT, buf, offset, _LEN, _TRAILB);
+    (st, aT,  ___1) <@ a1____addstate (st, aT, buf, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit (st, _RATE8);
     } else {
@@ -6231,13 +6174,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 1;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a1____addstate_avx2 (st, aT, buf, offset,
+      (st,  __, offset) <@ a1____addstate_avx2 (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -6245,7 +6188,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a1____addstate_avx2 (st, 0, buf, offset, 
+        (st,  ___0, offset) <@ a1____addstate_avx2 (st, 0, buf, offset,
         _RATE8, 0);
         st <@ _keccakf1600_avx2 (st);
         i <- (i + 1);
@@ -6254,7 +6197,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a1____addstate_avx2 (st, aT, buf, offset, _LEN,
+    (st, aT,  ___1) <@ a1____addstate_avx2 (st, aT, buf, offset, _LEN,
     _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2 (st, _RATE8);
@@ -6275,36 +6218,36 @@ module M = {
     var t2:W64.t;
     var t3:W64.t;
     var at:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
-    var  _3:int;
-    var  _4:int;
-    var  _5:int;
-    var  _6:int;
-    var  _7:int;
-    var  _8:int;
-    var  _9:int;
-    var  _10:int;
-    var  _11:int;
-    var  _12:int;
-    var  _13:int;
-    var  _14:int;
-    var  _15:int;
-    var  _16:int;
-    var  _17:int;
-    var  _18:int;
-    var  _19:int;
-    var  _20:int;
-    var  _21:int;
-    var  _22:int;
-    var  _23:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
+    var  ___2:int;
+    var  ___3:int;
+    var  ___4:int;
+    var  ___5:int;
+    var  ___6:int;
+    var  ___7:int;
+    var  ___8:int;
+    var  ___9:int;
+    var  ___10:int;
+    var  ___11:int;
+    var  ___12:int;
+    var  ___13:int;
+    var  ___14:int;
+    var  ___15:int;
+    var  ___16:int;
+    var  ___17:int;
+    var  ___18:int;
+    var  ___19:int;
+    var  ___20:int;
+    var  ___21:int;
+    var  ___22:int;
     dELTA <- 0;
     aT8 <- aT;
     aT <- (8 * (aT %/ 8));
     if (((aT8 %% 8) <> 0)) {
-      ( _0,  _1,  _2,  _3, t0) <@ a1____a_ilen_read_upto8_at (buf0, offset,
-      dELTA, _LEN, _TRAILB, aT, aT8);
+      ( __,  ___0,  ___1,  ___2, t0) <@ a1____a_ilen_read_upto8_at (buf0,
+      offset, dELTA, _LEN, _TRAILB, aT, aT8);
       st <-
       (Array25.init
       (WArray800.get256
@@ -6312,8 +6255,8 @@ module M = {
       ((4 * (aT %/ 8)) + 0)
       ((get64 (WArray800.init256 (fun i => st.[i])) ((4 * (aT %/ 8)) + 0)) `^`
       t0))));
-      ( _4,  _5,  _6,  _7, t1) <@ a1____a_ilen_read_upto8_at (buf1, offset,
-      dELTA, _LEN, _TRAILB, aT, aT8);
+      ( ___3,  ___4,  ___5,  ___6, t1) <@ a1____a_ilen_read_upto8_at (
+      buf1, offset, dELTA, _LEN, _TRAILB, aT, aT8);
       st <-
       (Array25.init
       (WArray800.get256
@@ -6321,8 +6264,8 @@ module M = {
       ((4 * (aT %/ 8)) + 1)
       ((get64 (WArray800.init256 (fun i => st.[i])) ((4 * (aT %/ 8)) + 1)) `^`
       t1))));
-      ( _8,  _9,  _10,  _11, t2) <@ a1____a_ilen_read_upto8_at (buf2, 
-      offset, dELTA, _LEN, _TRAILB, aT, aT8);
+      ( ___7,  ___8,  ___9,  ___10, t2) <@ a1____a_ilen_read_upto8_at (
+      buf2, offset, dELTA, _LEN, _TRAILB, aT, aT8);
       st <-
       (Array25.init
       (WArray800.get256
@@ -6376,22 +6319,22 @@ module M = {
     aT <- (aT + (8 * (_LEN %/ 8)));
     _LEN <- (_LEN %% 8);
     if (((0 < _LEN) \/ ((_TRAILB %% 256) <> 0))) {
-      ( _12,  _13,  _14,  _15, t0) <@ a1____a_ilen_read_upto8_at (buf0,
-      offset, 0, _LEN, _TRAILB, aT, aT);
+      ( ___11,  ___12,  ___13,  ___14, t0) <@ a1____a_ilen_read_upto8_at (
+      buf0, offset, 0, _LEN, _TRAILB, aT, aT);
       st <-
       (Array25.init
       (WArray800.get256
       (WArray800.set64 (WArray800.init256 (fun i => st.[i])) (at + 0)
       ((get64 (WArray800.init256 (fun i => st.[i])) (at + 0)) `^` t0))));
-      ( _16,  _17,  _18,  _19, t1) <@ a1____a_ilen_read_upto8_at (buf1,
-      offset, 0, _LEN, _TRAILB, aT, aT);
+      ( ___15,  ___16,  ___17,  ___18, t1) <@ a1____a_ilen_read_upto8_at (
+      buf1, offset, 0, _LEN, _TRAILB, aT, aT);
       st <-
       (Array25.init
       (WArray800.get256
       (WArray800.set64 (WArray800.init256 (fun i => st.[i])) (at + 1)
       ((get64 (WArray800.init256 (fun i => st.[i])) (at + 1)) `^` t1))));
-      ( _20,  _21,  _22,  _23, t2) <@ a1____a_ilen_read_upto8_at (buf2,
-      offset, 0, _LEN, _TRAILB, aT, aT);
+      ( ___19,  ___20,  ___21,  ___22, t2) <@ a1____a_ilen_read_upto8_at (
+      buf2, offset, 0, _LEN, _TRAILB, aT, aT);
       st <-
       (Array25.init
       (WArray800.get256
@@ -6418,13 +6361,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 1;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a1____addstate_avx2x4 (st, aT, buf0, buf1, 
+      (st,  __, offset) <@ a1____addstate_avx2x4 (st, aT, buf0, buf1, 
       buf2, buf3, offset, (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -6432,7 +6375,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a1____addstate_avx2x4 (st, 0, buf0, buf1, 
+        (st,  ___0, offset) <@ a1____addstate_avx2x4 (st, 0, buf0, buf1,
         buf2, buf3, offset, _RATE8, 0);
         st <@ _keccakf1600_avx2x4 (st);
         i <- (i + 1);
@@ -6441,7 +6384,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a1____addstate_avx2x4 (st, aT, buf0, buf1, buf2, 
+    (st, aT,  ___1) <@ a1____addstate_avx2x4 (st, aT, buf0, buf1, buf2, 
     buf3, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2x4 (st, _RATE8);
@@ -6618,7 +6561,6 @@ module M = {
   proc a2____addstate (st:W64.t Array25.t, aT:int, buf:W8.t Array2.t,
                        offset:int, _LEN:int, _TRAILB:int) : W64.t Array25.t *
                                                             int * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var aT8:int;
@@ -6643,9 +6585,8 @@ module M = {
       
     }
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray2.init8 (fun i_0 => buf.[i_0]))
         (offset + dELTA));
@@ -6729,13 +6670,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 2;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a2____addstate (st, aT, buf, offset,
+      (st,  __, offset) <@ a2____addstate (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -6745,7 +6686,8 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a2____addstate (st, 0, buf, offset, _RATE8, 0);
+        (st,  ___0, offset) <@ a2____addstate (st, 0, buf, offset, _RATE8,
+        0);
         (* Erased call to spill *)
         st <@ _keccakf1600 (st);
         (* Erased call to unspill *)
@@ -6755,7 +6697,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a2____addstate (st, aT, buf, offset, _LEN, _TRAILB);
+    (st, aT,  ___1) <@ a2____addstate (st, aT, buf, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit (st, _RATE8);
     } else {
@@ -6837,13 +6779,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 2;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a2____addstate_avx2 (st, aT, buf, offset,
+      (st,  __, offset) <@ a2____addstate_avx2 (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -6851,7 +6793,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a2____addstate_avx2 (st, 0, buf, offset, 
+        (st,  ___0, offset) <@ a2____addstate_avx2 (st, 0, buf, offset,
         _RATE8, 0);
         st <@ _keccakf1600_avx2 (st);
         i <- (i + 1);
@@ -6860,7 +6802,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a2____addstate_avx2 (st, aT, buf, offset, _LEN,
+    (st, aT,  ___1) <@ a2____addstate_avx2 (st, aT, buf, offset, _LEN,
     _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2 (st, _RATE8);
@@ -6881,36 +6823,36 @@ module M = {
     var t2:W64.t;
     var t3:W64.t;
     var at:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
-    var  _3:int;
-    var  _4:int;
-    var  _5:int;
-    var  _6:int;
-    var  _7:int;
-    var  _8:int;
-    var  _9:int;
-    var  _10:int;
-    var  _11:int;
-    var  _12:int;
-    var  _13:int;
-    var  _14:int;
-    var  _15:int;
-    var  _16:int;
-    var  _17:int;
-    var  _18:int;
-    var  _19:int;
-    var  _20:int;
-    var  _21:int;
-    var  _22:int;
-    var  _23:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
+    var  ___2:int;
+    var  ___3:int;
+    var  ___4:int;
+    var  ___5:int;
+    var  ___6:int;
+    var  ___7:int;
+    var  ___8:int;
+    var  ___9:int;
+    var  ___10:int;
+    var  ___11:int;
+    var  ___12:int;
+    var  ___13:int;
+    var  ___14:int;
+    var  ___15:int;
+    var  ___16:int;
+    var  ___17:int;
+    var  ___18:int;
+    var  ___19:int;
+    var  ___20:int;
+    var  ___21:int;
+    var  ___22:int;
     dELTA <- 0;
     aT8 <- aT;
     aT <- (8 * (aT %/ 8));
     if (((aT8 %% 8) <> 0)) {
-      ( _0,  _1,  _2,  _3, t0) <@ a2____a_ilen_read_upto8_at (buf0, offset,
-      dELTA, _LEN, _TRAILB, aT, aT8);
+      ( __,  ___0,  ___1,  ___2, t0) <@ a2____a_ilen_read_upto8_at (buf0,
+      offset, dELTA, _LEN, _TRAILB, aT, aT8);
       st <-
       (Array25.init
       (WArray800.get256
@@ -6918,8 +6860,8 @@ module M = {
       ((4 * (aT %/ 8)) + 0)
       ((get64 (WArray800.init256 (fun i => st.[i])) ((4 * (aT %/ 8)) + 0)) `^`
       t0))));
-      ( _4,  _5,  _6,  _7, t1) <@ a2____a_ilen_read_upto8_at (buf1, offset,
-      dELTA, _LEN, _TRAILB, aT, aT8);
+      ( ___3,  ___4,  ___5,  ___6, t1) <@ a2____a_ilen_read_upto8_at (
+      buf1, offset, dELTA, _LEN, _TRAILB, aT, aT8);
       st <-
       (Array25.init
       (WArray800.get256
@@ -6927,8 +6869,8 @@ module M = {
       ((4 * (aT %/ 8)) + 1)
       ((get64 (WArray800.init256 (fun i => st.[i])) ((4 * (aT %/ 8)) + 1)) `^`
       t1))));
-      ( _8,  _9,  _10,  _11, t2) <@ a2____a_ilen_read_upto8_at (buf2, 
-      offset, dELTA, _LEN, _TRAILB, aT, aT8);
+      ( ___7,  ___8,  ___9,  ___10, t2) <@ a2____a_ilen_read_upto8_at (
+      buf2, offset, dELTA, _LEN, _TRAILB, aT, aT8);
       st <-
       (Array25.init
       (WArray800.get256
@@ -6982,22 +6924,22 @@ module M = {
     aT <- (aT + (8 * (_LEN %/ 8)));
     _LEN <- (_LEN %% 8);
     if (((0 < _LEN) \/ ((_TRAILB %% 256) <> 0))) {
-      ( _12,  _13,  _14,  _15, t0) <@ a2____a_ilen_read_upto8_at (buf0,
-      offset, 0, _LEN, _TRAILB, aT, aT);
+      ( ___11,  ___12,  ___13,  ___14, t0) <@ a2____a_ilen_read_upto8_at (
+      buf0, offset, 0, _LEN, _TRAILB, aT, aT);
       st <-
       (Array25.init
       (WArray800.get256
       (WArray800.set64 (WArray800.init256 (fun i => st.[i])) (at + 0)
       ((get64 (WArray800.init256 (fun i => st.[i])) (at + 0)) `^` t0))));
-      ( _16,  _17,  _18,  _19, t1) <@ a2____a_ilen_read_upto8_at (buf1,
-      offset, 0, _LEN, _TRAILB, aT, aT);
+      ( ___15,  ___16,  ___17,  ___18, t1) <@ a2____a_ilen_read_upto8_at (
+      buf1, offset, 0, _LEN, _TRAILB, aT, aT);
       st <-
       (Array25.init
       (WArray800.get256
       (WArray800.set64 (WArray800.init256 (fun i => st.[i])) (at + 1)
       ((get64 (WArray800.init256 (fun i => st.[i])) (at + 1)) `^` t1))));
-      ( _20,  _21,  _22,  _23, t2) <@ a2____a_ilen_read_upto8_at (buf2,
-      offset, 0, _LEN, _TRAILB, aT, aT);
+      ( ___19,  ___20,  ___21,  ___22, t2) <@ a2____a_ilen_read_upto8_at (
+      buf2, offset, 0, _LEN, _TRAILB, aT, aT);
       st <-
       (Array25.init
       (WArray800.get256
@@ -7024,13 +6966,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 2;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a2____addstate_avx2x4 (st, aT, buf0, buf1, 
+      (st,  __, offset) <@ a2____addstate_avx2x4 (st, aT, buf0, buf1, 
       buf2, buf3, offset, (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -7038,7 +6980,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a2____addstate_avx2x4 (st, 0, buf0, buf1, 
+        (st,  ___0, offset) <@ a2____addstate_avx2x4 (st, 0, buf0, buf1,
         buf2, buf3, offset, _RATE8, 0);
         st <@ _keccakf1600_avx2x4 (st);
         i <- (i + 1);
@@ -7047,7 +6989,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a2____addstate_avx2x4 (st, aT, buf0, buf1, buf2, 
+    (st, aT,  ___1) <@ a2____addstate_avx2x4 (st, aT, buf0, buf1, buf2, 
     buf3, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2x4 (st, _RATE8);
@@ -7351,7 +7293,6 @@ module M = {
   proc a32____addstate (st:W64.t Array25.t, aT:int, buf:W8.t Array32.t,
                         offset:int, _LEN:int, _TRAILB:int) : W64.t Array25.t *
                                                              int * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var aT8:int;
@@ -7376,9 +7317,8 @@ module M = {
       
     }
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray32.init8 (fun i_0 => buf.[i_0]))
         (offset + dELTA));
@@ -7462,13 +7402,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 32;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a32____addstate (st, aT, buf, offset,
+      (st,  __, offset) <@ a32____addstate (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -7478,7 +7418,8 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a32____addstate (st, 0, buf, offset, _RATE8, 0);
+        (st,  ___0, offset) <@ a32____addstate (st, 0, buf, offset, _RATE8,
+        0);
         (* Erased call to spill *)
         st <@ _keccakf1600 (st);
         (* Erased call to unspill *)
@@ -7488,7 +7429,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a32____addstate (st, aT, buf, offset, _LEN, _TRAILB);
+    (st, aT,  ___1) <@ a32____addstate (st, aT, buf, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit (st, _RATE8);
     } else {
@@ -7498,7 +7439,6 @@ module M = {
   }
   proc a32____dumpstate (buf:W8.t Array32.t, offset:int, _LEN:int,
                          st:W64.t Array25.t) : W8.t Array32.t * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var t:W64.t;
@@ -7506,13 +7446,12 @@ module M = {
     var t256:W256.t;
     var t128:W128.t;
     var i:int;
-    var  _0:int;
+    var  __:int;
     hAS_AVX2 <@ __HAS_FEATURE (4, ((1 + 2) + 4));
     dELTA <- 0;
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       j <- 0;
-      while ((j < inc)) {
+      while ((j < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray200.init64 (fun i_0 => st.[i_0])) (32 * j));
         buf <-
@@ -7564,7 +7503,7 @@ module M = {
     }
     if ((0 < (_LEN %% 8))) {
       t <- st.[(_LEN %/ 8)];
-      (buf, dELTA,  _0) <@ a32____a_ilen_write_upto8 (buf, offset, dELTA,
+      (buf, dELTA,  __) <@ a32____a_ilen_write_upto8 (buf, offset, dELTA,
       (_LEN %% 8), t);
     } else {
       
@@ -7669,13 +7608,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 32;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a32____addstate_avx2 (st, aT, buf, offset,
+      (st,  __, offset) <@ a32____addstate_avx2 (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -7683,7 +7622,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a32____addstate_avx2 (st, 0, buf, offset,
+        (st,  ___0, offset) <@ a32____addstate_avx2 (st, 0, buf, offset,
         _RATE8, 0);
         st <@ _keccakf1600_avx2 (st);
         i <- (i + 1);
@@ -7692,7 +7631,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a32____addstate_avx2 (st, aT, buf, offset, _LEN,
+    (st, aT,  ___1) <@ a32____addstate_avx2 (st, aT, buf, offset, _LEN,
     _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2 (st, _RATE8);
@@ -7712,10 +7651,10 @@ module M = {
     var t256_2:W256.t;
     var t256_3:W256.t;
     var t256_4:W256.t;
-    var  _0:int;
+    var  __:int;
     dELTA <- 0;
     if ((8 <= _LEN)) {
-      (buf, dELTA,  _0) <@ a32____a_ilen_write_upto32 (buf, offset, dELTA, 8,
+      (buf, dELTA,  __) <@ a32____a_ilen_write_upto32 (buf, offset, dELTA, 8,
       st.[0]);
       _LEN <- (_LEN - 8);
     } else {
@@ -7983,13 +7922,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 32;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a32____addstate_bcast_avx2x4 (st, aT, buf, 
+      (st,  __, offset) <@ a32____addstate_bcast_avx2x4 (st, aT, buf, 
       offset, (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -7997,7 +7936,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a32____addstate_bcast_avx2x4 (st, 0, buf,
+        (st,  ___0, offset) <@ a32____addstate_bcast_avx2x4 (st, 0, buf,
         offset, _RATE8, 0);
         st <@ _keccakf1600_avx2x4 (st);
         i <- (i + 1);
@@ -8006,7 +7945,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a32____addstate_bcast_avx2x4 (st, aT, buf, offset, 
+    (st, aT,  ___1) <@ a32____addstate_bcast_avx2x4 (st, aT, buf, offset,
     _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2x4 (st, _RATE8);
@@ -8186,7 +8125,6 @@ module M = {
   proc a33____addstate (st:W64.t Array25.t, aT:int, buf:W8.t Array33.t,
                         offset:int, _LEN:int, _TRAILB:int) : W64.t Array25.t *
                                                              int * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var aT8:int;
@@ -8211,9 +8149,8 @@ module M = {
       
     }
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray33.init8 (fun i_0 => buf.[i_0]))
         (offset + dELTA));
@@ -8297,13 +8234,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 33;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a33____addstate (st, aT, buf, offset,
+      (st,  __, offset) <@ a33____addstate (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -8313,7 +8250,8 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a33____addstate (st, 0, buf, offset, _RATE8, 0);
+        (st,  ___0, offset) <@ a33____addstate (st, 0, buf, offset, _RATE8,
+        0);
         (* Erased call to spill *)
         st <@ _keccakf1600 (st);
         (* Erased call to unspill *)
@@ -8323,7 +8261,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a33____addstate (st, aT, buf, offset, _LEN, _TRAILB);
+    (st, aT,  ___1) <@ a33____addstate (st, aT, buf, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit (st, _RATE8);
     } else {
@@ -8405,13 +8343,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 33;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a33____addstate_avx2 (st, aT, buf, offset,
+      (st,  __, offset) <@ a33____addstate_avx2 (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -8419,7 +8357,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a33____addstate_avx2 (st, 0, buf, offset,
+        (st,  ___0, offset) <@ a33____addstate_avx2 (st, 0, buf, offset,
         _RATE8, 0);
         st <@ _keccakf1600_avx2 (st);
         i <- (i + 1);
@@ -8428,7 +8366,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a33____addstate_avx2 (st, aT, buf, offset, _LEN,
+    (st, aT,  ___1) <@ a33____addstate_avx2 (st, aT, buf, offset, _LEN,
     _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2 (st, _RATE8);
@@ -8732,7 +8670,6 @@ module M = {
   proc a64____addstate (st:W64.t Array25.t, aT:int, buf:W8.t Array64.t,
                         offset:int, _LEN:int, _TRAILB:int) : W64.t Array25.t *
                                                              int * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var aT8:int;
@@ -8757,9 +8694,8 @@ module M = {
       
     }
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray64.init8 (fun i_0 => buf.[i_0]))
         (offset + dELTA));
@@ -8843,13 +8779,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 64;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a64____addstate (st, aT, buf, offset,
+      (st,  __, offset) <@ a64____addstate (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -8859,7 +8795,8 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a64____addstate (st, 0, buf, offset, _RATE8, 0);
+        (st,  ___0, offset) <@ a64____addstate (st, 0, buf, offset, _RATE8,
+        0);
         (* Erased call to spill *)
         st <@ _keccakf1600 (st);
         (* Erased call to unspill *)
@@ -8869,7 +8806,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a64____addstate (st, aT, buf, offset, _LEN, _TRAILB);
+    (st, aT,  ___1) <@ a64____addstate (st, aT, buf, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit (st, _RATE8);
     } else {
@@ -8879,7 +8816,6 @@ module M = {
   }
   proc a64____dumpstate (buf:W8.t Array64.t, offset:int, _LEN:int,
                          st:W64.t Array25.t) : W8.t Array64.t * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var t:W64.t;
@@ -8887,13 +8823,12 @@ module M = {
     var t256:W256.t;
     var t128:W128.t;
     var i:int;
-    var  _0:int;
+    var  __:int;
     hAS_AVX2 <@ __HAS_FEATURE (4, ((1 + 2) + 4));
     dELTA <- 0;
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       j <- 0;
-      while ((j < inc)) {
+      while ((j < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray200.init64 (fun i_0 => st.[i_0])) (32 * j));
         buf <-
@@ -8945,7 +8880,7 @@ module M = {
     }
     if ((0 < (_LEN %% 8))) {
       t <- st.[(_LEN %/ 8)];
-      (buf, dELTA,  _0) <@ a64____a_ilen_write_upto8 (buf, offset, dELTA,
+      (buf, dELTA,  __) <@ a64____a_ilen_write_upto8 (buf, offset, dELTA,
       (_LEN %% 8), t);
     } else {
       
@@ -9050,13 +8985,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- 64;
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ a64____addstate_avx2 (st, aT, buf, offset,
+      (st,  __, offset) <@ a64____addstate_avx2 (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -9064,7 +8999,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ a64____addstate_avx2 (st, 0, buf, offset,
+        (st,  ___0, offset) <@ a64____addstate_avx2 (st, 0, buf, offset,
         _RATE8, 0);
         st <@ _keccakf1600_avx2 (st);
         i <- (i + 1);
@@ -9073,7 +9008,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ a64____addstate_avx2 (st, aT, buf, offset, _LEN,
+    (st, aT,  ___1) <@ a64____addstate_avx2 (st, aT, buf, offset, _LEN,
     _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2 (st, _RATE8);
@@ -9093,10 +9028,10 @@ module M = {
     var t256_2:W256.t;
     var t256_3:W256.t;
     var t256_4:W256.t;
-    var  _0:int;
+    var  __:int;
     dELTA <- 0;
     if ((8 <= _LEN)) {
-      (buf, dELTA,  _0) <@ a64____a_ilen_write_upto32 (buf, offset, dELTA, 8,
+      (buf, dELTA,  __) <@ a64____a_ilen_write_upto32 (buf, offset, dELTA, 8,
       st.[0]);
       _LEN <- (_LEN - 8);
     } else {
@@ -9433,7 +9368,6 @@ module M = {
   }
   proc a128____dumpstate (buf:W8.t Array128.t, offset:int, _LEN:int,
                           st:W64.t Array25.t) : W8.t Array128.t * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var t:W64.t;
@@ -9441,13 +9375,12 @@ module M = {
     var t256:W256.t;
     var t128:W128.t;
     var i:int;
-    var  _0:int;
+    var  __:int;
     hAS_AVX2 <@ __HAS_FEATURE (4, ((1 + 2) + 4));
     dELTA <- 0;
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       j <- 0;
-      while ((j < inc)) {
+      while ((j < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray200.init64 (fun i_0 => st.[i_0])) (32 * j));
         buf <-
@@ -9499,7 +9432,7 @@ module M = {
     }
     if ((0 < (_LEN %% 8))) {
       t <- st.[(_LEN %/ 8)];
-      (buf, dELTA,  _0) <@ a128____a_ilen_write_upto8 (buf, offset, dELTA,
+      (buf, dELTA,  __) <@ a128____a_ilen_write_upto8 (buf, offset, dELTA,
       (_LEN %% 8), t);
     } else {
       
@@ -9541,10 +9474,10 @@ module M = {
     var t256_2:W256.t;
     var t256_3:W256.t;
     var t256_4:W256.t;
-    var  _0:int;
+    var  __:int;
     dELTA <- 0;
     if ((8 <= _LEN)) {
-      (buf, dELTA,  _0) <@ a128____a_ilen_write_upto32 (buf, offset, 
+      (buf, dELTA,  __) <@ a128____a_ilen_write_upto32 (buf, offset, 
       dELTA, 8, st.[0]);
       _LEN <- (_LEN - 8);
     } else {
@@ -9881,7 +9814,6 @@ module M = {
   }
   proc aBUFLEN____dumpstate (buf:W8.t Array536.t, offset:int, _LEN:int,
                              st:W64.t Array25.t) : W8.t Array536.t * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var t:W64.t;
@@ -9889,13 +9821,12 @@ module M = {
     var t256:W256.t;
     var t128:W128.t;
     var i:int;
-    var  _0:int;
+    var  __:int;
     hAS_AVX2 <@ __HAS_FEATURE (4, ((1 + 2) + 4));
     dELTA <- 0;
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       j <- 0;
-      while ((j < inc)) {
+      while ((j < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray200.init64 (fun i_0 => st.[i_0])) (32 * j));
         buf <-
@@ -9947,7 +9878,7 @@ module M = {
     }
     if ((0 < (_LEN %% 8))) {
       t <- st.[(_LEN %/ 8)];
-      (buf, dELTA,  _0) <@ aBUFLEN____a_ilen_write_upto8 (buf, offset, 
+      (buf, dELTA,  __) <@ aBUFLEN____a_ilen_write_upto8 (buf, offset, 
       dELTA, (_LEN %% 8), t);
     } else {
       
@@ -9966,10 +9897,10 @@ module M = {
     var t256_2:W256.t;
     var t256_3:W256.t;
     var t256_4:W256.t;
-    var  _0:int;
+    var  __:int;
     dELTA <- 0;
     if ((8 <= _LEN)) {
-      (buf, dELTA,  _0) <@ aBUFLEN____a_ilen_write_upto32 (buf, offset,
+      (buf, dELTA,  __) <@ aBUFLEN____a_ilen_write_upto32 (buf, offset,
       dELTA, 8, st.[0]);
       _LEN <- (_LEN - 8);
     } else {
@@ -10170,14 +10101,14 @@ module M = {
     var t2:W64.t;
     var t3:W64.t;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
-    var  _3:int;
-    var  _4:int;
-    var  _5:int;
-    var  _6:int;
-    var  _7:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
+    var  ___2:int;
+    var  ___3:int;
+    var  ___4:int;
+    var  ___5:int;
+    var  ___6:int;
     i <- 0;
     while ((i < (32 * (_LEN %/ 32)))) {
       x0 <-
@@ -10256,22 +10187,22 @@ module M = {
       t0 <-
       (get64_direct (WArray800.init256 (fun i_0 => st.[i_0]))
       ((4 * i) + (0 * 8)));
-      (buf0,  _0,  _1) <@ aBUFLEN____a_ilen_write_upto8 (buf0, offset, 0,
+      (buf0,  __,  ___0) <@ aBUFLEN____a_ilen_write_upto8 (buf0, offset, 0,
       (_LEN %% 8), t0);
       t1 <-
       (get64_direct (WArray800.init256 (fun i_0 => st.[i_0]))
       ((4 * i) + (1 * 8)));
-      (buf1,  _2,  _3) <@ aBUFLEN____a_ilen_write_upto8 (buf1, offset, 0,
+      (buf1,  ___1,  ___2) <@ aBUFLEN____a_ilen_write_upto8 (buf1, offset, 0,
       (_LEN %% 8), t1);
       t2 <-
       (get64_direct (WArray800.init256 (fun i_0 => st.[i_0]))
       ((4 * i) + (2 * 8)));
-      (buf2,  _4,  _5) <@ aBUFLEN____a_ilen_write_upto8 (buf2, offset, 0,
+      (buf2,  ___3,  ___4) <@ aBUFLEN____a_ilen_write_upto8 (buf2, offset, 0,
       (_LEN %% 8), t2);
       t3 <-
       (get64_direct (WArray800.init256 (fun i_0 => st.[i_0]))
       ((4 * i) + (3 * 8)));
-      (buf3,  _6,  _7) <@ aBUFLEN____a_ilen_write_upto8 (buf3, offset, 0,
+      (buf3,  ___5,  ___6) <@ aBUFLEN____a_ilen_write_upto8 (buf3, offset, 0,
       (_LEN %% 8), t3);
       offset <- (offset + (_LEN %% 8));
     } else {
@@ -10283,23 +10214,23 @@ module M = {
     var kECCAK_F:int;
     var st:W64.t Array25.t;
     var state:W256.t Array7.t;
-    var  _0:int;
-    var  _1:W64.t Array25.t;
-    var  _2:int;
-    var  _3:W256.t Array7.t;
-     _1 <- witness;
-     _3 <- witness;
+    var  __:int;
+    var  ___0:W64.t Array25.t;
+    var  ___1:int;
+    var  ___2:W256.t Array7.t;
+     ___0 <- witness;
+     ___2 <- witness;
     st <- witness;
     state <- witness;
     kECCAK_F <@ __KECCAK_F ((2 + 512));
     if ((kECCAK_F = 3)) {
       state <@ __state_init_avx2 ();
-      (state,  _2) <@ a33____absorb_avx2 (state, 0, in_0, 6, 72);
-      ( _3, out) <@ a64____squeeze_avx2 (state, out, 72);
+      (state,  ___1) <@ a33____absorb_avx2 (state, 0, in_0, 6, 72);
+      ( ___2, out) <@ a64____squeeze_avx2 (state, out, 72);
     } else {
       st <@ __state_init (st);
-      (st,  _0) <@ a33____absorb (st, 0, in_0, 6, 72);
-      ( _1, out) <@ a64____squeeze (st, out, 72);
+      (st,  __) <@ a33____absorb (st, 0, in_0, 6, 72);
+      ( ___0, out) <@ a64____squeeze (st, out, 72);
     }
     return out;
   }
@@ -10307,25 +10238,25 @@ module M = {
     var kECCAK_F:int;
     var st:W64.t Array25.t;
     var state:W256.t Array7.t;
-    var  _0:int;
-    var  _1:W64.t Array25.t;
-    var  _2:int;
-    var  _3:W256.t Array7.t;
-     _1 <- witness;
-     _3 <- witness;
+    var  __:int;
+    var  ___0:W64.t Array25.t;
+    var  ___1:int;
+    var  ___2:W256.t Array7.t;
+     ___0 <- witness;
+     ___2 <- witness;
     st <- witness;
     state <- witness;
     kECCAK_F <@ __KECCAK_F ((2 + 512));
     if ((kECCAK_F = 3)) {
       state <@ __state_init_avx2 ();
-      (state,  _2) <@ a64____absorb_avx2 (state, 0, in_0, 6, 72);
-      ( _3, out) <@ a64____squeeze_avx2 (state, out, 72);
+      (state,  ___1) <@ a64____absorb_avx2 (state, 0, in_0, 6, 72);
+      ( ___2, out) <@ a64____squeeze_avx2 (state, out, 72);
     } else {
       (* Erased call to spill *)
       st <@ __state_init (st);
-      (st,  _0) <@ a64____absorb (st, 0, in_0, 6, 72);
+      (st,  __) <@ a64____absorb (st, 0, in_0, 6, 72);
       (* Erased call to unspill *)
-      ( _1, out) <@ a64____squeeze (st, out, 72);
+      ( ___0, out) <@ a64____squeeze (st, out, 72);
     }
     return out;
   }
@@ -10334,27 +10265,27 @@ module M = {
     var kECCAK_F:int;
     var st:W64.t Array25.t;
     var state:W256.t Array7.t;
-    var  _0:int;
-    var  _1:int;
-    var  _2:W64.t Array25.t;
-    var  _3:int;
-    var  _4:int;
-    var  _5:W256.t Array7.t;
-     _2 <- witness;
-     _5 <- witness;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:W64.t Array25.t;
+    var  ___2:int;
+    var  ___3:int;
+    var  ___4:W256.t Array7.t;
+     ___1 <- witness;
+     ___4 <- witness;
     st <- witness;
     state <- witness;
     kECCAK_F <@ __KECCAK_F ((2 + 512));
     if ((kECCAK_F = 3)) {
       state <@ __state_init_avx2 ();
-      (state,  _3) <@ a32____absorb_avx2 (state, 0, seed, 0, 136);
-      (state,  _4) <@ a1____absorb_avx2 (state, 32, nonce, 31, 136);
-      ( _5, out) <@ a128____squeeze_avx2 (state, out, 136);
+      (state,  ___2) <@ a32____absorb_avx2 (state, 0, seed, 0, 136);
+      (state,  ___3) <@ a1____absorb_avx2 (state, 32, nonce, 31, 136);
+      ( ___4, out) <@ a128____squeeze_avx2 (state, out, 136);
     } else {
       st <@ __state_init (st);
-      (st,  _0) <@ a32____absorb (st, 0, seed, 0, 136);
-      (st,  _1) <@ a1____absorb (st, 32, nonce, 31, 136);
-      ( _2, out) <@ a128____squeeze (st, out, 136);
+      (st,  __) <@ a32____absorb (st, 0, seed, 0, 136);
+      (st,  ___0) <@ a1____absorb (st, 32, nonce, 31, 136);
+      ( ___1, out) <@ a128____squeeze (st, out, 136);
     }
     return out;
   }
@@ -10362,31 +10293,31 @@ module M = {
                                 pos:W8.t Array2.t) : W64.t Array25.t = {
     var kECCAK_F:int;
     var state:W256.t Array7.t;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
-    var  _3:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
+    var  ___2:int;
     state <- witness;
     kECCAK_F <@ __KECCAK_F ((2 + 512));
     if ((kECCAK_F = 3)) {
       state <@ __state_init_avx2 ();
-      (state,  _2) <@ a32____absorb_avx2 (state, 0, seed, 0, 168);
-      (state,  _3) <@ a2____absorb_avx2 (state, 32, pos, 31, 168);
+      (state,  ___1) <@ a32____absorb_avx2 (state, 0, seed, 0, 168);
+      (state,  ___2) <@ a2____absorb_avx2 (state, 32, pos, 31, 168);
       st <@ __stavx2_unpack (st, state);
     } else {
       st <@ __state_init (st);
-      (st,  _0) <@ a32____absorb (st, 0, seed, 0, 168);
-      (st,  _1) <@ a2____absorb (st, 32, pos, 31, 168);
+      (st,  __) <@ a32____absorb (st, 0, seed, 0, 168);
+      (st,  ___0) <@ a2____absorb (st, 32, pos, 31, 168);
     }
     return st;
   }
   proc _shake128x4_absorb_A32_A2 (st:W256.t Array25.t, seed:W8.t Array32.t,
                                   pos:W8.t Array8.t) : W256.t Array25.t = {
     var aT:int;
-    var  _0:int;
+    var  __:int;
     st <@ __state_init_avx2x4 (st);
     (st, aT) <@ a32____absorb_bcast_avx2x4 (st, 0, seed, 0, 168);
-    (st,  _0) <@ a2____absorb_avx2x4 (st, 32,
+    (st,  __) <@ a2____absorb_avx2x4 (st, 32,
     (Array2.init (fun i => pos.[(0 + i)])),
     (Array2.init (fun i => pos.[(2 + i)])),
     (Array2.init (fun i => pos.[(4 + i)])),
@@ -10721,7 +10652,6 @@ module M = {
   proc aPK____addstate (st:W64.t Array25.t, aT:int, buf:W8.t Array1184.t,
                         offset:int, _LEN:int, _TRAILB:int) : W64.t Array25.t *
                                                              int * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var aT8:int;
@@ -10746,9 +10676,8 @@ module M = {
       
     }
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray1184.init8 (fun i_0 => buf.[i_0]))
         (offset + dELTA));
@@ -10832,13 +10761,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- ((3 * 384) + 32);
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ aPK____addstate (st, aT, buf, offset,
+      (st,  __, offset) <@ aPK____addstate (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -10848,7 +10777,8 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ aPK____addstate (st, 0, buf, offset, _RATE8, 0);
+        (st,  ___0, offset) <@ aPK____addstate (st, 0, buf, offset, _RATE8,
+        0);
         (* Erased call to spill *)
         st <@ _keccakf1600 (st);
         (* Erased call to unspill *)
@@ -10858,7 +10788,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ aPK____addstate (st, aT, buf, offset, _LEN, _TRAILB);
+    (st, aT,  ___1) <@ aPK____addstate (st, aT, buf, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit (st, _RATE8);
     } else {
@@ -10940,13 +10870,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- ((3 * 384) + 32);
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ aPK____addstate_avx2 (st, aT, buf, offset,
+      (st,  __, offset) <@ aPK____addstate_avx2 (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -10954,7 +10884,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ aPK____addstate_avx2 (st, 0, buf, offset,
+        (st,  ___0, offset) <@ aPK____addstate_avx2 (st, 0, buf, offset,
         _RATE8, 0);
         st <@ _keccakf1600_avx2 (st);
         i <- (i + 1);
@@ -10963,7 +10893,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ aPK____addstate_avx2 (st, aT, buf, offset, _LEN,
+    (st, aT,  ___1) <@ aPK____addstate_avx2 (st, aT, buf, offset, _LEN,
     _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2 (st, _RATE8);
@@ -11040,14 +10970,14 @@ module M = {
     var t2:W64.t;
     var t3:W64.t;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
-    var  _3:int;
-    var  _4:int;
-    var  _5:int;
-    var  _6:int;
-    var  _7:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
+    var  ___2:int;
+    var  ___3:int;
+    var  ___4:int;
+    var  ___5:int;
+    var  ___6:int;
     i <- 0;
     while ((i < (32 * (_LEN %/ 32)))) {
       x0 <-
@@ -11126,22 +11056,22 @@ module M = {
       t0 <-
       (get64_direct (WArray800.init256 (fun i_0 => st.[i_0]))
       ((4 * i) + (0 * 8)));
-      (buf0,  _0,  _1) <@ aETA1____a_ilen_write_upto8 (buf0, offset, 0,
+      (buf0,  __,  ___0) <@ aETA1____a_ilen_write_upto8 (buf0, offset, 0,
       (_LEN %% 8), t0);
       t1 <-
       (get64_direct (WArray800.init256 (fun i_0 => st.[i_0]))
       ((4 * i) + (1 * 8)));
-      (buf1,  _2,  _3) <@ aETA1____a_ilen_write_upto8 (buf1, offset, 0,
+      (buf1,  ___1,  ___2) <@ aETA1____a_ilen_write_upto8 (buf1, offset, 0,
       (_LEN %% 8), t1);
       t2 <-
       (get64_direct (WArray800.init256 (fun i_0 => st.[i_0]))
       ((4 * i) + (2 * 8)));
-      (buf2,  _4,  _5) <@ aETA1____a_ilen_write_upto8 (buf2, offset, 0,
+      (buf2,  ___3,  ___4) <@ aETA1____a_ilen_write_upto8 (buf2, offset, 0,
       (_LEN %% 8), t2);
       t3 <-
       (get64_direct (WArray800.init256 (fun i_0 => st.[i_0]))
       ((4 * i) + (3 * 8)));
-      (buf3,  _6,  _7) <@ aETA1____a_ilen_write_upto8 (buf3, offset, 0,
+      (buf3,  ___5,  ___6) <@ aETA1____a_ilen_write_upto8 (buf3, offset, 0,
       (_LEN %% 8), t3);
       offset <- (offset + (_LEN %% 8));
     } else {
@@ -11362,7 +11292,6 @@ module M = {
   proc aZCT____addstate (st:W64.t Array25.t, aT:int, buf:W8.t Array1120.t,
                          offset:int, _LEN:int, _TRAILB:int) : W64.t Array25.t *
                                                               int * int = {
-    var inc:int;
     var hAS_AVX2:bool;
     var dELTA:int;
     var aT8:int;
@@ -11387,9 +11316,8 @@ module M = {
       
     }
     if (hAS_AVX2) {
-      inc <- (_LEN %/ 32);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (_LEN %/ 32))) {
         t256 <-
         (get256_direct (WArray1120.init8 (fun i_0 => buf.[i_0]))
         (offset + dELTA));
@@ -11473,13 +11401,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- (32 + ((3 * ((256 * 10) %/ 8)) + ((256 * 4) %/ 8)));
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ aZCT____addstate (st, aT, buf, offset,
+      (st,  __, offset) <@ aZCT____addstate (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -11489,8 +11417,8 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ aZCT____addstate (st, 0, buf, offset, _RATE8,
-        0);
+        (st,  ___0, offset) <@ aZCT____addstate (st, 0, buf, offset, 
+        _RATE8, 0);
         (* Erased call to spill *)
         st <@ _keccakf1600 (st);
         (* Erased call to unspill *)
@@ -11500,7 +11428,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ aZCT____addstate (st, aT, buf, offset, _LEN, _TRAILB);
+    (st, aT,  ___1) <@ aZCT____addstate (st, aT, buf, offset, _LEN, _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit (st, _RATE8);
     } else {
@@ -11582,13 +11510,13 @@ module M = {
     var iTERS:int;
     var offset:int;
     var i:int;
-    var  _0:int;
-    var  _1:int;
-    var  _2:int;
+    var  __:int;
+    var  ___0:int;
+    var  ___1:int;
     offset <- 0;
     _LEN <- (32 + ((3 * ((256 * 10) %/ 8)) + ((256 * 4) %/ 8)));
     if ((_RATE8 <= (aT + _LEN))) {
-      (st,  _0, offset) <@ aZCT____addstate_avx2 (st, aT, buf, offset,
+      (st,  __, offset) <@ aZCT____addstate_avx2 (st, aT, buf, offset,
       (_RATE8 - aT), 0);
       _LEN <- (_LEN - (_RATE8 - aT));
       aT <- 0;
@@ -11596,7 +11524,7 @@ module M = {
       iTERS <- (_LEN %/ _RATE8);
       i <- 0;
       while ((i < iTERS)) {
-        (st,  _1, offset) <@ aZCT____addstate_avx2 (st, 0, buf, offset,
+        (st,  ___0, offset) <@ aZCT____addstate_avx2 (st, 0, buf, offset,
         _RATE8, 0);
         st <@ _keccakf1600_avx2 (st);
         i <- (i + 1);
@@ -11605,7 +11533,7 @@ module M = {
     } else {
       
     }
-    (st, aT,  _2) <@ aZCT____addstate_avx2 (st, aT, buf, offset, _LEN,
+    (st, aT,  ___1) <@ aZCT____addstate_avx2 (st, aT, buf, offset, _LEN,
     _TRAILB);
     if ((_TRAILB <> 0)) {
       st <@ __addratebit_avx2 (st, _RATE8);
@@ -11618,25 +11546,25 @@ module M = {
     var kECCAK_F:int;
     var st:W64.t Array25.t;
     var state:W256.t Array7.t;
-    var  _0:int;
-    var  _1:W64.t Array25.t;
-    var  _2:int;
-    var  _3:W256.t Array7.t;
-     _1 <- witness;
-     _3 <- witness;
+    var  __:int;
+    var  ___0:W64.t Array25.t;
+    var  ___1:int;
+    var  ___2:W256.t Array7.t;
+     ___0 <- witness;
+     ___2 <- witness;
     st <- witness;
     state <- witness;
     kECCAK_F <@ __KECCAK_F ((2 + 512));
     if ((kECCAK_F = 3)) {
       state <@ __state_init_avx2 ();
-      (state,  _2) <@ aPK____absorb_avx2 (state, 0, in_0, 6, 136);
-      ( _3, out) <@ a32____squeeze_avx2 (state, out, 136);
+      (state,  ___1) <@ aPK____absorb_avx2 (state, 0, in_0, 6, 136);
+      ( ___2, out) <@ a32____squeeze_avx2 (state, out, 136);
     } else {
       (* Erased call to spill *)
       st <@ __state_init (st);
-      (st,  _0) <@ aPK____absorb (st, 0, in_0, 6, 136);
+      (st,  __) <@ aPK____absorb (st, 0, in_0, 6, 136);
       (* Erased call to unspill *)
-      ( _1, out) <@ a32____squeeze (st, out, 136);
+      ( ___0, out) <@ a32____squeeze (st, out, 136);
     }
     return out;
   }
@@ -11645,25 +11573,25 @@ module M = {
     var kECCAK_F:int;
     var st:W64.t Array25.t;
     var state:W256.t Array7.t;
-    var  _0:int;
-    var  _1:W64.t Array25.t;
-    var  _2:int;
-    var  _3:W256.t Array7.t;
-     _1 <- witness;
-     _3 <- witness;
+    var  __:int;
+    var  ___0:W64.t Array25.t;
+    var  ___1:int;
+    var  ___2:W256.t Array7.t;
+     ___0 <- witness;
+     ___2 <- witness;
     st <- witness;
     state <- witness;
     kECCAK_F <@ __KECCAK_F ((2 + 512));
     if ((kECCAK_F = 3)) {
       state <@ __state_init_avx2 ();
-      (state,  _2) <@ aZCT____absorb_avx2 (state, 0, in_0, 31, 136);
-      ( _3, out) <@ a32____squeeze_avx2 (state, out, 136);
+      (state,  ___1) <@ aZCT____absorb_avx2 (state, 0, in_0, 31, 136);
+      ( ___2, out) <@ a32____squeeze_avx2 (state, out, 136);
     } else {
       (* Erased call to spill *)
       st <@ __state_init (st);
-      (st,  _0) <@ aZCT____absorb (st, 0, in_0, 31, 136);
+      (st,  __) <@ aZCT____absorb (st, 0, in_0, 31, 136);
       (* Erased call to unspill *)
-      ( _1, out) <@ a32____squeeze (st, out, 136);
+      ( ___0, out) <@ a32____squeeze (st, out, 136);
     }
     return out;
   }
@@ -11673,14 +11601,14 @@ module M = {
   W8.t Array128.t * W8.t Array128.t * W8.t Array128.t * W8.t Array128.t = {
     var st_s:W256.t Array25.t;
     var st:W256.t Array25.t;
-    var  _0:int;
-    var  _1:int;
+    var  __:int;
+    var  ___0:int;
     st <- witness;
     st_s <- witness;
     st <- st_s;
     st <@ __state_init_avx2x4 (st);
-    (st,  _0) <@ a32____absorb_bcast_avx2x4 (st, 0, seed, 0, 136);
-    (st,  _1) <@ a1____absorb_avx2x4 (st, 32,
+    (st,  __) <@ a32____absorb_bcast_avx2x4 (st, 0, seed, 0, 136);
+    (st,  ___0) <@ a1____absorb_avx2x4 (st, 32,
     (Array1.init (fun i => nonces.[(0 + i)])),
     (Array1.init (fun i => nonces.[(1 + i)])),
     (Array1.init (fun i => nonces.[(2 + i)])),
@@ -11973,7 +11901,6 @@ module M = {
     return rp;
   }
   proc _poly_frommont (rp:W16.t Array256.t) : W16.t Array256.t = {
-    var inc:int;
     var qx16:W256.t;
     var qinvx16:W256.t;
     var dmontx16:W256.t;
@@ -11982,9 +11909,8 @@ module M = {
     qx16 <- (get256 (WArray32.init16 (fun i_0 => jqx16.[i_0])) 0);
     qinvx16 <- (get256 (WArray32.init16 (fun i_0 => jqinvx16.[i_0])) 0);
     dmontx16 <- (get256 (WArray32.init16 (fun i_0 => jdmontx16.[i_0])) 0);
-    inc <- (256 %/ 16);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 16))) {
       t <- (get256 (WArray512.init16 (fun i_0 => rp.[i_0])) i);
       t <@ __fqmulx16 (t, dmontx16, qx16, qinvx16);
       rp <-
@@ -12066,7 +11992,6 @@ module M = {
     return rp;
   }
   proc __cbd2 (rp:W16.t Array256.t, buf:W8.t Array128.t) : W16.t Array256.t = {
-    var inc:int;
     var mask55_s:W32.t;
     var mask33_s:W32.t;
     var mask03_s:W32.t;
@@ -12089,9 +12014,8 @@ module M = {
     mask33 <- (VPBROADCAST_8u32 mask33_s);
     mask03 <- (VPBROADCAST_8u32 mask03_s);
     mask0F <- (VPBROADCAST_8u32 mask0F_s);
-    inc <- (256 %/ 64);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 64))) {
       f0 <- (get256 (WArray128.init8 (fun i_0 => buf.[i_0])) i);
       f1 <- (VPSRL_16u16 f0 (W128.of_int 1));
       f0 <- (VPAND_256 mask55 f0);
@@ -12142,7 +12066,6 @@ module M = {
     return rp;
   }
   proc __cbd3 (rp:W16.t Array256.t, buf:W8.t Array128.t) : W16.t Array256.t = {
-    var inc:int;
     var mask249_s:W32.t;
     var mask6DB_s:W32.t;
     var mask07_s:W32.t;
@@ -12170,9 +12093,8 @@ module M = {
     mask70 <- (VPBROADCAST_8u32 mask70_s);
     mask3 <- (VPBROADCAST_16u16 mask3_s);
     shufbidx <- (get256 (WArray32.init8 (fun i_0 => cbd_jshufbidx.[i_0])) 0);
-    inc <- (256 %/ 32);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 32))) {
       f0 <-
       (get256_direct (WArray128.init8 (fun i_0 => buf.[i_0])) (24 * i));
       f0 <- (VPERMQ f0 (W8.of_int 148));
@@ -12255,7 +12177,7 @@ module M = {
     var buf3_s:W8.t Array128.t;
     var buf3:W8.t Array128.t;
     var nonces:W8.t Array4.t;
-    var  _0:W64.t;
+    var  __:W64.t;
     buf0 <- witness;
     buf0_s <- witness;
     buf1 <- witness;
@@ -12279,7 +12201,7 @@ module M = {
     nonces.[3] <- nonce;
     (buf0, buf1, buf2, buf3) <@ _shake256x4_AETA1__A32_A1 (buf0, buf1, 
     buf2, buf3, seed, nonces);
-     _0 <- (init_msf);
+     __ <- (init_msf);
     (* Erased call to unspill *)
     r0 <@ __poly_cbd_eta1 (r0, buf0);
     r1 <@ __poly_cbd_eta1 (r1, buf1);
@@ -12300,7 +12222,7 @@ module M = {
     var buf3_s:W8.t Array128.t;
     var buf3:W8.t Array128.t;
     var nonces:W8.t Array4.t;
-    var  _0:W64.t;
+    var  __:W64.t;
     buf0 <- witness;
     buf0_s <- witness;
     buf1 <- witness;
@@ -12324,7 +12246,7 @@ module M = {
     nonces.[3] <- nonce;
     (buf0, buf1, buf2, buf3) <@ _shake256x4_AETA1__A32_A1 (buf0, buf1, 
     buf2, buf3, seed, nonces);
-     _0 <- (init_msf);
+     __ <- (init_msf);
     (* Erased call to unspill *)
     r0 <@ __poly_cbd_eta1 (r0, buf0);
     r1 <@ __poly_cbd_eta1 (r1, buf1);
@@ -13064,7 +12986,6 @@ module M = {
   }
   proc _i_poly_tomsg (rp:W8.t Array32.t, a:W16.t Array256.t) : W8.t Array32.t *
                                                                W16.t Array256.t = {
-    var inc:int;
     var px16:W16.t Array16.t;
     var hq:W256.t;
     var hhq:W256.t;
@@ -13080,9 +13001,8 @@ module M = {
     hq <- (get256 (WArray32.init16 (fun i_0 => px16.[i_0])) 0);
     px16 <- hhqx16;
     hhq <- (get256 (WArray32.init16 (fun i_0 => px16.[i_0])) 0);
-    inc <- (256 %/ 32);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 32))) {
       f0 <- (get256 (WArray512.init16 (fun i_0 => a.[i_0])) (2 * i));
       f1 <- (get256 (WArray512.init16 (fun i_0 => a.[i_0])) ((2 * i) + 1));
       f0 <- (VPSUB_16u16 hq f0);
@@ -13105,8 +13025,9 @@ module M = {
     return (rp, a);
   }
   proc __polyvec_add2 (r:W16.t Array768.t, b:W16.t Array768.t) : W16.t Array768.t = {
-    var aux:W16.t Array256.t;
     var i:int;
+    var aux:W16.t Array256.t;
+    aux <- witness;
     i <- 0;
     while ((i < 3)) {
       aux <@ _poly_add2 ((Array256.init (fun i_0 => r.[((256 * i) + i_0)])),
@@ -13123,8 +13044,9 @@ module M = {
     return r;
   }
   proc __polyvec_csubq (r:W16.t Array768.t) : W16.t Array768.t = {
-    var aux:W16.t Array256.t;
     var i:int;
+    var aux:W16.t Array256.t;
+    aux <- witness;
     i <- 0;
     while ((i < 3)) {
       aux <@ _poly_csubq ((Array256.init (fun i_0 => r.[((256 * i) + i_0)])));
@@ -13140,8 +13062,9 @@ module M = {
     return r;
   }
   proc __polyvec_invntt (r:W16.t Array768.t) : W16.t Array768.t = {
-    var aux:W16.t Array256.t;
     var i:int;
+    var aux:W16.t Array256.t;
+    aux <- witness;
     i <- 0;
     while ((i < 3)) {
       aux <@ _poly_invntt ((Array256.init (fun i_0 => r.[((256 * i) + i_0)])));
@@ -13157,8 +13080,9 @@ module M = {
     return r;
   }
   proc __polyvec_ntt (r:W16.t Array768.t) : W16.t Array768.t = {
-    var aux:W16.t Array256.t;
     var i:int;
+    var aux:W16.t Array256.t;
+    aux <- witness;
     i <- 0;
     while ((i < 3)) {
       aux <@ _poly_ntt ((Array256.init (fun i_0 => r.[((256 * i) + i_0)])));
@@ -13174,8 +13098,9 @@ module M = {
     return r;
   }
   proc __polyvec_reduce (r:W16.t Array768.t) : W16.t Array768.t = {
-    var aux:W16.t Array256.t;
     var i:int;
+    var aux:W16.t Array256.t;
+    aux <- witness;
     i <- 0;
     while ((i < 3)) {
       aux <@ __poly_reduce ((Array256.init (fun i_0 => r.[((256 * i) + i_0)])
@@ -13192,9 +13117,10 @@ module M = {
     return r;
   }
   proc __i_polyvec_frombytes (a:W8.t Array1152.t) : W16.t Array768.t = {
-    var aux:W16.t Array256.t;
     var r:W16.t Array768.t;
     var i:int;
+    var aux:W16.t Array256.t;
+    aux <- witness;
     r <- witness;
     i <- 0;
     while ((i < 3)) {
@@ -13214,9 +13140,11 @@ module M = {
   }
   proc __i_polyvec_tobytes (r:W8.t Array1152.t, a:W16.t Array768.t) : 
   W8.t Array1152.t = {
-    var aux_0:W16.t Array256.t;
-    var aux:W8.t Array384.t;
     var i:int;
+    var aux:W8.t Array384.t;
+    var aux_0:W16.t Array256.t;
+    aux <- witness;
+    aux_0 <- witness;
     i <- 0;
     while ((i < 3)) {
       (aux, aux_0) <@ _i_poly_tobytes ((Array384.init
@@ -13242,13 +13170,11 @@ module M = {
   }
   proc __polyvec_pointwise_acc (r:W16.t Array256.t, a:W16.t Array768.t,
                                 b:W16.t Array768.t, red:int) : W16.t Array256.t = {
-    var inc:int;
     var i:int;
     r <@ _poly_basemul (r, (Array256.init (fun i_0 => a.[(0 + i_0)])),
     (Array256.init (fun i_0 => b.[(0 + i_0)])));
-    inc <- (3 - 1);
     i <- 1;
-    while ((i < inc)) {
+    while ((i < (3 - 1))) {
       r <@ _poly_basemul_acc (r,
       (Array256.init (fun i_0 => a.[((256 * i) + i_0)])),
       (Array256.init (fun i_0 => b.[((256 * i) + i_0)])));
@@ -13268,7 +13194,6 @@ module M = {
   }
   proc _i_poly_compress_dv4 (rp:W8.t Array128.t, a:W16.t Array256.t) : 
   W8.t Array128.t * W16.t Array256.t = {
-    var inc:int;
     var x16p:W16.t Array16.t;
     var v:W256.t;
     var shift1:W256.t;
@@ -13289,9 +13214,8 @@ module M = {
     shift2 <- (VPBROADCAST_16u16 pc_shift2_s_dv4);
     permidx <-
     (get256 (WArray32.init32 (fun i_0 => pc_permidx_s_dv4.[i_0])) 0);
-    inc <- (256 %/ 64);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 64))) {
       f0 <- (get256 (WArray512.init16 (fun i_0 => a.[i_0])) (4 * i));
       f1 <- (get256 (WArray512.init16 (fun i_0 => a.[i_0])) ((4 * i) + 1));
       f2 <- (get256 (WArray512.init16 (fun i_0 => a.[i_0])) ((4 * i) + 2));
@@ -13325,7 +13249,6 @@ module M = {
   }
   proc _i_poly_decompress_dv4 (rp:W16.t Array256.t, a:W8.t Array128.t) : 
   W16.t Array256.t = {
-    var inc:int;
     var x16p:W16.t Array16.t;
     var q:W256.t;
     var x32p:W8.t Array32.t;
@@ -13344,9 +13267,8 @@ module M = {
     shufbidx <- (get256 (WArray32.init8 (fun i_0 => x32p.[i_0])) 0);
     mask <- (VPBROADCAST_8u32 pd_mask_s_dv4);
     shift <- (VPBROADCAST_8u32 pd_shift_s_dv4);
-    inc <- (256 %/ 16);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 16))) {
       h <-
       (zeroextu128
       (get64_direct (WArray128.init8 (fun i_0 => a.[i_0])) (8 * i)));
@@ -13366,7 +13288,6 @@ module M = {
   }
   proc _i_poly_compress_dv5 (rp:W8.t Array128.t, a:W16.t Array256.t) : 
   W8.t Array128.t * W16.t Array256.t = {
-    var inc:int;
     var v:W256.t;
     var shift1:W256.t;
     var mask:W256.t;
@@ -13388,9 +13309,8 @@ module M = {
     sllvdidx <- (VPBROADCAST_4u64 pc_sllvdidx_s_dv5);
     shufbidx <-
     (get256 (WArray32.init8 (fun i_0 => pc_shufbidx_s_dv5.[i_0])) 0);
-    inc <- (256 %/ 32);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 32))) {
       f0 <- (get256 (WArray512.init16 (fun i_0 => a.[i_0])) (2 * i));
       f1 <- (get256 (WArray512.init16 (fun i_0 => a.[i_0])) ((2 * i) + 1));
       f0 <- (VPMULH_16u16 f0 v);
@@ -13424,7 +13344,6 @@ module M = {
   }
   proc _i_poly_decompress_dv5 (rp:W16.t Array256.t, a:W8.t Array128.t) : 
   W16.t Array256.t = {
-    var inc:int;
     var q:W256.t;
     var shufbidx:W256.t;
     var mask:W256.t;
@@ -13439,9 +13358,8 @@ module M = {
     (get256 (WArray32.init8 (fun i_0 => pd_jshufbidx_dv5.[i_0])) 0);
     mask <- (get256 (WArray32.init16 (fun i_0 => pd_mask_s_dv5.[i_0])) 0);
     shift <- (get256 (WArray32.init16 (fun i_0 => pd_shift_s_dv5.[i_0])) 0);
-    inc <- (256 %/ 16);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 16))) {
       t <-
       (zeroextu128
       (get64_direct (WArray128.init8 (fun i_0 => a.[i_0])) (10 * i)));
@@ -13464,7 +13382,6 @@ module M = {
   }
   proc __i_polyvec_decompress_du10 (r:W16.t Array768.t, rp:W8.t Array1088.t) : 
   W16.t Array768.t = {
-    var inc:int;
     var q:W256.t;
     var shufbidx:W256.t;
     var sllvdidx:W256.t;
@@ -13479,9 +13396,8 @@ module M = {
     mask <- (VPBROADCAST_8u32 pvd_mask_s_du10);
     k <- 0;
     while ((k < 3)) {
-      inc <- (256 %/ 16);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (256 %/ 16))) {
         f <-
         (get256_direct (WArray1088.init8 (fun i_0 => rp.[i_0]))
         ((320 * k) + (20 * i)));
@@ -13504,7 +13420,6 @@ module M = {
   }
   proc __i_polyvec_compress_du10 (rp:W8.t Array960.t, a:W16.t Array768.t) : 
   W8.t Array960.t = {
-    var inc:int;
     var x16p:W16.t Array16.t;
     var v:W256.t;
     var v8:W256.t;
@@ -13532,9 +13447,8 @@ module M = {
     sllvdidx <- (VPBROADCAST_4u64 pvc_sllvdidx_s_du10);
     shufbidx <-
     (get256 (WArray32.init8 (fun i_0 => pvc_shufbidx_s_du10.[i_0])) 0);
-    inc <- ((3 * 256) %/ 16);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < ((3 * 256) %/ 16))) {
       f0 <- (get256 (WArray1536.init16 (fun i_0 => a.[i_0])) i);
       f1 <- (VPMULL_16u16 f0 v8);
       f2 <- (VPADD_16u16 f0 off);
@@ -13569,7 +13483,6 @@ module M = {
   }
   proc __i_polyvec_decompress_du11 (r:W16.t Array768.t, rp:W8.t Array1088.t) : 
   W16.t Array768.t = {
-    var inc:int;
     var q:W256.t;
     var shufbidx:W256.t;
     var srlvdidx:W256.t;
@@ -13591,9 +13504,8 @@ module M = {
     mask <- (VPBROADCAST_16u16 pvd_mask_s_du11);
     k <- 0;
     while ((k < 3)) {
-      inc <- (256 %/ 16);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (256 %/ 16))) {
         f <-
         (get256_direct (WArray1088.init8 (fun i_0 => rp.[i_0]))
         ((352 * k) + (22 * i)));
@@ -13618,7 +13530,6 @@ module M = {
   }
   proc __i_polyvec_compress_du11 (rp:W8.t Array960.t, a:W16.t Array768.t) : 
   W8.t Array960.t = {
-    var inc:int;
     var v:W256.t;
     var v8:W256.t;
     var off:W256.t;
@@ -13646,9 +13557,8 @@ module M = {
     (get256 (WArray32.init64 (fun i_0 => pvc_srlvqidx_du11.[i_0])) 0);
     shufbidx <-
     (get256 (WArray32.init8 (fun i_0 => pvc_shufbidx_s_du11.[i_0])) 0);
-    inc <- ((3 * 256) %/ 16);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < ((3 * 256) %/ 16))) {
       f0 <- (get256 (WArray1536.init16 (fun i_0 => a.[i_0])) i);
       f1 <- (VPMULL_16u16 f0 v8);
       f2 <- (VPADD_16u16 f0 off);
@@ -13733,6 +13643,11 @@ module M = {
                                             sst:W8.t Array2048.t,
                                             ones:W256.t, ms:W64.t) : 
   W16.t Array368.t * W64.t = {
+    var oF:bool;
+    var sF:bool;
+    var zF:bool;
+    var pF:bool;
+    var cF:bool;
     var f0:W256.t;
     var f1:W256.t;
     var g0:W256.t;
@@ -13747,26 +13662,6 @@ module M = {
     var t1_1:W64.t;
     var shuffle_1_1:W128.t;
     var shuffle_t:W256.t;
-    var  _0:bool;
-    var  _1:bool;
-    var  _2:bool;
-    var  _3:bool;
-    var  _4:bool;
-    var  _5:bool;
-    var  _6:bool;
-    var  _7:bool;
-    var  _8:bool;
-    var  _9:bool;
-    var  _10:bool;
-    var  _11:bool;
-    var  _12:bool;
-    var  _13:bool;
-    var  _14:bool;
-    var  _15:bool;
-    var  _16:bool;
-    var  _17:bool;
-    var  _18:bool;
-    var  _19:bool;
     f0 <-
     (VPERMQ
     (get256_direct (WArray536.init8 (fun i => buf.[i]))
@@ -13795,7 +13690,7 @@ module M = {
     g1 <- (VPCMPGT_16u16 bounds f1);
     g0 <- (VPACKSS_16u16 g0 g1);
     good <- (zeroextu64 (MOVEMASK_32u8 g0));
-    (* Erased call to declassify *)
+    (* declassify good *)
     good <- (protect_64 good ms);
     t0_0 <- good;
     t0_0 <- (t0_0 `&` (W64.of_int 255));
@@ -13803,7 +13698,7 @@ module M = {
     (zeroextu256
     (VMOV_64 (get64 (WArray2048.init8 (fun i => sst.[i])) (W64.to_uint t0_0))
     ));
-    ( _0,  _1,  _2,  _3,  _4, t0_0) <- (POPCNT_64 t0_0);
+    (oF, cF, sF, pF, zF, t0_0) <- (POPCNT_64 t0_0);
     t0_0 <- (t0_0 + counter);
     t0_1 <- good;
     t0_1 <- (t0_1 `>>` (W8.of_int 16));
@@ -13811,7 +13706,7 @@ module M = {
     shuffle_0_1 <-
     (VMOV_64 (get64 (WArray2048.init8 (fun i => sst.[i])) (W64.to_uint t0_1))
     );
-    ( _5,  _6,  _7,  _8,  _9, t0_1) <- (POPCNT_64 t0_1);
+    (oF, cF, sF, pF, zF, t0_1) <- (POPCNT_64 t0_1);
     t0_1 <- (t0_1 + t0_0);
     t1_0 <- good;
     t1_0 <- (t1_0 `>>` (W8.of_int 8));
@@ -13820,7 +13715,7 @@ module M = {
     (zeroextu256
     (VMOV_64 (get64 (WArray2048.init8 (fun i => sst.[i])) (W64.to_uint t1_0))
     ));
-    ( _10,  _11,  _12,  _13,  _14, t1_0) <- (POPCNT_64 t1_0);
+    (oF, cF, sF, pF, zF, t1_0) <- (POPCNT_64 t1_0);
     t1_0 <- (t1_0 + t0_1);
     t1_1 <- good;
     t1_1 <- (t1_1 `>>` (W8.of_int 24));
@@ -13828,7 +13723,7 @@ module M = {
     shuffle_1_1 <-
     (VMOV_64 (get64 (WArray2048.init8 (fun i => sst.[i])) (W64.to_uint t1_1))
     );
-    ( _15,  _16,  _17,  _18,  _19, t1_1) <- (POPCNT_64 t1_1);
+    (oF, cF, sF, pF, zF, t1_1) <- (POPCNT_64 t1_1);
     t1_1 <- (t1_1 + t1_0);
     shuffle_0 <- (VINSERTI128 shuffle_0 shuffle_0_1 (W8.of_int 1));
     shuffle_1 <- (VINSERTI128 shuffle_1 shuffle_1_1 (W8.of_int 1));
@@ -13870,6 +13765,11 @@ module M = {
                                             sst:W8.t Array2048.t,
                                             ones:W256.t, ms:W64.t) : 
   W16.t Array368.t * W64.t = {
+    var oF:bool;
+    var sF:bool;
+    var zF:bool;
+    var pF:bool;
+    var cF:bool;
     var f0:W256.t;
     var g0:W256.t;
     var g1:W256.t;
@@ -13879,16 +13779,6 @@ module M = {
     var t0_1:W64.t;
     var shuffle_0_1:W128.t;
     var shuffle_t:W256.t;
-    var  _0:bool;
-    var  _1:bool;
-    var  _2:bool;
-    var  _3:bool;
-    var  _4:bool;
-    var  _5:bool;
-    var  _6:bool;
-    var  _7:bool;
-    var  _8:bool;
-    var  _9:bool;
     f0 <-
     (VPERMQ
     (get256_direct (WArray536.init8 (fun i => buf.[i]))
@@ -13905,7 +13795,7 @@ module M = {
     g1 <- (set0_256);
     g0 <- (VPACKSS_16u16 g0 g1);
     good <- (zeroextu64 (MOVEMASK_32u8 g0));
-    (* Erased call to declassify *)
+    (* declassify good *)
     good <- (protect_64 good ms);
     t0_0 <- good;
     t0_0 <- (t0_0 `&` (W64.of_int 255));
@@ -13913,7 +13803,7 @@ module M = {
     (zeroextu256
     (VMOV_64 (get64 (WArray2048.init8 (fun i => sst.[i])) (W64.to_uint t0_0))
     ));
-    ( _0,  _1,  _2,  _3,  _4, t0_0) <- (POPCNT_64 t0_0);
+    (oF, cF, sF, pF, zF, t0_0) <- (POPCNT_64 t0_0);
     t0_0 <- (t0_0 + counter);
     t0_1 <- good;
     t0_1 <- (t0_1 `>>` (W8.of_int 16));
@@ -13921,7 +13811,7 @@ module M = {
     shuffle_0_1 <-
     (VMOV_64 (get64 (WArray2048.init8 (fun i => sst.[i])) (W64.to_uint t0_1))
     );
-    ( _5,  _6,  _7,  _8,  _9, t0_1) <- (POPCNT_64 t0_1);
+    (oF, cF, sF, pF, zF, t0_1) <- (POPCNT_64 t0_1);
     t0_1 <- (t0_1 + t0_0);
     shuffle_0 <- (VINSERTI128 shuffle_0 shuffle_0_1 (W8.of_int 1));
     shuffle_t <- (VPADD_32u8 shuffle_0 ones);
@@ -13984,7 +13874,6 @@ module M = {
   proc __gen_matrix_fill_polynomial (pol:W16.t Array256.t,
                                      buf:W8.t Array536.t, ms:W64.t) : 
   W16.t Array256.t * W8.t Array536.t * W64.t = {
-    var inc:int;
     var samples_s:W16.t Array368.t;
     var samples:W16.t Array368.t;
     var counter:W64.t;
@@ -14014,9 +13903,8 @@ module M = {
     ms <- (update_msf (! more) ms);
     (* Erased call to unspill *)
     pol <- (protect_ptr pol ms);
-    inc <- (256 %/ 16);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (256 %/ 16))) {
       t <-
       (get256_direct (WArray736.init16 (fun i_0 => samples.[i_0])) (32 * i));
       pol <-
@@ -14033,15 +13921,15 @@ module M = {
                                             rho:W8.t Array32.t,
                                             pos_entry:W64.t, transposed:W64.t) : 
   W16.t Array1024.t * W8.t Array2144.t = {
-    var aux:W64.t;
     var indexes:W8.t Array8.t;
     var state:W256.t Array25.t;
     var stx4:W256.t Array25.t;
     var ms:W64.t;
     var bufp:W8.t Array536.t;
     var pol:W16.t Array256.t;
-    var  _0:W256.t Array25.t;
-     _0 <- witness;
+    var aux:W64.t;
+    var  __:W256.t Array25.t;
+     __ <- witness;
     bufp <- witness;
     indexes <- witness;
     pol <- witness;
@@ -14057,7 +13945,7 @@ module M = {
     stx4 <@ _shake128x4_absorb_A32_A2 (stx4, rho, indexes);
     (* Erased call to unspill *)
     ms <- (init_msf);
-    ( _0, buf) <@ _shake128x4_squeeze3blocks (stx4, buf);
+    ( __, buf) <@ _shake128x4_squeeze3blocks (stx4, buf);
     (* Erased call to unspill *)
     ms <- (init_msf);
     (* Erased call to spill *)
@@ -14145,8 +14033,8 @@ module M = {
     var pos:W8.t Array2.t;
     var st:W64.t Array25.t;
     var ms:W64.t;
-    var  _0:W64.t Array25.t;
-     _0 <- witness;
+    var  __:W64.t Array25.t;
+     __ <- witness;
     pos <- witness;
     st <- witness;
     (* Erased call to spill *)
@@ -14157,7 +14045,7 @@ module M = {
     (* Erased call to unspill *)
     ms <- (init_msf);
     buf <- (protect_ptr buf ms);
-    ( _0, buf) <@ _shake128_squeeze3blocks (st, buf);
+    ( __, buf) <@ _shake128_squeeze3blocks (st, buf);
     (* Erased call to unspill *)
     ms <- (init_msf);
     (pol, buf, ms) <@ __gen_matrix_fill_polynomial (pol, buf, ms);
@@ -14165,9 +14053,6 @@ module M = {
   }
   proc _gen_matrix_avx2 (matrix:W16.t Array2304.t, rho:W8.t Array32.t,
                          transposed:W64.t) : W16.t Array2304.t = {
-    var aux:W16.t Array256.t;
-    var aux_0:W8.t Array536.t;
-    var inc:int;
     var buf_s:W8.t Array2144.t;
     var buf:W8.t Array2144.t;
     var i:int;
@@ -14177,15 +14062,18 @@ module M = {
     var pol:W16.t Array256.t;
     var rc:W16.t;
     var j:int;
+    var aux:W16.t Array256.t;
+    var aux_0:W8.t Array536.t;
+    aux <- witness;
+    aux_0 <- witness;
     buf <- witness;
     buf_s <- witness;
     pol <- witness;
     polx4 <- witness;
     (* Erased call to spill *)
     buf <- buf_s;
-    inc <- ((3 * 3) %/ 4);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < ((3 * 3) %/ 4))) {
       pos_entry <- (W64.of_int (8 * i));
       (* Erased call to spill *)
       polx4 <-
@@ -14258,12 +14146,6 @@ module M = {
   proc __indcpa_keypair (pk:W8.t Array1184.t, sk:W8.t Array1152.t,
                          randomnessp:W8.t Array32.t) : W8.t Array1184.t *
                                                        W8.t Array1152.t = {
-    var aux:W16.t Array256.t;
-    var aux_0:W16.t Array256.t;
-    var aux_1:W16.t Array256.t;
-    var aux_2:W16.t Array256.t;
-    var aux_3:W8.t Array1152.t;
-    var inc:int;
     var i:int;
     var t64:W64.t;
     var inbuf:W8.t Array33.t;
@@ -14277,7 +14159,17 @@ module M = {
     var e:W16.t Array768.t;
     var pkpv:W16.t Array768.t;
     var ms:W64.t;
+    var aux:W16.t Array256.t;
+    var aux_0:W16.t Array256.t;
+    var aux_1:W16.t Array256.t;
+    var aux_2:W16.t Array256.t;
+    var aux_3:W8.t Array1152.t;
     aa <- witness;
+    aux <- witness;
+    aux_0 <- witness;
+    aux_1 <- witness;
+    aux_2 <- witness;
+    aux_3 <- witness;
     buf <- witness;
     e <- witness;
     inbuf <- witness;
@@ -14286,9 +14178,8 @@ module M = {
     publicseed <- witness;
     skpv <- witness;
     (* Erased call to spill *)
-    inc <- (32 %/ 8);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (32 %/ 8))) {
       t64 <- (get64 (WArray32.init8 (fun i_0 => randomnessp.[i_0])) i);
       inbuf <-
       (Array33.init
@@ -14298,11 +14189,10 @@ module M = {
     }
     inbuf.[32] <- (W8.of_int 3);
     buf <@ _sha3_512A_A33 (buf, inbuf);
-    inc <- (32 %/ 8);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (32 %/ 8))) {
       t64 <- (get64 (WArray64.init8 (fun i_0 => buf.[i_0])) i);
-      (* Erased call to declassify *)
+      (* declassify t64 *)
       publicseed <-
       (Array32.init
       (WArray32.get8
@@ -14519,9 +14409,8 @@ module M = {
     (fun i_0 => (if (0 <= i_0 < (0 + 1152)) then aux_3.[(i_0 - 0)] else 
                 pk.[i_0]))
     );
-    inc <- (32 %/ 8);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (32 %/ 8))) {
       t64 <- (get64 (WArray32.init8 (fun i_0 => publicseed.[i_0])) i);
       pk <-
       (Array1184.init
@@ -14535,13 +14424,6 @@ module M = {
   proc __indcpa_enc (ct:W8.t Array1088.t, msgp:W8.t Array32.t,
                      pk:W8.t Array1184.t, noiseseed:W8.t Array32.t) : 
   W8.t Array1088.t = {
-    var aux:W16.t Array256.t;
-    var aux_0:W16.t Array256.t;
-    var aux_1:W16.t Array256.t;
-    var aux_2:W16.t Array256.t;
-    var aux_4:W8.t Array128.t;
-    var aux_3:W8.t Array960.t;
-    var inc:int;
     var pkpv:W16.t Array768.t;
     var w:int;
     var t64:W64.t;
@@ -14556,7 +14438,19 @@ module M = {
     var epp:W16.t Array256.t;
     var bp:W16.t Array768.t;
     var v:W16.t Array256.t;
+    var aux:W16.t Array256.t;
+    var aux_0:W16.t Array256.t;
+    var aux_1:W16.t Array256.t;
+    var aux_2:W16.t Array256.t;
+    var aux_3:W8.t Array960.t;
+    var aux_4:W8.t Array128.t;
     aat <- witness;
+    aux <- witness;
+    aux_0 <- witness;
+    aux_1 <- witness;
+    aux_2 <- witness;
+    aux_3 <- witness;
+    aux_4 <- witness;
     bp <- witness;
     ep <- witness;
     epp <- witness;
@@ -14567,13 +14461,12 @@ module M = {
     v <- witness;
     (* Erased call to spill *)
     pkpv <@ __i_polyvec_frombytes ((Array1152.init (fun i => pk.[(0 + i)])));
-    inc <- (32 %/ 8);
     w <- 0;
-    while ((w < inc)) {
+    while ((w < (32 %/ 8))) {
       t64 <-
       (get64_direct (WArray1184.init8 (fun i => pk.[i]))
       ((((3 * 384) %/ 8) + w) * 8));
-      (* Erased call to declassify *)
+      (* declassify t64 *)
       publicseed <-
       (Array32.init
       (WArray32.get8
@@ -14817,7 +14710,10 @@ module M = {
     return msgp;
   }
   proc __verify (ct:W8.t Array1088.t, ctpc:W8.t Array1088.t) : W64.t = {
-    var inc:int;
+    var oF:bool;
+    var sF:bool;
+    var pF:bool;
+    var cF:bool;
     var cnd:W64.t;
     var t64:W64.t;
     var h:W256.t;
@@ -14825,16 +14721,11 @@ module M = {
     var f:W256.t;
     var g:W256.t;
     var zf:bool;
-    var  _0:bool;
-    var  _1:bool;
-    var  _2:bool;
-    var  _3:bool;
     cnd <- (W64.of_int 0);
     t64 <- (W64.of_int 1);
     h <- (set0_256);
-    inc <- (((3 * ((256 * 10) %/ 8)) + ((256 * 4) %/ 8)) %/ 32);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (((3 * ((256 * 10) %/ 8)) + ((256 * 4) %/ 8)) %/ 32))) {
       f <-
       (get256_direct (WArray1088.init8 (fun i_0 => ctpc.[i_0])) (32 * i));
       g <- (get256_direct (WArray1088.init8 (fun i_0 => ct.[i_0])) (32 * i));
@@ -14842,7 +14733,7 @@ module M = {
       h <- (VPOR_256 h f);
       i <- (i + 1);
     }
-    ( _0,  _1,  _2,  _3, zf) <- (VPTEST_256 h h);
+    (oF, cF, sF, pF, zf) <- (VPTEST_256 h h);
     cnd <- ((! zf) ? t64 : cnd);
     return cnd;
   }
@@ -14866,7 +14757,6 @@ module M = {
   proc __crypto_kem_keypair_jazz (pk:W8.t Array1184.t, sk:W8.t Array2400.t,
                                   randomnessp:W8.t Array64.t) : W8.t Array1184.t *
                                                                 W8.t Array2400.t = {
-    var inc:int;
     var s_randomnessp:W8.t Array64.t;
     var randomnessp1:W8.t Array32.t;
     var skcpa:W8.t Array1152.t;
@@ -14892,9 +14782,8 @@ module M = {
     (fun i_0 => (if (0 <= i_0 < (0 + 1152)) then skcpa.[(i_0 - 0)] else 
                 sk.[i_0]))
     );
-    inc <- (((3 * 384) + 32) %/ 8);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (((3 * 384) + 32) %/ 8))) {
       t64 <- (get64 (WArray1184.init8 (fun i_0 => pk.[i_0])) i);
       sk <-
       (Array2400.init
@@ -14918,9 +14807,8 @@ module M = {
                                                              32)) then 
                 hpk.[(i_0 - ((3 * 384) + ((3 * 384) + 32)))] else sk.[i_0]))
     );
-    inc <- (32 %/ 8);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < (32 %/ 8))) {
       t64 <-
       (get64 (WArray64.init8 (fun i_0 => randomnessp.[i_0])) ((32 %/ 8) + i));
       sk <-
@@ -14935,12 +14823,13 @@ module M = {
   proc __crypto_kem_enc_jazz (ct:W8.t Array1088.t, shk:W8.t Array32.t,
                               pk:W8.t Array1184.t, randomnessp:W8.t Array32.t) : 
   W8.t Array1088.t * W8.t Array32.t = {
-    var aux:W8.t Array32.t;
     var b:W256.t;
     var buf:W8.t Array64.t;
     var kr:W8.t Array64.t;
     var ms:W64.t;
     var k:W256.t;
+    var aux:W8.t Array32.t;
+    aux <- witness;
     buf <- witness;
     kr <- witness;
     (* Erased call to spill *)
@@ -14969,8 +14858,6 @@ module M = {
   }
   proc __crypto_kem_dec_jazz (shk:W8.t Array32.t, ct:W8.t Array1088.t,
                               sk:W8.t Array2400.t) : W8.t Array32.t = {
-    var aux:W8.t Array32.t;
-    var inc:int;
     var z:W256.t;
     var zp_ct:W8.t Array1120.t;
     var skp:W8.t Array1152.t;
@@ -14982,6 +14869,8 @@ module M = {
     var cnd:W64.t;
     var j:int;
     var c:W256.t;
+    var aux:W8.t Array32.t;
+    aux <- witness;
     buf <- witness;
     ctc <- witness;
     kr <- witness;
@@ -15017,9 +14906,8 @@ module M = {
     ms <- (init_msf);
     cnd <@ __verify (ct, ctc);
     (* Erased call to spill *)
-    inc <- (((3 * ((256 * 10) %/ 8)) + ((256 * 4) %/ 8)) %/ 32);
     j <- 0;
-    while ((j < inc)) {
+    while ((j < (((3 * ((256 * 10) %/ 8)) + ((256 * 4) %/ 8)) %/ 32))) {
       c <- (get256 (WArray1088.init8 (fun i => ct.[i])) j);
       zp_ct <-
       (Array1120.init
@@ -15034,7 +14922,10 @@ module M = {
     return shk;
   }
   proc __crypto_kem_check_pk_jazz (pk:W8.t Array1184.t) : W64.t = {
-    var inc:int;
+    var oF:bool;
+    var sF:bool;
+    var pF:bool;
+    var cF:bool;
     var r:W64.t;
     var pkpv:W16.t Array768.t;
     var pkb:W8.t Array1152.t;
@@ -15045,10 +14936,6 @@ module M = {
     var g:W256.t;
     var zf:bool;
     var t64:W64.t;
-    var  _0:bool;
-    var  _1:bool;
-    var  _2:bool;
-    var  _3:bool;
     pkb <- witness;
     pkpv <- witness;
     (* Erased call to spill *)
@@ -15058,9 +14945,8 @@ module M = {
     (* Erased call to unspill *)
     ms <- (init_msf);
     h <- (set0_256);
-    inc <- ((3 * 384) %/ 32);
     i <- 0;
-    while ((i < inc)) {
+    while ((i < ((3 * 384) %/ 32))) {
       f <-
       (get256_direct (WArray1152.init8 (fun i_0 => pkb.[i_0])) (32 * i));
       g <- (get256_direct (WArray1184.init8 (fun i_0 => pk.[i_0])) (32 * i));
@@ -15068,15 +14954,19 @@ module M = {
       h <- (VPOR_256 h f);
       i <- (i + 1);
     }
-    ( _0,  _1,  _2,  _3, zf) <- (VPTEST_256 h h);
+    (oF, cF, sF, pF, zf) <- (VPTEST_256 h h);
     r <- (W64.of_int 0);
     t64 <- (W64.of_int (- 1));
     r <- ((! zf) ? t64 : r);
-    (* Erased call to declassify *)
+    (* declassify r *)
     ms <- (init_msf);
     return r;
   }
   proc __crypto_kem_check_sk_jazz (sk:W8.t Array2400.t) : W64.t = {
+    var oF:bool;
+    var sF:bool;
+    var pF:bool;
+    var cF:bool;
     var r:W64.t;
     var hpk:W8.t Array32.t;
     var ms:W64.t;
@@ -15084,10 +14974,6 @@ module M = {
     var g:W256.t;
     var zf:bool;
     var t64:W64.t;
-    var  _0:bool;
-    var  _1:bool;
-    var  _2:bool;
-    var  _3:bool;
     hpk <- witness;
     (* Erased call to spill *)
     hpk <@ _sha3_256A_APK (hpk,
@@ -15099,11 +14985,11 @@ module M = {
     (get256_direct (WArray2400.init8 (fun i => sk.[i]))
     ((3 * 384) + ((3 * 384) + 32)));
     f <- (VPXOR_256 f g);
-    ( _0,  _1,  _2,  _3, zf) <- (VPTEST_256 f f);
+    (oF, cF, sF, pF, zf) <- (VPTEST_256 f f);
     r <- (W64.of_int 0);
     t64 <- (W64.of_int (- 1));
     r <- ((! zf) ? t64 : r);
-    (* Erased call to declassify *)
+    (* declassify r *)
     ms <- (init_msf);
     return r;
   }
@@ -15112,7 +14998,6 @@ module M = {
                                         pk:W8.t Array1184.t,
                                         randomnessp:W8.t Array32.t) : 
   W8.t Array1088.t * W8.t Array32.t * W64.t = {
-    var inc:int;
     var r:W64.t;
     var ms:W64.t;
     var z:W256.t;
@@ -15126,9 +15011,8 @@ module M = {
       (ct, shk) <@ __crypto_kem_enc_jazz (ct, shk, pk, randomnessp);
     } else {
       z <- (set0_256);
-      inc <- (((3 * ((256 * 10) %/ 8)) + ((256 * 4) %/ 8)) %/ 32);
       i <- 0;
-      while ((i < inc)) {
+      while ((i < (((3 * ((256 * 10) %/ 8)) + ((256 * 4) %/ 8)) %/ 32))) {
         ct <-
         (Array1088.init
         (WArray1088.get8

@@ -198,7 +198,7 @@ cfold 11.
 unroll for ^while.
 cfold ^i0<-.
 unroll for ^while.
-wp -3. 
+wp -2.
 
 conseq (: a = _aw /\
    Array256.all (fun bv => W16.zero \sle bv /\ bv \sle (of_int (2 * 3329))) a ==> rp = BSWA_32u8.init (fun i => W8.init (fun j => compress1_circuit _aw.[i*8+j]))); last  by circuit.
