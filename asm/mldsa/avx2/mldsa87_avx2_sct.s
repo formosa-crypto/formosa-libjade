@@ -665,7 +665,6 @@ ml_dsa_87_keygen:
 	setne	%dl
 	movzbq	%dl, %rdx
 	orq 	%rdx, %rcx
-// declassify_val u64 %rcx
 	orq 	%rcx, %r11
 	lfence
 	movq	$0, %rax
@@ -3556,7 +3555,6 @@ ml_dsa_87_keygen:
 	movq	$0, %rdi
 .L__verify_internal$96:
 	movzbq	192(%rsp,%r8), %rax
-// declassify_val u64 %rax
 	orq 	%rdi, %rax
 	incq	%r8
 	cmpq	%rsi, %rax
@@ -6786,7 +6784,6 @@ ml_dsa_87_keygen:
 	call	.Lt0__bytestream_to_coefficients$1
 .L__sign_internal$188:
 	vmovdqu	%ymm10, (%rax,%r8)
-// declassify_mem 8192 [RSP + 46624]
 	leaq	16928(%rsp), %rcx
 	leaq	9760(%rsp), %rax
 	vpxor	%ymm0, %ymm0, %ymm0
@@ -10923,7 +10920,6 @@ ml_dsa_87_keygen:
 	movq	$0, %rdi
 .L__sign_internal$109:
 	movzbq	256(%rsp,%r8), %rax
-// declassify_val u64 %rax
 	orq 	%rdi, %rax
 	incq	%r8
 	cmpq	%rsi, %rax
@@ -10944,7 +10940,6 @@ ml_dsa_87_keygen:
 	cmpq	$256, %rsi
 	jb  	.L__sign_internal$105
 	movw	169860(%rsp), %ax
-// declassify_mem 1024 [RSP + 7712]
 	leaq	7712(%rsp), %rcx
 	lfence
 	movq	$0, %rdx
@@ -12045,7 +12040,6 @@ ml_dsa_87_keygen:
 	jmp 	.L__sign_internal$3
 .L__sign_internal$2:
 // declassify_mem 8192 [RSP + 46624]
-// declassify_mem 64 [RSP + 192]
 // declassify_mem 7168 [RSP + 9760]
 	leaq	192(%rsp), %rdx
 	leaq	9760(%rsp), %rax
@@ -12086,7 +12080,6 @@ ml_dsa_87_keygen:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, 169504(%rsp)
-// declassify_mem 16 [RSP + 169504]
 	movb	169504(%rsp), %r9b
 	movb	%r9b, (%rsi,%r8)
 	movb	169505(%rsp), %r9b
@@ -12133,7 +12126,6 @@ ml_dsa_87_keygen:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, 169504(%rsp)
-// declassify_mem 16 [RSP + 169504]
 	movb	169504(%rsp), %r9b
 	movb	%r9b, (%rsi,%r8)
 	movb	169505(%rsp), %r9b
@@ -12180,7 +12172,6 @@ ml_dsa_87_keygen:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, 169504(%rsp)
-// declassify_mem 16 [RSP + 169504]
 	movb	169504(%rsp), %r9b
 	movb	%r9b, (%rsi,%r8)
 	movb	169505(%rsp), %r9b
@@ -12227,7 +12218,6 @@ ml_dsa_87_keygen:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, 169504(%rsp)
-// declassify_mem 16 [RSP + 169504]
 	movb	169504(%rsp), %r9b
 	movb	%r9b, (%rsi,%r8)
 	movb	169505(%rsp), %r9b
@@ -12274,7 +12264,6 @@ ml_dsa_87_keygen:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, 169504(%rsp)
-// declassify_mem 16 [RSP + 169504]
 	movb	169504(%rsp), %r9b
 	movb	%r9b, (%rsi,%r8)
 	movb	169505(%rsp), %r9b
@@ -12321,7 +12310,6 @@ ml_dsa_87_keygen:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, 169504(%rsp)
-// declassify_mem 16 [RSP + 169504]
 	movb	169504(%rsp), %r9b
 	movb	%r9b, (%rsi,%r8)
 	movb	169505(%rsp), %r9b
@@ -12368,7 +12356,6 @@ ml_dsa_87_keygen:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, 169504(%rsp)
-// declassify_mem 16 [RSP + 169504]
 	movb	169504(%rsp), %r9b
 	movb	%r9b, (%rsi,%r8)
 	movb	169505(%rsp), %r9b
@@ -16987,7 +16974,6 @@ ml_dsa_87_keygen:
 	shll	$16, %r8d
 	orl 	%r8d, %esi
 	andl	$8388607, %esi
-// declassify_val u32 %esi
 	orl 	%edx, %esi
 	cmpl	$8380417, %esi
 	jb  	.Lmatrix_A__rejection_sample_one_block$8
@@ -17046,7 +17032,6 @@ ml_dsa_87_keygen:
 	addq	$24, %r9
 	vpcmpgtd	%ymm3, %ymm1, %ymm4
 	vpmovmskb	%ymm4, %ebp
-// declassify_val u64 %rbp
 	orq 	%rdx, %rbp
 	pext	%rdi, %rbp, %r12
 	vmovq	(%rsi,%r12,8), %xmm4
@@ -17097,7 +17082,6 @@ ml_dsa_87_keygen:
 	shll	$16, %r8d
 	orl 	%r8d, %esi
 	andl	$8388607, %esi
-// declassify_val u32 %esi
 	orl 	%edx, %esi
 	cmpl	$8380417, %esi
 	jb  	.Lmatrix_A__rejection_sample_multiple_blocks$8
