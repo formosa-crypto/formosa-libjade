@@ -2,9 +2,10 @@ require import AllCore IntDiv List Distr DInterval DList Xreal StdBigop.
 from Jasmin require import JWord.
 from JazzEC require import Array256.
 
-require import DistrExtra JWordExtra.
+require import DistrExtra JWordExtra Leakage.
 from Spec require import Parameters GFq Rq.
 from Spec require MLDSA.
+require Geometric.
 
 abstract theory MLDSA_ExpandS.
 
@@ -28,8 +29,11 @@ op rbp_nib (st : rbp_state) (n : int) : rbp_state =
     end
   else st.
 
-op rbp_byte (st : rbp_state) (b : W8.t) : rbp_state =
-  rbp_nib (rbp_nib st (to_uint b %% 16)) (to_uint b %/ 16).
+(* (generic in the state, which the leakage below extends) *)
+op byte_of ['st] (nib : 'st -> int -> 'st) (st : 'st) (b : W8.t) : 'st =
+  nib (nib st (to_uint b %% 16)) (to_uint b %/ 16).
+
+op rbp_byte : rbp_state -> W8.t -> rbp_state = byte_of rbp_nib.
 
 (* a uniform byte is a pair of uniform half-bytes, low half first *)
 op of_nibs (p : int * int) : W8.t = W8.of_int (p.`1 + 16 * p.`2).
@@ -53,34 +57,42 @@ qed.
 (* a potential on the state that is preserved, in expectation, by a     *)
 (* uniform half-byte is preserved by a uniform byte, and by a list of   *)
 (* uniform bytes                                                        *)
-op nib_mart (F : rbp_state -> xreal) =
-  forall st, Ep [0..15] (fun n => F (rbp_nib st n)) = F st.
+op nib_mart_of ['st] (nib : 'st -> int -> 'st) (F : 'st -> xreal) =
+  forall st, Ep [0..15] (fun n => F (nib st n)) = F st.
 
-lemma rbp_byte_nibs st lo hi : 0 <= lo <= 15 => 0 <= hi <= 15 =>
-  rbp_byte st (of_nibs (lo, hi)) = rbp_nib (rbp_nib st lo) hi.
+abbrev nib_mart = nib_mart_of rbp_nib.
+
+lemma byte_of_nibs ['st] (nib : 'st -> int -> 'st) st lo hi :
+  0 <= lo <= 15 => 0 <= hi <= 15 =>
+  byte_of nib st (of_nibs (lo, hi)) = nib (nib st lo) hi.
 proof.
-move=> hlo hhi; rewrite /rbp_byte /of_nibs /= (modz_small (lo + 16 * hi)) 1:/#.
+move=> hlo hhi; rewrite /byte_of /of_nibs /= (modz_small (lo + 16 * hi)) 1:/#.
 by rewrite mulzC modzMDr divzMDr // modz_small 1:/# divz_small 1:/#.
 qed.
 
-lemma byte_mart F : nib_mart F =>
-  forall st, Ep W8.dword (fun b => F (rbp_byte st b)) = F st.
+lemma byte_mart_of ['st] (nib : 'st -> int -> 'st) F : nib_mart_of nib F =>
+  forall st, Ep W8.dword (fun b => F (byte_of nib st b)) = F st.
 proof.
 move=> hF st; rewrite dword_nibs Ep_dmap dprod_dlet Ep_dlet -hF.
 apply eq_Ep => lo /supp_dinter hlo /=; rewrite Ep_dlet -hF.
 apply eq_Ep => hi /supp_dinter hhi /=.
-by rewrite Ep_dunit /= rbp_byte_nibs.
+by rewrite Ep_dunit /= byte_of_nibs.
+qed.
+
+lemma block_mart_of ['st] (nib : 'st -> int -> 'st) F : nib_mart_of nib F =>
+  forall k st, 0 <= k =>
+  Ep (dlist W8.dword k) (fun l => F (foldl (byte_of nib) st l)) = F st.
+proof.
+move=> hF; elim/natind => [k le0k st ge0k|k ge0k ih st _].
+- by rewrite (_ : k = 0) 1:/# dlist0 // Ep_dunit.
+rewrite dlistS //= Ep_dmap dprod_dlet Ep_dlet -(byte_mart_of nib F hF st).
+apply eq_Ep => b _ /=; rewrite Ep_dlet -(ih (byte_of nib st b) ge0k).
+by apply eq_Ep => l _ /=; rewrite Ep_dunit.
 qed.
 
 lemma block_mart F : nib_mart F =>
   forall k st, 0 <= k => Ep (dlist W8.dword k) (fun l => F (foldl rbp_byte st l)) = F st.
-proof.
-move=> hF; elim/natind => [k le0k st ge0k|k ge0k ih st _].
-- by rewrite (_ : k = 0) 1:/# dlist0 // Ep_dunit.
-rewrite dlistS //= Ep_dmap dprod_dlet Ep_dlet -(byte_mart F hF st).
-apply eq_Ep => b _ /=; rewrite Ep_dlet -(ih (rbp_byte st b) ge0k).
-by apply eq_Ep => l _ /=; rewrite Ep_dunit.
-qed.
+proof. exact (block_mart_of rbp_nib). qed.
 
 (* -------------------------------------------------------------------- *)
 (* the half-bytes accepted by CoeffFromHalfByte hit every coefficient   *)
@@ -152,10 +164,10 @@ rewrite fromintB fromintM; move: ((2 * Eta + 1)%r) => d hd.
 by field.
 qed.
 
-lemma nib_mart_real (f : rbp_state -> real) :
+lemma nib_mart_real_of ['st] (nib : 'st -> int -> 'st) (f : 'st -> real) :
   (forall st, 0%r <= f st) =>
-  (forall st, BRA.bigi predT (fun n => f (rbp_nib st n)) 0 16 = 16%r * f st) =>
-  nib_mart (fun st => (f st)%xr).
+  (forall st, BRA.bigi predT (fun n => f (nib st n)) 0 16 = 16%r * f st) =>
+  nib_mart_of nib (fun st => (f st)%xr).
 proof.
 move=> ge0f hf st /=; rewrite Ep_dinterval /= bigiXR 1:/# hf.
 rewrite smulrp -of_realI -of_realM //; 1,2: smt().
@@ -174,16 +186,18 @@ proof. by rewrite /rbp_pot; have := rbp_tail_rng t st.`1; case: (agree t st). qe
 
 (* the potentials of [res = t] and of [res <> t] *)
 lemma pot_mart t : nib_mart (fun st => (rbp_pot t st)%xr).
-proof. by apply nib_mart_real; [move=> st; have := rbp_pot_rng t st | apply rbp_pot_nib]. qed.
+proof.
+by apply (nib_mart_real_of rbp_nib); [move=> st; have := rbp_pot_rng t st | apply rbp_pot_nib].
+qed.
 
 lemma copot_mart t : nib_mart (fun st => (1%r - rbp_pot t st)%xr).
 proof.
-apply nib_mart_real => st /=; 1: by have := rbp_pot_rng t st; smt().
+apply (nib_mart_real_of rbp_nib) => st /=; 1: by have := rbp_pot_rng t st; smt().
 by rewrite -BRA.sumrB sumri_const // rbp_pot_nib; ring.
 qed.
 
 lemma foldl_rbp_done l (a : poly) : foldl rbp_byte (256, a) l = (256, a).
-proof. by elim: l => //= b l; rewrite {1}/rbp_byte /rbp_nib. qed.
+proof. by elim: l => //= b l; rewrite {1}/rbp_byte /byte_of /rbp_nib. qed.
 
 (* -------------------------------------------------------------------- *)
 (* the XOF on fresh randomness: a block of 64 uniform bytes is drawn    *)
@@ -220,9 +234,9 @@ case: ((pos + 1) %% 64 = 0) => h.
 by move: h; rewrite -modzDml; smt(modz_ge0 ltz_pmod).
 qed.
 
-lemma foldl_rest st pos (buf : W8.t list) : size buf = 64 =>
-  foldl rbp_byte (rbp_byte st (nth witness buf (pos %% 64))) (rest (pos + 1) buf)
-  = foldl rbp_byte st (drop (pos %% 64) buf).
+lemma foldl_rest ['st] (f : 'st -> W8.t -> 'st) st pos (buf : W8.t list) : size buf = 64 =>
+  foldl f (f st (nth witness buf (pos %% 64))) (rest (pos + 1) buf)
+  = foldl f st (drop (pos %% 64) buf).
 proof. by move=> hsz; rewrite -rest_next. qed.
 
 op rbp_inv (j pos : int) (buf : W8.t list) =
@@ -248,7 +262,7 @@ while (rbp_inv j XOFS_F.pos XOFS_F.buf `|`
     case: (XOFS_F.pos{hr} %% 64 = 0) => hp /=.
     * rewrite {2}/rest hp /= -(block_mart F hF 64 (j{hr}, a{hr})) //.
       apply le_Ep => l; rewrite supp_dlist // => -[hl _]; apply xle_cxr_l; 1: smt().
-      by have := foldl_rest (j{hr}, a{hr}) XOFS_F.pos{hr} l hl; rewrite hp drop0 /= => ->.
+      by have := foldl_rest rbp_byte (j{hr}, a{hr}) XOFS_F.pos{hr} l hl; rewrite hp drop0 /= => ->.
     apply xle_cxr_l; 1: smt().
     by rewrite foldl_rest 1:hsz // /rest hp.
   (* processing the byte: the two half-bytes, as in rbp_byte *)
@@ -522,6 +536,820 @@ proof.
 transitivity ExpandS_D.sample (true ==> ={res}) (true ==> ={res}) => //.
 - exact ExpandS_fresh_D.
 by proc; call k_dist; call l_dist.
+qed.
+
+(* -------------------------------------------------------------------- *)
+(* The leakage of RejBoundedPoly (RejBoundedPolyL, spec/Sampling.ec) is *)
+(* the acceptance bit of every half-byte it reads. Over the fresh XOF,  *)
+(* the bits are independent of the polynomial: each half-byte is        *)
+(* accepted with probability nacc / 16 and, given the bits, the         *)
+(* coefficients are uniform                                             *)
+
+(* the number of accepted half-bytes: 15 for Eta = 2, 9 for Eta = 4 *)
+op nacc = nib_mult * (2 * Eta + 1).
+
+lemma nacc_rng : 0 < nacc < 16.
+proof. by rewrite /nacc /nib_mult; case: eta_cases => ->. qed.
+
+op accepted (n : int) = CoeffFromHalfByte n <> None.
+
+(* the acceptance bit of a uniform half-byte *)
+op daccept : bool distr = dmap [0..15] accepted.
+
+lemma daccept_ll : is_lossless daccept.
+proof. by apply/dmap_ll/dinter_ll. qed.
+
+(* the weight of a bit *)
+op wbit (b : bool) = (if b then nacc%r else (16 - nacc)%r) / 16%r.
+
+lemma accepted_sum (h : bool -> real) :
+  BRA.bigi predT (fun n => h (accepted n)) 0 16
+  = (16 - nacc)%r * h false + nacc%r * h true.
+proof.
+rewrite (nib_sum (fun o => h (o <> None))) /= sumri_const; 1: smt(gt0_eta).
+by rewrite /nacc fromintM; ring.
+qed.
+
+lemma mu1_daccept b : mu1 daccept b = wbit b.
+proof.
+rewrite dmap1E dinterE size_filter /= -sum_b2r -/(BRA.bigi _ _ 0 16).
+by rewrite (accepted_sum (fun x => b2r (pred1 b x))) /wbit /pred1; case: b.
+qed.
+
+(* -------------------------------------------------------------------- *)
+(* the acceptance pattern: bits drawn from daccept until 256 of them    *)
+(* are set, which is the stopping rule of RejBoundedPolyL               *)
+op ntrue (bs : bool list) = count idfun bs.
+
+lemma ntrue_rcons bs b : ntrue (rcons bs b) = ntrue bs + b2i b.
+proof. by rewrite /ntrue -cats1 count_cat; case: b. qed.
+
+module SamplePat = {
+  proc sample() : bool list = {
+    var b, bs;
+    bs <- [];
+    while (ntrue bs < 256) {
+      b <$ daccept;
+      bs <- rcons bs b;
+    }
+    return bs;
+  }
+}.
+
+(* the patterns produced: 256 bits set, the last one set *)
+op pat_valid (p : bool list) = ntrue p = 256 /\ last false p.
+
+(* the potential of the event [res = p]: the bits drawn so far are a    *)
+(* prefix of p, times the probability of drawing the remaining bits     *)
+op pat_pot (p bs : bool list) =
+  b2r (pat_valid p /\ take (size bs) p = bs) *
+  BRM.bigi predT (fun i => wbit (nth false p i)) (size bs) (size p).
+
+lemma take_rcons_eq (p bs : bool list) b :
+  take (size (rcons bs b)) p = rcons bs b <=>
+  take (size bs) p = bs /\ size bs < size p /\ nth false p (size bs) = b.
+proof.
+rewrite size_rcons; case: (size bs < size p) => hlt /=.
+- rewrite (take_nth false) 1:size_ge0 1://.
+  by split => [h | [-> ->] //]; rewrite (rconssI _ _ _ _ h) (rconsIs _ _ _ _ h).
+rewrite take_oversize 1:/#; apply/negP => h.
+by move: hlt; rewrite h size_rcons; smt().
+qed.
+
+lemma ntrue0_last x0 (r : bool list) : ntrue r = 0 => r <> [] => !last x0 r.
+proof.
+elim: r x0 => // x r ih x0 + _; rewrite /ntrue /= => h.
+have hx : !x by move: h; case: x => //=; smt(count_ge0).
+case: (r = []) => [->> // | hr].
+by apply ih => //; rewrite /ntrue; smt(count_ge0).
+qed.
+
+(* a prefix of a valid pattern with 256 bits set is the pattern *)
+lemma pat_end p bs :
+  pat_valid p => take (size bs) p = bs => 256 <= ntrue bs => bs = p.
+proof.
+move=> [hn hl] ht hbs; have := cat_take_drop (size bs) p; rewrite ht.
+move: (drop (size bs) p) => r hp.
+have hr : ntrue r = 0.
+- by move: hn; rewrite -hp /ntrue count_cat; smt(count_ge0).
+case: (r = []) => [->> | hne]; 1: by rewrite -hp cats0.
+by move: hl; rewrite -hp last_cat; have := ntrue0_last (last false bs) r hr hne.
+qed.
+
+lemma pat_pot_end p bs : pat_valid bs => pat_pot p bs = b2r (bs = p).
+proof.
+move=> hv; rewrite /pat_pot; case: (bs = p) => [<<- | hne].
+- by rewrite hv take_size BRM.big_geq.
+suff -> : !(pat_valid p /\ take (size bs) p = bs) by done.
+by apply/negP => -[hp ht]; apply hne; apply (pat_end p bs hp ht); smt().
+qed.
+
+(* the potential is a martingale for a bit drawn by daccept *)
+lemma pat_pot_bit p bs : ntrue bs < 256 =>
+  (16 - nacc)%r * pat_pot p (rcons bs false) + nacc%r * pat_pot p (rcons bs true)
+  = 16%r * pat_pot p bs.
+proof.
+move=> hbs; rewrite /pat_pot !take_rcons_eq !size_rcons.
+case: (pat_valid p /\ take (size bs) p = bs) => [[hv ht] | h] /=; last by smt().
+have hlt : size bs < size p.
+- rewrite ltzNge; apply/negP => hge; move: hbs; rewrite -ht take_oversize //.
+  by move: hv => [-> _].
+rewrite hv ht hlt /= (BRM.big_ltn (size bs)) 1:// /=.
+by case: (nth false p (size bs)) => _ /=; rewrite /wbit /=; field.
+qed.
+
+lemma wbit_rng b : 0%r <= wbit b <= 1%r.
+proof. by rewrite /wbit; have := nacc_rng; case: b => _ /=; smt(). qed.
+
+lemma pat_pot_rng p bs : 0%r <= pat_pot p bs <= 1%r.
+proof.
+rewrite /pat_pot; case: (pat_valid p /\ take (size bs) p = bs) => _ /=; 1: split.
+- by apply prodr_ge0 => i _ /=; have := wbit_rng (nth false p i).
+- move=> _; have <- := BRM.big1_eq predT<:int> (range (size bs) (size p)).
+  by apply ler_prod => i _ /=; have := wbit_rng (nth false p i).
+done.
+qed.
+
+lemma pat_mart_real (f : bool list -> real) :
+  (forall bs, 0%r <= f bs) =>
+  (forall bs, ntrue bs < 256 =>
+     (16 - nacc)%r * f (rcons bs false) + nacc%r * f (rcons bs true) = 16%r * f bs) =>
+  forall bs, ntrue bs < 256 => Ep daccept (fun b => (f (rcons bs b))%xr) = (f bs)%xr.
+proof.
+move=> ge0f hf bs hbs; rewrite Ep_dmap Ep_dinterval /= bigiXR 1:/#.
+have := accepted_sum (fun b => f (rcons bs b)); move=> /= ->; rewrite (hf bs hbs).
+rewrite -of_realI -of_realM //; 1,2: smt().
+by have -> : inv 16%r * (16%r * f bs) = f bs by field.
+qed.
+
+(* SamplePat preserves a martingale potential in expectation *)
+lemma SamplePat_e (F : bool list -> xreal) :
+  (forall bs, ntrue bs < 256 => Ep daccept (fun b => F (rcons bs b)) = F bs) =>
+  ehoare [SamplePat.sample : F [] ==> pat_valid res `|` F res].
+proof.
+move=> hF; proc.
+while ((ntrue bs <= 256 /\ (ntrue bs = 256 => last false bs)) `|` F bs).
+- move=> &hr; apply xle_cxr_r => hn; apply xle_cxr_r => -[h1 h2].
+  by apply xle_cxr_l => //; rewrite /pat_valid; smt().
+- wp; skip => &hr; apply xle_cxr_r => hlt; apply xle_cxr_r => -[h1 h2].
+  rewrite -(hF bs{hr} hlt); apply le_Ep => b _ /=.
+  by apply xle_cxr_l => //; rewrite ntrue_rcons last_rcons; case: b => /=; smt().
+by wp; skip => &hr; apply xle_cxr_l.
+qed.
+
+lemma pat_mart p :
+  forall bs, ntrue bs < 256 =>
+  Ep daccept (fun b => (pat_pot p (rcons bs b))%xr) = (pat_pot p bs)%xr.
+proof.
+apply (pat_mart_real (pat_pot p)); 1: by move=> bs; have := pat_pot_rng p bs.
+exact pat_pot_bit.
+qed.
+
+lemma copat_mart p :
+  forall bs, ntrue bs < 256 =>
+  Ep daccept (fun b => (1%r - pat_pot p (rcons bs b))%xr) = (1%r - pat_pot p bs)%xr.
+proof.
+apply (pat_mart_real (fun bs => 1%r - pat_pot p bs)) => bs /=.
+- by have := pat_pot_rng p bs; smt().
+move=> hbs; have -> : 16%r * (1%r - pat_pot p bs) = 16%r - 16%r * pat_pot p bs by ring.
+by rewrite -(pat_pot_bit p bs hbs) fromintB; ring.
+qed.
+
+(* SamplePat terminates: a bit is set with probability nacc / 16 > 0 *)
+lemma SamplePat_ll : islossless SamplePat.sample.
+proof.
+proc; sp; conseq (_ : true ==> _) => //.
+while true (256 - ntrue bs) 256 (wbit true) => //.
+- by move=> _ bs _; rewrite /ntrue; smt(count_ge0).
+- move=> hw; seq 2 : true.
+  + by auto.
+  + by auto => /> _ _; exact daccept_ll.
+  + exact hw.
+  + by hoare; auto.
+  by [].
+- by auto => /> _ _; exact daccept_ll.
+split; 1: by move=> _; have := nacc_rng; rewrite /wbit; smt().
+move=> z; wp; rnd (fun b => b); skip => &hr /> _; split.
+- by rewrite -mu1_daccept; apply mu_le => b _ ->.
+by move=> _ v _ _; rewrite ntrue_rcons b2i1; smt().
+qed.
+
+lemma SamplePat_pr p &m : Pr[SamplePat.sample() @ &m : res = p] = pat_pot p [].
+proof.
+have hle : Pr[SamplePat.sample() @ &m : res = p] <= pat_pot p [].
+- byehoare (: (pat_pot p [])%xr ==> (res = p)%xr) => //.
+  + conseq (SamplePat_e (fun bs => (pat_pot p bs)%xr) (pat_mart p)).
+    * move=> &hr; apply xle_cxr_l => // r; apply xle_cxr_r => hv /=.
+      by rewrite pat_pot_end //; case: (r = p).
+    move=> &hr; apply xle_cxr_r => _; apply xle_cxr_r => hv /=.
+    by rewrite pat_pot_end //; case: (res{hr} = p).
+  by have := pat_pot_rng p [].
+have hneq : Pr[SamplePat.sample() @ &m : res <> p] <= 1%r - pat_pot p [].
+- byehoare (: (1%r - pat_pot p [])%xr ==> (res <> p)%xr) => //.
+  + conseq (SamplePat_e (fun bs => (1%r - pat_pot p bs)%xr) (copat_mart p)).
+    * move=> &hr; apply xle_cxr_l => // r; apply xle_cxr_r => hv /=.
+      by rewrite pat_pot_end //; case: (r = p).
+    move=> &hr; apply xle_cxr_r => _; apply xle_cxr_r => hv /=.
+    by rewrite pat_pot_end //; case: (res{hr} = p).
+  by have := pat_pot_rng p []; smt().
+have hll : Pr[SamplePat.sample() @ &m : true] = 1%r by byphoare SamplePat_ll.
+by move: hll; rewrite Pr [mu_split (res = p)] /=; smt().
+qed.
+
+(* i.e. a valid pattern p has probability prod_i wbit p_i *)
+lemma pat_pot0 p :
+  pat_pot p [] = b2r (pat_valid p) * BRM.bigi predT (fun i => wbit (nth false p i)) 0 (size p).
+proof. by rewrite /pat_pot take0. qed.
+
+(* -------------------------------------------------------------------- *)
+(* SamplePat as a distribution: a pattern is given by its 256 gaps, the *)
+(* numbers of rejected half-bytes before each accepted one, which are   *)
+(* independent and geometric                                            *)
+op gaps2pat (gs : int list) : bool list = flatten (map (fun g => rcons (nseq g false) true) gs).
+
+op dgap : int distr = Geometric.geometric_failure (wbit true).
+
+op dpat : bool list distr = dmap (dlist dgap 256) gaps2pat.
+
+lemma wbitF : wbit false = 1%r - wbit true.
+proof. by rewrite /wbit /=; field. qed.
+
+lemma dpat_ll : is_lossless dpat.
+proof.
+apply/dmap_ll/dlist_ll/Geometric.geometric_failure_ll.
+by rewrite /wbit /=; have := nacc_rng; smt().
+qed.
+
+lemma mu1_dgap g : mu1 dgap g = if 0 <= g then wbit true * wbit false ^ g else 0%r.
+proof.
+rewrite /dgap Geometric.geometric_failure1E /= wbitF.
+by rewrite (_ : DBool.Biased.clamp (wbit true) = wbit true) //; have := wbit_rng true; smt(DBool.Biased.clamp_id).
+qed.
+
+lemma supp_dgap g : g \in dgap => 0 <= g.
+proof. by rewrite /support mu1_dgap; case: (0 <= g). qed.
+
+lemma gaps2pat_cons g gs : gaps2pat (g :: gs) = nseq g false ++ true :: gaps2pat gs.
+proof. by rewrite /gaps2pat /= flatten_cons -cats1 -catA. qed.
+
+lemma ntrue_gaps2pat gs : ntrue (gaps2pat gs) = size gs.
+proof.
+elim: gs => [|g gs ih] //=; rewrite gaps2pat_cons /ntrue count_cat count_nseq /=.
+by rewrite -/(ntrue (gaps2pat gs)) ih /idfun /=; ring.
+qed.
+
+lemma last_gaps2pat gs : last true (gaps2pat gs).
+proof. by elim: gs => [|g gs ih] //=; rewrite gaps2pat_cons last_cat /=. qed.
+
+lemma valid_gaps2pat gs : size gs = 256 => pat_valid (gaps2pat gs).
+proof.
+move=> hs; rewrite /pat_valid ntrue_gaps2pat hs /=.
+by case: gs hs => [// | g gs _]; rewrite gaps2pat_cons last_cat /= last_gaps2pat.
+qed.
+
+lemma gaps2pat_inj gs1 gs2 : all (fun g => 0 <= g) gs1 => all (fun g => 0 <= g) gs2 =>
+  gaps2pat gs1 = gaps2pat gs2 => gs1 = gs2.
+proof.
+elim: gs1 gs2 => [|g1 gs1 ih] [|g2 gs2] //=; rewrite ?gaps2pat_cons.
+- by move=> _; rewrite /gaps2pat /= flatten_nil; case: (nseq g2 false).
+- by move=> _; rewrite /gaps2pat /= flatten_nil; case: (nseq g1 false).
+move=> [h1 a1] [h2 a2] heq.
+have := congr1 (find idfun) _ _ heq; rewrite !find_cat !has_nseq /idfun /= !size_nseq.
+move=> hm; have hg : g1 = g2 by smt().
+by move: heq; rewrite hg => /catsI /= heq; apply ih.
+qed.
+
+lemma pat2gaps p : (p = [] \/ last false p) =>
+  exists gs, all (fun g => 0 <= g) gs /\ gaps2pat gs = p.
+proof.
+elim: p => [_ | b p ih h]; 1: by exists [].
+case: (p = []) => [->> | hp].
+- by move: h => /= ->; exists [0]; rewrite gaps2pat_cons nseq0 /gaps2pat flatten_nil.
+have [gs [ha hg]] : exists gs, all (fun g => 0 <= g) gs /\ gaps2pat gs = p.
+- by apply ih; right; move: h => /=; case: p hp ih => //= b0 p0 _ _.
+case: b h => _.
+- by exists (0 :: gs); rewrite gaps2pat_cons nseq0 hg /=.
+move: ha hg; case: gs => [|g gs] /=.
+- by move=> hg; move: hp; rewrite -hg /gaps2pat flatten_nil.
+move=> [hg0 ha] hg; exists ((g + 1) :: gs).
+by rewrite /= gaps2pat_cons nseqS 1:/# /= -hg gaps2pat_cons; smt().
+qed.
+
+lemma prod_nseq_false g : 0 <= g => BRM.big predT wbit (nseq g false) = wbit false ^ g.
+proof.
+elim: g => [|g hg ih]; 1: by rewrite nseq0 BRM.big_nil RField.expr0.
+by rewrite nseqS // BRM.big_consT ih RField.exprS.
+qed.
+
+lemma prod_gaps2pat gs : all (fun g => 0 <= g) gs =>
+  BRM.big predT wbit (gaps2pat gs) = BRM.big predT (fun g => wbit true * wbit false ^ g) gs.
+proof.
+elim: gs => [|g gs ih] /=; 1: by rewrite BRM.big_nil.
+move=> [hg ha]; rewrite gaps2pat_cons BRM.big_cat BRM.big_consT BRM.big_consT ih //.
+by rewrite prod_nseq_false //=; ring.
+qed.
+
+lemma mu1_dpat p : mu1 dpat p = pat_pot p [].
+proof.
+rewrite pat_pot0 dmap1E /(\o) /pred1.
+case: (pat_valid p) => hv /=; last first.
+- rewrite (mu_eq_support _ _ pred0) 2:mu0 // => gs; rewrite supp_dlist // => -[hs _].
+  by rewrite /pred0 /= eq_iff; split => // heq; apply hv; rewrite -heq valid_gaps2pat.
+have [gs [hge hg]] := pat2gaps p _; 1: by right; move: hv => [_ ->].
+have hsz : size gs = 256 by rewrite -ntrue_gaps2pat hg; move: hv => [-> _].
+rewrite (mu_eq_support _ _ (pred1 gs)).
+- move=> gs0; rewrite supp_dlist // => -[hs0 ha0] /=; rewrite /pred1 -hg eq_iff.
+  split => [heq | -> //]; apply (gaps2pat_inj gs0 gs) => //.
+  by apply/List.allP => g hg0; apply supp_dgap; move/List.allP: ha0; apply.
+rewrite dlist1E // hsz /=.
+have -> : BRM.bigi predT (fun i => wbit (nth false p i)) 0 (size p) = BRM.big predT wbit p.
+- by rewrite (BRM.big_nth false predT wbit p).
+rewrite -hg prod_gaps2pat //; apply BRM.eq_big_seq => g hg0 /=.
+by rewrite mu1_dgap; move/List.allP: hge => /(_ g hg0) /= ->.
+qed.
+
+module SampleDPat = {
+  proc sample() : bool list = {
+    var bs;
+    bs <$ dpat;
+    return bs;
+  }
+}.
+
+equiv SamplePat_dpat : SamplePat.sample ~ SampleDPat.sample : true ==> ={res}.
+proof.
+bypr (res{1}) (res{2}) => // &1 &2 p; rewrite SamplePat_pr -mu1_dpat.
+by byphoare => //; proc; rnd; skip.
+qed.
+
+(* -------------------------------------------------------------------- *)
+(* RejBoundedPolyL returning the bits themselves                        *)
+module RejBoundedPolyB(XOF : XOF_RejBPoly) = {
+  proc sample(rho : Bytes66.t) : poly * bool list = {
+    var j, z, z0, z1, bs;
+    var a : poly;
+    a <- witness;
+    bs <- [];
+    XOF.init(rho);
+    j <- 0;
+    while (j < 256) {
+      z <@ XOF.next();
+      z0 <- CoeffFromHalfByte (to_uint z %% 16);
+      z1 <- CoeffFromHalfByte (to_uint z %/ 16);
+      bs <- rcons bs (z0 <> None);
+      if (z0 <> None) { a.[j] <- incoeff (oget z0); j <- j + 1; }
+      if (j < 256) { bs <- rcons bs (z1 <> None); }
+      if ((z1 <> None) && (j < 256)) { a.[j] <- incoeff (oget z1); j <- j + 1; }
+    }
+    return (a, bs);
+  }
+}.
+
+equiv RejBoundedPolyL_B (XOF <: XOF_RejBPoly) :
+  RejBoundedPolyL(XOF).sample ~ RejBoundedPolyB(XOF).sample :
+  ={rho, glob XOF} ==> res{1} = (res{2}.`1, accept_leak res{2}.`2) /\ ={glob XOF}.
+proof.
+proc; while (={j, a, bs, glob XOF}); 1: by wp; call (: true); auto.
+by wp; call (: true); auto.
+qed.
+
+equiv RejBoundedPolyB_eq (XOF <: XOF_RejBPoly) :
+  RejBoundedPolyB(XOF).sample ~ RejBoundedPoly(XOF).sample :
+  ={rho, glob XOF} ==> res{1}.`1 = res{2} /\ ={glob XOF}.
+proof.
+proc; while (={j, a, glob XOF}); 1: by wp; call (: true); auto.
+by wp; call (: true); auto.
+qed.
+
+(* the state of RejBoundedPolyB's loop: the polynomial and the bits,    *)
+(* the number of coefficients produced is the number of bits set        *)
+type rbpl_state = poly * bool list.
+
+op rbpl_nib (st : rbpl_state) (n : int) : rbpl_state =
+  if ntrue st.`2 < 256 then
+    match CoeffFromHalfByte n with
+    | None => (st.`1, rcons st.`2 false)
+    | Some c => (st.`1.[ntrue st.`2 <- incoeff c], rcons st.`2 true)
+    end
+  else st.
+
+op rbpl_byte : rbpl_state -> W8.t -> rbpl_state = byte_of rbpl_nib.
+
+lemma ntrue_ge0 bs : 0 <= ntrue bs.
+proof. exact count_ge0. qed.
+
+lemma foldl_rbpl_done l (st : rbpl_state) : 256 <= ntrue st.`2 => foldl rbpl_byte st l = st.
+proof.
+move=> h; have hn : !(ntrue st.`2 < 256) by smt().
+have hb : forall b, rbpl_byte st b = st.
+- by move=> b; rewrite /rbpl_byte /byte_of /rbpl_nib hn /= hn.
+by elim: l => //= b l; rewrite hb.
+qed.
+
+op rbpl_inv (j : int) (bs : bool list) (pos : int) (buf : W8.t list) =
+  j = ntrue bs /\ j <= 256 /\ (j = 256 => last false bs) /\ (pos %% 64 <> 0 => size buf = 64).
+
+(* over the fresh XOF, a martingale potential on the extended state     *)
+(* bounds the expectation of its value on the result, which is a valid  *)
+(* pattern                                                              *)
+lemma RejBoundedPolyB_fresh_e (F : rbpl_state -> xreal) : nib_mart_of rbpl_nib F =>
+  ehoare [RejBoundedPolyB(XOFS_F).sample : F (witness, []) ==> pat_valid res.`2 `|` F res].
+proof.
+move=> hF; proc.
+while (rbpl_inv j bs XOFS_F.pos XOFS_F.buf `|`
+       F (foldl rbpl_byte (a, bs) (rest XOFS_F.pos XOFS_F.buf))).
+- move=> &hr; apply xle_cxr_r => hj; apply xle_cxr_r => -[hj1 [hj2 [hl _]]].
+  rewrite foldl_rbpl_done /=; 1: smt().
+  by apply xle_cxr_l => //; rewrite /pat_valid; smt().
+- seq 1 : ((j < 256 /\ j = ntrue bs /\ (XOFS_F.pos %% 64 <> 0 => size XOFS_F.buf = 64)) `|`
+           F (foldl rbpl_byte (rbpl_byte (a, bs) z) (rest XOFS_F.pos XOFS_F.buf))).
+  + inline XOFS_F.next; wp; skip => &hr.
+    apply xle_cxr_r => hj; apply xle_cxr_r => -[hj0 [_ [_ hsz]]].
+    case: (XOFS_F.pos{hr} %% 64 = 0) => hp /=.
+    * rewrite {2}/rest hp /= -(block_mart_of rbpl_nib F hF 64 (a{hr}, bs{hr})) //.
+      apply le_Ep => l; rewrite supp_dlist // => -[hl _]; apply xle_cxr_l; 1: smt().
+      have := foldl_rest rbpl_byte (a{hr}, bs{hr}) XOFS_F.pos{hr} l hl.
+      by rewrite hp drop0 /= => ->; rewrite /rbpl_byte.
+    apply xle_cxr_l; 1: smt().
+    by rewrite foldl_rest 1:hsz // /rest hp.
+  (* processing the byte: the two half-bytes, as in rbpl_byte *)
+  wp; skip => &hr; apply xle_cxr_r => -[hj [hjb hsz]] /=.
+  have -> : rbpl_byte (a{hr}, bs{hr}) z{hr}
+    = rbpl_nib (rbpl_nib (a{hr}, bs{hr}) (to_uint z{hr} %% 16)) (to_uint z{hr} %/ 16) by done.
+  rewrite /rbpl_nib /= -hjb hj /=.
+  move: (CoeffFromHalfByte (to_uint z{hr} %% 16)) (CoeffFromHalfByte (to_uint z{hr} %/ 16)).
+  move=> o0 o1; case: o0 => /= [|c0].
+  + rewrite ntrue_rcons b2i0 /= -hjb hj /=.
+    by case: o1 => /= [|c1]; apply xle_cxr_l => //;
+      rewrite /rbpl_inv !ntrue_rcons ?last_rcons ?b2i0 ?b2i1 /=; smt().
+  rewrite ntrue_rcons b2i1 -hjb; case: (j{hr} + 1 < 256) => h1 /=.
+  + by case: o1 => /= [|c1]; apply xle_cxr_l => //;
+      rewrite /rbpl_inv !ntrue_rcons ?last_rcons ?b2i0 ?b2i1 /=; smt().
+  by apply xle_cxr_l => //;
+      rewrite /rbpl_inv !ntrue_rcons ?last_rcons ?b2i0 ?b2i1 /=; smt().
+inline XOFS_F.init; wp; skip => &hr.
+by apply xle_cxr_l; rewrite /rbpl_inv /rest.
+qed.
+
+(* the potential of the event [res = (t, p)]: the product of rbp_pot   *)
+(* and of pat_pot, since an accepted half-byte appends a uniform        *)
+(* coefficient                                                          *)
+op rbpl_pot (t : poly) (p : bool list) (st : rbpl_state) =
+  rbp_pot t (ntrue st.`2, st.`1) * pat_pot p st.`2.
+
+lemma rbp_pot_coeffs t j (a : poly) : 0 <= j < 256 =>
+  BRA.bigi predT (fun c => rbp_pot t (j + 1, a.[j <- incoeff c])) (-Eta) (Eta + 1)
+  = (2 * Eta + 1)%r * rbp_pot t (j, a).
+proof.
+move=> hj; have := rbp_pot_nib t (j, a).
+have -> : (fun n => rbp_pot t (rbp_nib (j, a) n))
+  = (fun n => oapp (fun c => rbp_pot t (j + 1, a.[j <- incoeff c])) (rbp_pot t (j, a))
+                   (CoeffFromHalfByte n)).
+- by apply fun_ext => n; rewrite /rbp_nib /= hj /=; case: (CoeffFromHalfByte n).
+rewrite (nib_sum (oapp (fun c => rbp_pot t (j + 1, a.[j <- incoeff c])) (rbp_pot t (j, a)))).
+by rewrite /= /nib_mult; case: eta_cases => -> /=; smt().
+qed.
+
+lemma rbpl_pot_nib t p st :
+  BRA.bigi predT (fun n => rbpl_pot t p (rbpl_nib st n)) 0 16 = 16%r * rbpl_pot t p st.
+proof.
+case: st => a bs; case: (ntrue bs < 256) => hj; last by rewrite /rbpl_nib /= hj /= sumri_const.
+pose h := fun (o : int option) =>
+  match o with
+  | None => rbp_pot t (ntrue bs, a) * pat_pot p (rcons bs false)
+  | Some c => rbp_pot t (ntrue bs + 1, a.[ntrue bs <- incoeff c]) * pat_pot p (rcons bs true)
+  end.
+have -> : (fun n => rbpl_pot t p (rbpl_nib (a, bs) n)) = (fun n => h (CoeffFromHalfByte n)).
+- apply fun_ext => n; rewrite /rbpl_nib /= hj /h /rbpl_pot /=.
+  by case: (CoeffFromHalfByte n) => /= [|c]; rewrite ntrue_rcons.
+rewrite nib_sum /h /= -BRA.mulr_suml rbp_pot_coeffs; 1: smt(ntrue_ge0).
+rewrite /rbpl_pot /=.
+have -> : 16%r * (rbp_pot t (ntrue bs, a) * pat_pot p bs)
+          = rbp_pot t (ntrue bs, a) * (16%r * pat_pot p bs) by ring.
+by rewrite -(pat_pot_bit p bs hj) /nacc; ring.
+qed.
+
+lemma rbpl_pot_rng t p st : 0%r <= rbpl_pot t p st <= 1%r.
+proof.
+rewrite /rbpl_pot; have := rbp_pot_rng t (ntrue st.`2, st.`1).
+have := pat_pot_rng p st.`2; move: (rbp_pot _ _) (pat_pot _ _) => x y.
+by move=> [hy0 hy1] [hx0 hx1]; split; [smt() | move=> _; smt()].
+qed.
+
+lemma rbpl_mart t p : nib_mart_of rbpl_nib (fun st => (rbpl_pot t p st)%xr).
+proof.
+apply (nib_mart_real_of rbpl_nib); 2: by apply rbpl_pot_nib.
+by move=> st; have := rbpl_pot_rng t p st.
+qed.
+
+lemma corbpl_mart t p : nib_mart_of rbpl_nib (fun st => (1%r - rbpl_pot t p st)%xr).
+proof.
+apply (nib_mart_real_of rbpl_nib) => st /=; 1: by have := rbpl_pot_rng t p st; smt().
+by rewrite -BRA.sumrB sumri_const // rbpl_pot_nib; ring.
+qed.
+
+lemma rbpl_pot0 t p :
+  rbpl_pot t p (witness, []) = mu1 (dpoly (-Eta) Eta) t * pat_pot p [].
+proof. by rewrite /rbpl_pot /= /ntrue /= rbp_pot0. qed.
+
+lemma rbpl_pot_end t p (st : rbpl_state) :
+  pat_valid st.`2 => rbpl_pot t p st = b2r (st = (t, p)).
+proof.
+case: st => a bs hv; rewrite /rbpl_pot /= pat_pot_end //.
+rewrite (_ : ntrue bs = 256); 1: by move: hv => [-> _].
+by rewrite rbp_pot256; case: (a = t); case: (bs = p).
+qed.
+
+lemma RejBoundedPolyB_fresh_pr t p &m rho :
+  Pr[RejBoundedPolyB(XOFS_F).sample(rho) @ &m : res = (t, p)]
+  = mu1 (dpoly (-Eta) Eta) t * pat_pot p [].
+proof.
+have hle : Pr[RejBoundedPolyB(XOFS_F).sample(rho) @ &m : res = (t, p)]
+           <= mu1 (dpoly (-Eta) Eta) t * pat_pot p [].
+- byehoare (: (mu1 (dpoly (-Eta) Eta) t * pat_pot p [])%xr ==> (res = (t, p))%xr) => //.
+  + conseq (RejBoundedPolyB_fresh_e (fun st => (rbpl_pot t p st)%xr) (rbpl_mart t p)).
+    * move=> &hr; apply xle_cxr_l => [r | ]; 2: by rewrite rbpl_pot0.
+      by apply xle_cxr_r => hv /=; rewrite rbpl_pot_end //; case: (r = (t, p)).
+    move=> &hr; apply xle_cxr_r => _; apply xle_cxr_r => hv /=.
+    by rewrite rbpl_pot_end //; case: (res{hr} = (t, p)).
+  by have := rbpl_pot_rng t p (witness, []); rewrite rbpl_pot0.
+have hneq : Pr[RejBoundedPolyB(XOFS_F).sample(rho) @ &m : res <> (t, p)]
+            <= 1%r - mu1 (dpoly (-Eta) Eta) t * pat_pot p [].
+- byehoare (: (1%r - mu1 (dpoly (-Eta) Eta) t * pat_pot p [])%xr ==> (res <> (t, p))%xr) => //.
+  + conseq (RejBoundedPolyB_fresh_e (fun st => (1%r - rbpl_pot t p st)%xr) (corbpl_mart t p)).
+    * move=> &hr; apply xle_cxr_l => [r | ]; 2: by rewrite rbpl_pot0.
+      by apply xle_cxr_r => hv /=; rewrite rbpl_pot_end //; case: (r = (t, p)).
+    move=> &hr; apply xle_cxr_r => _; apply xle_cxr_r => hv /=.
+    by rewrite rbpl_pot_end //; case: (res{hr} = (t, p)).
+  by have := rbpl_pot_rng t p (witness, []); rewrite rbpl_pot0; smt().
+have hll : Pr[RejBoundedPolyB(XOFS_F).sample(rho) @ &m : true] = 1%r.
+- have -> : Pr[RejBoundedPolyB(XOFS_F).sample(rho) @ &m : true]
+            = Pr[RejBoundedPoly(XOFS_F).sample(rho) @ &m : true].
+  + by byequiv (RejBoundedPolyB_eq XOFS_F).
+  by byphoare RejBoundedPoly_fresh_ll.
+by move: hll; rewrite Pr [mu_split (res = (t, p))] /=; smt().
+qed.
+
+(* -------------------------------------------------------------------- *)
+(* over the fresh XOF, RejBoundedPolyL samples the polynomial from      *)
+(* dpoly (-Eta) Eta and, independently, the pattern from SamplePat      *)
+module SampleBPB = {
+  proc sample() : poly * bool list = {
+    var a, bs;
+    a <$ dpoly (-Eta) Eta;
+    bs <@ SamplePat.sample();
+    return (a, bs);
+  }
+}.
+
+module SampleBPL = {
+  proc sample() : poly * leakage = {
+    var a, bs;
+    a <$ dpoly (-Eta) Eta;
+    bs <@ SamplePat.sample();
+    return (a, accept_leak bs);
+  }
+}.
+
+lemma SampleBPB_pr t p &m :
+  Pr[SampleBPB.sample() @ &m : res = (t, p)] = mu1 (dpoly (-Eta) Eta) t * pat_pot p [].
+proof.
+byphoare (: true ==> res = (t, p)) => //; proc.
+seq 1 : (a = t) (mu1 (dpoly (-Eta) Eta) t) (pat_pot p []) _ 0%r => //.
+- by rnd; skip.
+- call (: true ==> res = p); 2: by skip => /> /#.
+  bypr => &m0; split; 1: by have := pat_pot_rng p [].
+  by move=> _; apply (SamplePat_pr p &m0).
+by hoare; call (_: true); auto => /#.
+qed.
+
+equiv RejBoundedPolyB_fresh : RejBoundedPolyB(XOFS_F).sample ~ SampleBPB.sample :
+  true ==> ={res}.
+proof.
+bypr (res{1}) (res{2}) => // &1 &2 [t p].
+by rewrite RejBoundedPolyB_fresh_pr SampleBPB_pr.
+qed.
+
+equiv RejBoundedPolyL_fresh : RejBoundedPolyL(XOFS_F).sample ~ SampleBPL.sample :
+  true ==> ={res}.
+proof.
+transitivity RejBoundedPolyB(XOFS_F).sample
+  (={rho, glob XOFS_F} ==> res{1} = (res{2}.`1, accept_leak res{2}.`2))
+  (true ==> res{2} = (res{1}.`1, accept_leak res{1}.`2)) => //.
+- by move=> &1 &2 _; exists XOFS_F.buf{1} XOFS_F.pos{1} rho{1}.
+- by conseq (RejBoundedPolyL_B XOFS_F).
+transitivity SampleBPB.sample (true ==> ={res})
+  (true ==> res{2} = (res{1}.`1, accept_leak res{1}.`2)) => //.
+- exact RejBoundedPolyB_fresh.
+by proc; call (_: true); [sim | auto].
+qed.
+
+(* -------------------------------------------------------------------- *)
+(* over the fresh XOF, the leakage of ExpandSL is independent of s1 and *)
+(* s2: it is the leakage of lvec + kvec independent patterns            *)
+module SampleSL = {
+  proc pats(npat : int) : leakage = {
+    var i, bs;
+    var sl : leakage;
+    sl <- Empty;
+    i <- 0;
+    while (i < npat) {
+      bs <@ SamplePat.sample();
+      sl <- lcat sl (accept_leak bs);
+      i <- i + 1;
+    }
+    return sl;
+  }
+
+  proc sample() : (polylvec * polykvec) * leakage = {
+    var s, sl;
+    s <@ SampleS.sample();
+    sl <@ pats(lvec + kvec);
+    return (s, sl);
+  }
+}.
+
+(* ExpandSL with each polynomial and its pattern sampled directly *)
+module ExpandSL_I = {
+  proc sample() : (polylvec * polykvec) * leakage = {
+    var si, r, l;
+    var s1 : polylvec;
+    var s2 : polykvec;
+    var sl : leakage;
+    s1 <- witness;
+    s2 <- witness;
+    sl <- Empty;
+    r <- 0;
+    while (r < lvec) {
+      (si, l) <@ SampleBPL.sample();
+      s1 <- s1.[r <- si];
+      sl <- lcat sl l;
+      r <- r + 1;
+    }
+    r <- 0;
+    while (r < kvec) {
+      (si, l) <@ SampleBPL.sample();
+      s2 <- s2.[r <- si];
+      sl <- lcat sl l;
+      r <- r + 1;
+    }
+    return ((s1, s2), sl);
+  }
+}.
+
+(* the same, SampleBPL inlined, with a counter per loop *)
+module ExpandSL_J = {
+  proc sample() : (polylvec * polykvec) * leakage = {
+    var si, r1, r2, bs;
+    var s1 : polylvec;
+    var s2 : polykvec;
+    var sl : leakage;
+    s1 <- witness;
+    s2 <- witness;
+    sl <- Empty;
+    r1 <- 0;
+    while (r1 < lvec) {
+      si <$ dpoly (-Eta) Eta;
+      s1 <- s1.[r1 <- si];
+      bs <@ SamplePat.sample();
+      sl <- lcat sl (accept_leak bs);
+      r1 <- r1 + 1;
+    }
+    r2 <- 0;
+    while (r2 < kvec) {
+      si <$ dpoly (-Eta) Eta;
+      s2 <- s2.[r2 <- si];
+      bs <@ SamplePat.sample();
+      sl <- lcat sl (accept_leak bs);
+      r2 <- r2 + 1;
+    }
+    return ((s1, s2), sl);
+  }
+}.
+
+(* the polynomials first, then the patterns *)
+module ExpandSL_D = {
+  proc sample() : (polylvec * polykvec) * leakage = {
+    var s1, s2, sl;
+    s1 <@ ExpandS_D.l();
+    s2 <@ ExpandS_D.k();
+    sl <@ SampleSL.pats(lvec + kvec);
+    return ((s1, s2), sl);
+  }
+}.
+
+equiv ExpandSL_fresh_I : ExpandSL(XOFS_F).sample ~ ExpandSL_I.sample : true ==> ={res}.
+proof.
+proc; while (={r, s1, s2, sl}); 1: by wp; call RejBoundedPolyL_fresh; auto.
+wp; while (={r, s1, s2, sl}); 1: by wp; call RejBoundedPolyL_fresh; auto.
+by auto.
+qed.
+
+equiv ExpandSL_I_J : ExpandSL_I.sample ~ ExpandSL_J.sample : true ==> ={res}.
+proof.
+proc; inline SampleBPL.sample.
+while (r{1} = r2{2} /\ ={s1, s2, sl}).
+- by swap{2} 2 1; wp; call (_: true); [sim | rnd; auto].
+wp; while (r{1} = r1{2} /\ ={s1, s2, sl}).
+- by swap{2} 2 1; wp; call (_: true); [sim | rnd; auto].
+by auto.
+qed.
+
+equiv ExpandSL_J_D : ExpandSL_J.sample ~ ExpandSL_D.sample : true ==> ={res}.
+proof.
+(* split each loop into its polynomial part and its pattern part, then  *)
+(* move the patterns of s1 after the polynomials of s2                  *)
+proc; fission{1} 5!1 @ 2, 4; fission{1} 9!1 @ 2, 4; swap{1} [6..7] 2.
+seq 5 1 : (={s1} /\ s2{1} = witness /\ sl{1} = Empty).
+- inline{2} ExpandS_D.l SampleBP.sample.
+  by wp; while (r1{1} = r{2} /\ s1{1} = s{2}); auto.
+seq 2 1 : (={s1, s2} /\ sl{1} = Empty).
+- inline{2} ExpandS_D.k SampleBP.sample.
+  by wp; while (r2{1} = r{2} /\ s2{1} = s{2}); auto.
+inline{2} SampleSL.pats; splitwhile{2} 4 : (i < lvec).
+wp; while (r2{1} + lvec = i{2} /\ npat{2} = lvec + kvec /\ sl{1} = sl0{2}).
+- by wp; call (_: true); [sim | auto => /#].
+wp; while (r1{1} = i{2} /\ npat{2} = lvec + kvec /\ sl{1} = sl0{2} /\ r1{1} <= lvec).
+- by wp; call (_: true); [sim | auto => />; smt(gt0_k)].
+by auto => />; smt(gt0_l gt0_k).
+qed.
+
+equiv ExpandSL_D_S : ExpandSL_D.sample ~ SampleSL.sample : true ==> ={res}.
+proof.
+proc; inline SampleS.sample; wp.
+call (_: true); 1: by sim.
+by wp; call k_dist; call l_dist.
+qed.
+
+equiv ExpandSL_fresh : ExpandSL(XOFS_F).sample ~ SampleSL.sample : true ==> ={res}.
+proof.
+transitivity ExpandSL_I.sample (true ==> ={res}) (true ==> ={res}) => //.
+- exact ExpandSL_fresh_I.
+transitivity ExpandSL_J.sample (true ==> ={res}) (true ==> ={res}) => //.
+- exact ExpandSL_I_J.
+transitivity ExpandSL_D.sample (true ==> ={res}) (true ==> ={res}) => //.
+- exact ExpandSL_J_D.
+exact ExpandSL_D_S.
+qed.
+
+(* the leakage of lvec + kvec independent patterns, as a distribution *)
+op dkpat : leakage distr =
+  dmap (dlist dpat (lvec + kvec)) (fun ps => flatten (map accept_leak ps)).
+
+lemma dkpat_ll : is_lossless dkpat.
+proof. by apply/dmap_ll/dlist_ll/dpat_ll. qed.
+
+module SampleKPat = {
+  proc sample() : leakage = {
+    var sl;
+    sl <$ dkpat;
+    return sl;
+  }
+}.
+
+clone DList.Program as PPat with
+  type t <- bool list,
+  op   d <- dpat.
+
+module PatsD = {
+  proc pats(npat : int) : leakage = {
+    var i, bs;
+    var sl : leakage;
+    sl <- Empty;
+    i <- 0;
+    while (i < npat) {
+      bs <@ SampleDPat.sample();
+      sl <- lcat sl (accept_leak bs);
+      i <- i + 1;
+    }
+    return sl;
+  }
+}.
+
+equiv pats_dkpat : SampleSL.pats ~ SampleKPat.sample : npat{1} = lvec + kvec ==> ={res}.
+proof.
+bypr (res{1}) (res{2}) => // &1 &2 a hn.
+have -> : Pr[SampleSL.pats(npat{1}) @ &1 : res = a]
+          = Pr[PPat.Sample.sample(lvec + kvec) @ &1 : flatten (map accept_leak res) = a].
+- byequiv (_ : npat{1} = n{2} ==> res{1} = flatten (map accept_leak res{2})) => //.
+  transitivity PatsD.pats (={npat} ==> ={res})
+    (npat{1} = n{2} ==> res{1} = flatten (map accept_leak res{2})) => //.
+  + by move=> &m1 &m2 h; exists arg{m1}.
+  + by proc; while (={i, npat, sl}); [wp; call SamplePat_dpat | ]; auto.
+  transitivity PPat.LoopSnoc.sample
+    (npat{1} = n{2} ==> res{1} = flatten (map accept_leak res{2})) (={n} ==> ={res}) => //.
+  + by move=> &m1 &m2 h; exists arg{m2}.
+  + proc; inline SampleDPat.sample.
+    while (i{1} = i{2} /\ npat{1} = n{2} /\ sl{1} = flatten (map accept_leak l{2})).
+    * by auto => /> &m2 _ x _; rewrite map_cat flatten_cat /= flatten_seq1.
+    by auto.
+  by symmetry; conseq PPat.Sample_LoopSnoc_eq.
+have -> : Pr[PPat.Sample.sample(lvec + kvec) @ &1 : flatten (map accept_leak res) = a]
+          = mu (dlist dpat (lvec + kvec)) (fun l => flatten (map accept_leak l) = a).
+- by byphoare (: n = lvec + kvec ==> flatten (map accept_leak res) = a) => //; proc; rnd; auto.
+have -> : Pr[SampleKPat.sample() @ &2 : res = a] = mu1 dkpat a.
+- by byphoare => //; proc; rnd; auto.
+by rewrite /dkpat dmap1E /pred1 /(\o).
 qed.
 
 (* -------------------------------------------------------------------- *)

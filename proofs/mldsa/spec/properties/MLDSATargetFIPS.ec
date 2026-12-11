@@ -286,6 +286,7 @@ clone MLDSAProof.MLDSAProof as MP with
   op T.rho_enc <- seed_enc,
   op T.rho_dec <- seed_dec,
   op T.dseed <- dseed,
+  op T.dkpat <- dkpat,
   op T.to_concrete <- to_challenge,
   op T.dtr <- dbytes64,
   op T.dmu <- dbytes64,
@@ -328,6 +329,7 @@ proof T.Params.prime_q,
       T.ct_encK,
       T.rho_encK,
       T.dseed_ll,
+      T.dkpat_ll,
       T.dseed_uni,
       T.dseed_fu,
       T.to_concrete_inj_in,
@@ -412,6 +414,7 @@ realize T.check_z_shift by exact first_fail_z_shift.
 realize T.ct_encK by exact ctilde_encK.
 realize T.rho_encK by exact seed_encK.
 realize T.dseed_ll by apply dmap_ll; apply dlist_ll; exact W8.dword_ll.
+realize T.dkpat_ll by exact dkpat_ll.
 realize T.dseed_uni.
 apply dmap_uni_in_inj; last by apply dlist_uni; exact W8.dword_uni.
 move=> x y; rewrite !supp_dlist // => -[hx _] [hy _] hxy.
