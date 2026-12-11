@@ -17,7 +17,7 @@ ml_dsa_65_verify:
 	movq	%r15, 40(%rsp)
 	movq	%rax, 48(%rsp)
 	lfence
-	movq	$0, %r10
+	movq	$0, %rax
 	movq	(%rsi), %rax
 	movq	8(%rsi), %rsi
 	lfence
@@ -65,7 +65,7 @@ ml_dsa_65_sign:
 	movq	%r15, 40(%rsp)
 	movq	%rax, 48(%rsp)
 	lfence
-	movq	$0, %r10
+	movq	$0, %rax
 	movq	(%rdx), %rax
 	movq	8(%rdx), %rdx
 	lfence
@@ -113,7 +113,7 @@ ml_dsa_65_keygen:
 	movq	%rax, 48(%rsp)
 	movq	%rdx, %rcx
 	lfence
-	movq	$0, %r10
+	movq	$0, %rax
 	leaq	-61976(%rsp), %rsp
 	call	.L__keygen_internal$1
 .Lml_dsa_65_keygen$1:
@@ -630,50 +630,50 @@ ml_dsa_65_keygen:
 	leaq	4800(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$336:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	33312(%rsp), %rax
 	leaq	3936(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$335:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	34336(%rsp), %rax
 	leaq	3072(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$334:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	35360(%rsp), %rax
 	leaq	2208(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$333:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$326
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$328
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$330
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$312
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$332:
 	jmp 	.L__verify_internal$312
 .L__verify_internal$330:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$331:
 	jmp 	.L__verify_internal$312
 .L__verify_internal$328:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$329:
 	jmp 	.L__verify_internal$312
 .L__verify_internal$326:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$327:
 	jmp 	.L__verify_internal$312
 .L__verify_internal$313:
-	movq	%rbx, 63064(%rsp)
-	movq	%rbp, 63072(%rsp)
-	movq	%r12, 63080(%rsp)
-	movq	%r8, 63088(%rsp)
+	movq	%rdx, 63064(%rsp)
+	movq	%rsi, 63072(%rsp)
+	movq	%rdi, 63080(%rsp)
+	movq	%rbx, 63088(%rsp)
 	leaq	1408(%rsp), %rax
 	leaq	4800(%rsp), %rcx
 	leaq	3936(%rsp), %rdx
@@ -681,57 +681,58 @@ ml_dsa_65_keygen:
 	leaq	2208(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__verify_internal$325:
-	movq	63064(%rsp), %r8
-	movq	63072(%rsp), %rbp
-	movq	63080(%rsp), %r12
-	movq	63088(%rsp), %r11
-	leaq	32288(%rsp), %rax
-	leaq	4800(%rsp), %rdx
+	movq	63064(%rsp), %rbp
+	movq	63072(%rsp), %rsi
+	movq	63080(%rsp), %rdi
+	movq	63088(%rsp), %r12
+	leaq	32288(%rsp), %rcx
+	leaq	4800(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$324:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	33312(%rsp), %rax
-	leaq	3936(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	33312(%rsp), %rcx
+	leaq	3936(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$323:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	34336(%rsp), %rax
-	leaq	3072(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	34336(%rsp), %rcx
+	leaq	3072(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$322:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	35360(%rsp), %rax
-	leaq	2208(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	35360(%rsp), %rcx
+	leaq	2208(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$321:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$314
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$316
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$318
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$312
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$320:
 	jmp 	.L__verify_internal$312
 .L__verify_internal$318:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$319:
 	jmp 	.L__verify_internal$312
 .L__verify_internal$316:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$317:
 	jmp 	.L__verify_internal$312
 .L__verify_internal$314:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$315:
 .L__verify_internal$312:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__verify_internal$313
 	movw	$4, 63056(%rsp)
 	movw	$256, 63058(%rsp)
@@ -788,50 +789,50 @@ ml_dsa_65_keygen:
 	leaq	4800(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$305:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	37408(%rsp), %rax
 	leaq	3936(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$304:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	38432(%rsp), %rax
 	leaq	3072(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$303:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	39456(%rsp), %rax
 	leaq	2208(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$302:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$295
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$297
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$299
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$281
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$301:
 	jmp 	.L__verify_internal$281
 .L__verify_internal$299:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$300:
 	jmp 	.L__verify_internal$281
 .L__verify_internal$297:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$298:
 	jmp 	.L__verify_internal$281
 .L__verify_internal$295:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$296:
 	jmp 	.L__verify_internal$281
 .L__verify_internal$282:
-	movq	%rbx, 63088(%rsp)
-	movq	%rbp, 63080(%rsp)
-	movq	%r12, 63072(%rsp)
-	movq	%r8, 63064(%rsp)
+	movq	%rdx, 63088(%rsp)
+	movq	%rsi, 63080(%rsp)
+	movq	%rdi, 63072(%rsp)
+	movq	%rbx, 63064(%rsp)
 	leaq	1408(%rsp), %rax
 	leaq	4800(%rsp), %rcx
 	leaq	3936(%rsp), %rdx
@@ -839,57 +840,58 @@ ml_dsa_65_keygen:
 	leaq	2208(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__verify_internal$294:
-	movq	63088(%rsp), %r8
-	movq	63080(%rsp), %rbp
-	movq	63072(%rsp), %r12
-	movq	63064(%rsp), %r11
-	leaq	36384(%rsp), %rax
-	leaq	4800(%rsp), %rdx
+	movq	63088(%rsp), %rbp
+	movq	63080(%rsp), %rsi
+	movq	63072(%rsp), %rdi
+	movq	63064(%rsp), %r12
+	leaq	36384(%rsp), %rcx
+	leaq	4800(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$293:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	37408(%rsp), %rax
-	leaq	3936(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	37408(%rsp), %rcx
+	leaq	3936(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$292:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	38432(%rsp), %rax
-	leaq	3072(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	38432(%rsp), %rcx
+	leaq	3072(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$291:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	39456(%rsp), %rax
-	leaq	2208(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	39456(%rsp), %rcx
+	leaq	2208(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$290:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$283
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$285
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$287
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$281
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$289:
 	jmp 	.L__verify_internal$281
 .L__verify_internal$287:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$288:
 	jmp 	.L__verify_internal$281
 .L__verify_internal$285:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$286:
 	jmp 	.L__verify_internal$281
 .L__verify_internal$283:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$284:
 .L__verify_internal$281:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__verify_internal$282
 	movw	$259, 63056(%rsp)
 	movw	$260, 63058(%rsp)
@@ -946,50 +948,50 @@ ml_dsa_65_keygen:
 	leaq	4800(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$274:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	41504(%rsp), %rax
 	leaq	3936(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$273:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	42528(%rsp), %rax
 	leaq	3072(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$272:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	43552(%rsp), %rax
 	leaq	2208(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$271:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$264
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$266
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$268
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$250
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$270:
 	jmp 	.L__verify_internal$250
 .L__verify_internal$268:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$269:
 	jmp 	.L__verify_internal$250
 .L__verify_internal$266:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$267:
 	jmp 	.L__verify_internal$250
 .L__verify_internal$264:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$265:
 	jmp 	.L__verify_internal$250
 .L__verify_internal$251:
-	movq	%rbx, 63064(%rsp)
-	movq	%rbp, 63072(%rsp)
-	movq	%r12, 63080(%rsp)
-	movq	%r8, 63088(%rsp)
+	movq	%rdx, 63064(%rsp)
+	movq	%rsi, 63072(%rsp)
+	movq	%rdi, 63080(%rsp)
+	movq	%rbx, 63088(%rsp)
 	leaq	1408(%rsp), %rax
 	leaq	4800(%rsp), %rcx
 	leaq	3936(%rsp), %rdx
@@ -997,57 +999,58 @@ ml_dsa_65_keygen:
 	leaq	2208(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__verify_internal$263:
-	movq	63064(%rsp), %r8
-	movq	63072(%rsp), %rbp
-	movq	63080(%rsp), %r12
-	movq	63088(%rsp), %r11
-	leaq	40480(%rsp), %rax
-	leaq	4800(%rsp), %rdx
+	movq	63064(%rsp), %rbp
+	movq	63072(%rsp), %rsi
+	movq	63080(%rsp), %rdi
+	movq	63088(%rsp), %r12
+	leaq	40480(%rsp), %rcx
+	leaq	4800(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$262:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	41504(%rsp), %rax
-	leaq	3936(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	41504(%rsp), %rcx
+	leaq	3936(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$261:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	42528(%rsp), %rax
-	leaq	3072(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	42528(%rsp), %rcx
+	leaq	3072(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$260:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	43552(%rsp), %rax
-	leaq	2208(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	43552(%rsp), %rcx
+	leaq	2208(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$259:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$252
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$254
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$256
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$250
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$258:
 	jmp 	.L__verify_internal$250
 .L__verify_internal$256:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$257:
 	jmp 	.L__verify_internal$250
 .L__verify_internal$254:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$255:
 	jmp 	.L__verify_internal$250
 .L__verify_internal$252:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$253:
 .L__verify_internal$250:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__verify_internal$251
 	movw	$514, 63056(%rsp)
 	movw	$515, 63058(%rsp)
@@ -1104,50 +1107,50 @@ ml_dsa_65_keygen:
 	leaq	4800(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$243:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	45600(%rsp), %rax
 	leaq	3936(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$242:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	46624(%rsp), %rax
 	leaq	3072(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$241:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	47648(%rsp), %rax
 	leaq	2208(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$240:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$233
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$235
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$237
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$219
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$239:
 	jmp 	.L__verify_internal$219
 .L__verify_internal$237:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$238:
 	jmp 	.L__verify_internal$219
 .L__verify_internal$235:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$236:
 	jmp 	.L__verify_internal$219
 .L__verify_internal$233:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$234:
 	jmp 	.L__verify_internal$219
 .L__verify_internal$220:
-	movq	%rbx, 63088(%rsp)
-	movq	%rbp, 63080(%rsp)
-	movq	%r12, 63072(%rsp)
-	movq	%r8, 63064(%rsp)
+	movq	%rdx, 63088(%rsp)
+	movq	%rsi, 63080(%rsp)
+	movq	%rdi, 63072(%rsp)
+	movq	%rbx, 63064(%rsp)
 	leaq	1408(%rsp), %rax
 	leaq	4800(%rsp), %rcx
 	leaq	3936(%rsp), %rdx
@@ -1155,57 +1158,58 @@ ml_dsa_65_keygen:
 	leaq	2208(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__verify_internal$232:
-	movq	63088(%rsp), %r8
-	movq	63080(%rsp), %rbp
-	movq	63072(%rsp), %r12
-	movq	63064(%rsp), %r11
-	leaq	44576(%rsp), %rax
-	leaq	4800(%rsp), %rdx
+	movq	63088(%rsp), %rbp
+	movq	63080(%rsp), %rsi
+	movq	63072(%rsp), %rdi
+	movq	63064(%rsp), %r12
+	leaq	44576(%rsp), %rcx
+	leaq	4800(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$231:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	45600(%rsp), %rax
-	leaq	3936(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	45600(%rsp), %rcx
+	leaq	3936(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$230:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	46624(%rsp), %rax
-	leaq	3072(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	46624(%rsp), %rcx
+	leaq	3072(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$229:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	47648(%rsp), %rax
-	leaq	2208(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	47648(%rsp), %rcx
+	leaq	2208(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$228:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$221
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$223
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$225
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$219
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$227:
 	jmp 	.L__verify_internal$219
 .L__verify_internal$225:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$226:
 	jmp 	.L__verify_internal$219
 .L__verify_internal$223:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$224:
 	jmp 	.L__verify_internal$219
 .L__verify_internal$221:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$222:
 .L__verify_internal$219:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__verify_internal$220
 	movw	$769, 63056(%rsp)
 	movw	$770, 63058(%rsp)
@@ -1262,50 +1266,50 @@ ml_dsa_65_keygen:
 	leaq	4800(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$212:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	49696(%rsp), %rax
 	leaq	3936(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$211:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	50720(%rsp), %rax
 	leaq	3072(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$210:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	51744(%rsp), %rax
 	leaq	2208(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$209:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$202
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$204
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$206
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$188
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$208:
 	jmp 	.L__verify_internal$188
 .L__verify_internal$206:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$207:
 	jmp 	.L__verify_internal$188
 .L__verify_internal$204:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$205:
 	jmp 	.L__verify_internal$188
 .L__verify_internal$202:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$203:
 	jmp 	.L__verify_internal$188
 .L__verify_internal$189:
-	movq	%rbx, 63064(%rsp)
-	movq	%rbp, 63072(%rsp)
-	movq	%r12, 63080(%rsp)
-	movq	%r8, 63088(%rsp)
+	movq	%rdx, 63064(%rsp)
+	movq	%rsi, 63072(%rsp)
+	movq	%rdi, 63080(%rsp)
+	movq	%rbx, 63088(%rsp)
 	leaq	1408(%rsp), %rax
 	leaq	4800(%rsp), %rcx
 	leaq	3936(%rsp), %rdx
@@ -1313,57 +1317,58 @@ ml_dsa_65_keygen:
 	leaq	2208(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__verify_internal$201:
-	movq	63064(%rsp), %r8
-	movq	63072(%rsp), %rbp
-	movq	63080(%rsp), %r12
-	movq	63088(%rsp), %r11
-	leaq	48672(%rsp), %rax
-	leaq	4800(%rsp), %rdx
+	movq	63064(%rsp), %rbp
+	movq	63072(%rsp), %rsi
+	movq	63080(%rsp), %rdi
+	movq	63088(%rsp), %r12
+	leaq	48672(%rsp), %rcx
+	leaq	4800(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$200:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	49696(%rsp), %rax
-	leaq	3936(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	49696(%rsp), %rcx
+	leaq	3936(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$199:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	50720(%rsp), %rax
-	leaq	3072(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	50720(%rsp), %rcx
+	leaq	3072(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$198:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	51744(%rsp), %rax
-	leaq	2208(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	51744(%rsp), %rcx
+	leaq	2208(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$197:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$190
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$192
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$194
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$188
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$196:
 	jmp 	.L__verify_internal$188
 .L__verify_internal$194:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$195:
 	jmp 	.L__verify_internal$188
 .L__verify_internal$192:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$193:
 	jmp 	.L__verify_internal$188
 .L__verify_internal$190:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$191:
 .L__verify_internal$188:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__verify_internal$189
 	movw	$1024, 63056(%rsp)
 	movw	$1025, 63058(%rsp)
@@ -1420,50 +1425,50 @@ ml_dsa_65_keygen:
 	leaq	4800(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$181:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	53792(%rsp), %rax
 	leaq	3936(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$180:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	54816(%rsp), %rax
 	leaq	3072(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$179:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	55840(%rsp), %rax
 	leaq	2208(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$178:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$171
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$173
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$175
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$157
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$177:
 	jmp 	.L__verify_internal$157
 .L__verify_internal$175:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$176:
 	jmp 	.L__verify_internal$157
 .L__verify_internal$173:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$174:
 	jmp 	.L__verify_internal$157
 .L__verify_internal$171:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$172:
 	jmp 	.L__verify_internal$157
 .L__verify_internal$158:
-	movq	%rbx, 63088(%rsp)
-	movq	%rbp, 63080(%rsp)
-	movq	%r12, 63072(%rsp)
-	movq	%r8, 63064(%rsp)
+	movq	%rdx, 63088(%rsp)
+	movq	%rsi, 63080(%rsp)
+	movq	%rdi, 63072(%rsp)
+	movq	%rbx, 63064(%rsp)
 	leaq	1408(%rsp), %rax
 	leaq	4800(%rsp), %rcx
 	leaq	3936(%rsp), %rdx
@@ -1471,57 +1476,58 @@ ml_dsa_65_keygen:
 	leaq	2208(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__verify_internal$170:
-	movq	63088(%rsp), %r8
-	movq	63080(%rsp), %rbp
-	movq	63072(%rsp), %r12
-	movq	63064(%rsp), %r11
-	leaq	52768(%rsp), %rax
-	leaq	4800(%rsp), %rdx
+	movq	63088(%rsp), %rbp
+	movq	63080(%rsp), %rsi
+	movq	63072(%rsp), %rdi
+	movq	63064(%rsp), %r12
+	leaq	52768(%rsp), %rcx
+	leaq	4800(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$169:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	53792(%rsp), %rax
-	leaq	3936(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	53792(%rsp), %rcx
+	leaq	3936(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$168:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	54816(%rsp), %rax
-	leaq	3072(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	54816(%rsp), %rcx
+	leaq	3072(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$167:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	55840(%rsp), %rax
-	leaq	2208(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	55840(%rsp), %rcx
+	leaq	2208(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$166:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$159
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$161
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$163
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$157
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$165:
 	jmp 	.L__verify_internal$157
 .L__verify_internal$163:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$164:
 	jmp 	.L__verify_internal$157
 .L__verify_internal$161:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$162:
 	jmp 	.L__verify_internal$157
 .L__verify_internal$159:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$160:
 .L__verify_internal$157:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__verify_internal$158
 	movw	$1028, 63056(%rsp)
 	movw	$1280, 63058(%rsp)
@@ -1578,50 +1584,50 @@ ml_dsa_65_keygen:
 	leaq	4800(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$150:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	57888(%rsp), %rax
 	leaq	3936(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$149:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	58912(%rsp), %rax
 	leaq	3072(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$148:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	59936(%rsp), %rax
 	leaq	2208(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$147:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$140
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$142
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$144
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$126
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$146:
 	jmp 	.L__verify_internal$126
 .L__verify_internal$144:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$145:
 	jmp 	.L__verify_internal$126
 .L__verify_internal$142:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$143:
 	jmp 	.L__verify_internal$126
 .L__verify_internal$140:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$141:
 	jmp 	.L__verify_internal$126
 .L__verify_internal$127:
-	movq	%rbx, 63064(%rsp)
-	movq	%rbp, 63072(%rsp)
-	movq	%r12, 63080(%rsp)
-	movq	%r8, 63088(%rsp)
+	movq	%rdx, 63064(%rsp)
+	movq	%rsi, 63072(%rsp)
+	movq	%rdi, 63080(%rsp)
+	movq	%rbx, 63088(%rsp)
 	leaq	1408(%rsp), %rax
 	leaq	4800(%rsp), %rcx
 	leaq	3936(%rsp), %rdx
@@ -1629,57 +1635,58 @@ ml_dsa_65_keygen:
 	leaq	2208(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__verify_internal$139:
-	movq	63064(%rsp), %r8
-	movq	63072(%rsp), %rbp
-	movq	63080(%rsp), %r12
-	movq	63088(%rsp), %r11
-	leaq	56864(%rsp), %rax
-	leaq	4800(%rsp), %rdx
+	movq	63064(%rsp), %rbp
+	movq	63072(%rsp), %rsi
+	movq	63080(%rsp), %rdi
+	movq	63088(%rsp), %r12
+	leaq	56864(%rsp), %rcx
+	leaq	4800(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$138:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	57888(%rsp), %rax
-	leaq	3936(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	57888(%rsp), %rcx
+	leaq	3936(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$137:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	58912(%rsp), %rax
-	leaq	3072(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	58912(%rsp), %rcx
+	leaq	3072(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$136:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	59936(%rsp), %rax
-	leaq	2208(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	59936(%rsp), %rcx
+	leaq	2208(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$135:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$128
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$130
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$132
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$126
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$134:
 	jmp 	.L__verify_internal$126
 .L__verify_internal$132:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$133:
 	jmp 	.L__verify_internal$126
 .L__verify_internal$130:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$131:
 	jmp 	.L__verify_internal$126
 .L__verify_internal$128:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$129:
 .L__verify_internal$126:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__verify_internal$127
 	movw	$1283, 63056(%rsp)
 	movw	$1284, 63058(%rsp)
@@ -1734,50 +1741,50 @@ ml_dsa_65_keygen:
 	leaq	4800(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$119:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	61984(%rsp), %rax
 	leaq	3936(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$118:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	5664(%rsp), %rax
 	leaq	3072(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$117:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	6688(%rsp), %rax
 	leaq	2208(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__verify_internal$116:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$109
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$111
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$113
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$95
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$115:
 	jmp 	.L__verify_internal$95
 .L__verify_internal$113:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$114:
 	jmp 	.L__verify_internal$95
 .L__verify_internal$111:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$112:
 	jmp 	.L__verify_internal$95
 .L__verify_internal$109:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$110:
 	jmp 	.L__verify_internal$95
 .L__verify_internal$96:
-	movq	%rbx, 63056(%rsp)
-	movq	%rbp, 63088(%rsp)
-	movq	%r12, 63080(%rsp)
-	movq	%r8, 63072(%rsp)
+	movq	%rdx, 63056(%rsp)
+	movq	%rsi, 63088(%rsp)
+	movq	%rdi, 63080(%rsp)
+	movq	%rbx, 63072(%rsp)
 	leaq	1408(%rsp), %rax
 	leaq	4800(%rsp), %rcx
 	leaq	3936(%rsp), %rdx
@@ -1785,57 +1792,58 @@ ml_dsa_65_keygen:
 	leaq	2208(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__verify_internal$108:
-	movq	63056(%rsp), %r8
-	movq	63088(%rsp), %rbp
-	movq	63080(%rsp), %r12
-	movq	63072(%rsp), %r11
-	leaq	60960(%rsp), %rax
-	leaq	4800(%rsp), %rdx
+	movq	63056(%rsp), %rbp
+	movq	63088(%rsp), %rsi
+	movq	63080(%rsp), %rdi
+	movq	63072(%rsp), %r12
+	leaq	60960(%rsp), %rcx
+	leaq	4800(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$107:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	61984(%rsp), %rax
-	leaq	3936(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	61984(%rsp), %rcx
+	leaq	3936(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$106:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	5664(%rsp), %rax
-	leaq	3072(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	5664(%rsp), %rcx
+	leaq	3072(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$105:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	6688(%rsp), %rax
-	leaq	2208(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	6688(%rsp), %rcx
+	leaq	2208(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__verify_internal$104:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__verify_internal$97
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__verify_internal$99
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__verify_internal$101
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__verify_internal$95
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$103:
 	jmp 	.L__verify_internal$95
 .L__verify_internal$101:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$102:
 	jmp 	.L__verify_internal$95
 .L__verify_internal$99:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$100:
 	jmp 	.L__verify_internal$95
 .L__verify_internal$97:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__verify_internal$98:
 .L__verify_internal$95:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__verify_internal$96
 	leaq	8736(%rsp), %rcx
 	call	.Lrow_vector__ntt$1
@@ -2209,35 +2217,35 @@ ml_dsa_65_keygen:
 	call	.Lshake256_absorb_commitment_hash$1
 .L__verify_internal$79:
 	leaq	416(%rsp), %rdx
-	leaq	256(%rsp), %rcx
+	leaq	256(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__verify_internal$78:
 	movq	63072(%rsp), %rcx
 	movq	256(%rsp), %rdx
 	movq	$8, %r9
 	lfence
-	movq	$0, %r11
+	movq	$0, %r8
 	movq	$207, %rsi
 	jmp 	.L__verify_internal$71
 .L__verify_internal$72:
 	movq	$-1, %rax
-	cmovnb	%rax, %r11
+	cmovnb	%rax, %r8
 	jmp 	.L__verify_internal$73
 .L__verify_internal$74:
 	movq	$-1, %rax
-	cmovbe	%rax, %r11
+	cmovbe	%rax, %r8
 .L__verify_internal$73:
 	cmpq	$136, %r9
 	jnb 	.L__verify_internal$75
 	movq	$-1, %rax
-	cmovnb	%rax, %r11
+	cmovnb	%rax, %r8
 	jmp 	.L__verify_internal$76
 .L__verify_internal$75:
 	movq	%rsi, 63072(%rsp)
 	movq	%rdx, 63080(%rsp)
 	movq	%rcx, 63088(%rsp)
 	leaq	416(%rsp), %rdx
-	leaq	256(%rsp), %rcx
+	leaq	256(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__verify_internal$77:
 	movq	63072(%rsp), %rsi
@@ -2245,24 +2253,24 @@ ml_dsa_65_keygen:
 	movq	63088(%rsp), %rcx
 	movq	$0, %r9
 	lfence
-	movq	$0, %r11
+	movq	$0, %r8
 .L__verify_internal$76:
 	movzbq	256(%rsp,%r9), %rax
 // declassify_val u64 %rax
-	orq 	%r11, %rax
+	orq 	%r8, %rax
 	incq	%r9
 	cmpq	%rsi, %rax
 	jnbe	.L__verify_internal$74
 	movq	$-1, %rdi
-	cmovnbe	%rdi, %r11
+	cmovnbe	%rdi, %r8
 	movl	(%rcx,%rax,4), %edi
 	movl	%edi, (%rcx,%rsi,4)
 	movl	%edx, %edi
 	andl	$1, %edi
 	shll	$1, %edi
-	movl	$1, %r8d
-	subl	%edi, %r8d
-	movl	%r8d, (%rcx,%rax,4)
+	movl	$1, %r10d
+	subl	%edi, %r10d
+	movl	%r10d, (%rcx,%rax,4)
 	shrq	$1, %rdx
 	incq	%rsi
 .L__verify_internal$71:
@@ -2281,13 +2289,13 @@ ml_dsa_65_keygen:
 	movq	%rax, %rdx
 	call	.Lt1__decode_polynomial$1
 .L__verify_internal$69:
-	leaq	7712(%rsp), %rsi
+	leaq	7712(%rsp), %rcx
 	movq	$0, %rdx
 	jmp 	.L__verify_internal$67
 .L__verify_internal$68:
-	vmovdqu	(%rsi,%rdx), %ymm10
+	vmovdqu	(%rcx,%rdx), %ymm10
 	vpslld	$13, %ymm10, %ymm10
-	vmovdqu	%ymm10, (%rsi,%rdx)
+	vmovdqu	%ymm10, (%rcx,%rdx)
 	addq	$32, %rdx
 .L__verify_internal$67:
 	cmpq	$1024, %rdx
@@ -2318,13 +2326,13 @@ ml_dsa_65_keygen:
 	leaq	320(%rax), %rdx
 	call	.Lt1__decode_polynomial$1
 .L__verify_internal$61:
-	leaq	7712(%rsp), %rsi
+	leaq	7712(%rsp), %rcx
 	movq	$0, %rdx
 	jmp 	.L__verify_internal$59
 .L__verify_internal$60:
-	vmovdqu	(%rsi,%rdx), %ymm10
+	vmovdqu	(%rcx,%rdx), %ymm10
 	vpslld	$13, %ymm10, %ymm10
-	vmovdqu	%ymm10, (%rsi,%rdx)
+	vmovdqu	%ymm10, (%rcx,%rdx)
 	addq	$32, %rdx
 .L__verify_internal$59:
 	cmpq	$1024, %rdx
@@ -2355,13 +2363,13 @@ ml_dsa_65_keygen:
 	leaq	640(%rax), %rdx
 	call	.Lt1__decode_polynomial$1
 .L__verify_internal$53:
-	leaq	7712(%rsp), %rsi
+	leaq	7712(%rsp), %rcx
 	movq	$0, %rdx
 	jmp 	.L__verify_internal$51
 .L__verify_internal$52:
-	vmovdqu	(%rsi,%rdx), %ymm10
+	vmovdqu	(%rcx,%rdx), %ymm10
 	vpslld	$13, %ymm10, %ymm10
-	vmovdqu	%ymm10, (%rsi,%rdx)
+	vmovdqu	%ymm10, (%rcx,%rdx)
 	addq	$32, %rdx
 .L__verify_internal$51:
 	cmpq	$1024, %rdx
@@ -2392,13 +2400,13 @@ ml_dsa_65_keygen:
 	leaq	960(%rax), %rdx
 	call	.Lt1__decode_polynomial$1
 .L__verify_internal$45:
-	leaq	7712(%rsp), %rsi
+	leaq	7712(%rsp), %rcx
 	movq	$0, %rdx
 	jmp 	.L__verify_internal$43
 .L__verify_internal$44:
-	vmovdqu	(%rsi,%rdx), %ymm10
+	vmovdqu	(%rcx,%rdx), %ymm10
 	vpslld	$13, %ymm10, %ymm10
-	vmovdqu	%ymm10, (%rsi,%rdx)
+	vmovdqu	%ymm10, (%rcx,%rdx)
 	addq	$32, %rdx
 .L__verify_internal$43:
 	cmpq	$1024, %rdx
@@ -2429,13 +2437,13 @@ ml_dsa_65_keygen:
 	leaq	1280(%rax), %rdx
 	call	.Lt1__decode_polynomial$1
 .L__verify_internal$37:
-	leaq	7712(%rsp), %rsi
+	leaq	7712(%rsp), %rcx
 	movq	$0, %rdx
 	jmp 	.L__verify_internal$35
 .L__verify_internal$36:
-	vmovdqu	(%rsi,%rdx), %ymm10
+	vmovdqu	(%rcx,%rdx), %ymm10
 	vpslld	$13, %ymm10, %ymm10
-	vmovdqu	%ymm10, (%rsi,%rdx)
+	vmovdqu	%ymm10, (%rcx,%rdx)
 	addq	$32, %rdx
 .L__verify_internal$35:
 	cmpq	$1024, %rdx
@@ -2877,50 +2885,50 @@ ml_dsa_65_keygen:
 	leaq	7616(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$442:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	87328(%rsp), %rax
 	leaq	6752(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$441:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	88352(%rsp), %rax
 	leaq	5888(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$440:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	89376(%rsp), %rax
 	leaq	5024(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$439:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$432
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$434
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$436
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$418
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$438:
 	jmp 	.L__sign_internal$418
 .L__sign_internal$436:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$437:
 	jmp 	.L__sign_internal$418
 .L__sign_internal$434:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$435:
 	jmp 	.L__sign_internal$418
 .L__sign_internal$432:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$433:
 	jmp 	.L__sign_internal$418
 .L__sign_internal$419:
-	movq	%rbx, 117104(%rsp)
-	movq	%rbp, 117112(%rsp)
-	movq	%r12, 117120(%rsp)
-	movq	%r8, 117128(%rsp)
+	movq	%rdx, 117104(%rsp)
+	movq	%rsi, 117112(%rsp)
+	movq	%rdi, 117120(%rsp)
+	movq	%rbx, 117128(%rsp)
 	leaq	4224(%rsp), %rax
 	leaq	7616(%rsp), %rcx
 	leaq	6752(%rsp), %rdx
@@ -2928,57 +2936,58 @@ ml_dsa_65_keygen:
 	leaq	5024(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__sign_internal$431:
-	movq	117104(%rsp), %r8
-	movq	117112(%rsp), %rbp
-	movq	117120(%rsp), %r12
-	movq	117128(%rsp), %r11
-	leaq	86304(%rsp), %rax
-	leaq	7616(%rsp), %rdx
+	movq	117104(%rsp), %rbp
+	movq	117112(%rsp), %rsi
+	movq	117120(%rsp), %rdi
+	movq	117128(%rsp), %r12
+	leaq	86304(%rsp), %rcx
+	leaq	7616(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$430:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	87328(%rsp), %rax
-	leaq	6752(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	87328(%rsp), %rcx
+	leaq	6752(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$429:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	88352(%rsp), %rax
-	leaq	5888(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	88352(%rsp), %rcx
+	leaq	5888(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$428:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	89376(%rsp), %rax
-	leaq	5024(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	89376(%rsp), %rcx
+	leaq	5024(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$427:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$420
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$422
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$424
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$418
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$426:
 	jmp 	.L__sign_internal$418
 .L__sign_internal$424:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$425:
 	jmp 	.L__sign_internal$418
 .L__sign_internal$422:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$423:
 	jmp 	.L__sign_internal$418
 .L__sign_internal$420:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$421:
 .L__sign_internal$418:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__sign_internal$419
 	movw	$4, 117096(%rsp)
 	movw	$256, 117098(%rsp)
@@ -3035,50 +3044,50 @@ ml_dsa_65_keygen:
 	leaq	7616(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$411:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	91424(%rsp), %rax
 	leaq	6752(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$410:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	92448(%rsp), %rax
 	leaq	5888(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$409:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	93472(%rsp), %rax
 	leaq	5024(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$408:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$401
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$403
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$405
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$387
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$407:
 	jmp 	.L__sign_internal$387
 .L__sign_internal$405:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$406:
 	jmp 	.L__sign_internal$387
 .L__sign_internal$403:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$404:
 	jmp 	.L__sign_internal$387
 .L__sign_internal$401:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$402:
 	jmp 	.L__sign_internal$387
 .L__sign_internal$388:
-	movq	%rbx, 117128(%rsp)
-	movq	%rbp, 117120(%rsp)
-	movq	%r12, 117112(%rsp)
-	movq	%r8, 117104(%rsp)
+	movq	%rdx, 117128(%rsp)
+	movq	%rsi, 117120(%rsp)
+	movq	%rdi, 117112(%rsp)
+	movq	%rbx, 117104(%rsp)
 	leaq	4224(%rsp), %rax
 	leaq	7616(%rsp), %rcx
 	leaq	6752(%rsp), %rdx
@@ -3086,57 +3095,58 @@ ml_dsa_65_keygen:
 	leaq	5024(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__sign_internal$400:
-	movq	117128(%rsp), %r8
-	movq	117120(%rsp), %rbp
-	movq	117112(%rsp), %r12
-	movq	117104(%rsp), %r11
-	leaq	90400(%rsp), %rax
-	leaq	7616(%rsp), %rdx
+	movq	117128(%rsp), %rbp
+	movq	117120(%rsp), %rsi
+	movq	117112(%rsp), %rdi
+	movq	117104(%rsp), %r12
+	leaq	90400(%rsp), %rcx
+	leaq	7616(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$399:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	91424(%rsp), %rax
-	leaq	6752(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	91424(%rsp), %rcx
+	leaq	6752(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$398:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	92448(%rsp), %rax
-	leaq	5888(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	92448(%rsp), %rcx
+	leaq	5888(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$397:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	93472(%rsp), %rax
-	leaq	5024(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	93472(%rsp), %rcx
+	leaq	5024(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$396:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$389
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$391
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$393
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$387
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$395:
 	jmp 	.L__sign_internal$387
 .L__sign_internal$393:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$394:
 	jmp 	.L__sign_internal$387
 .L__sign_internal$391:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$392:
 	jmp 	.L__sign_internal$387
 .L__sign_internal$389:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$390:
 .L__sign_internal$387:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__sign_internal$388
 	movw	$259, 117096(%rsp)
 	movw	$260, 117098(%rsp)
@@ -3193,50 +3203,50 @@ ml_dsa_65_keygen:
 	leaq	7616(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$380:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	95520(%rsp), %rax
 	leaq	6752(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$379:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	96544(%rsp), %rax
 	leaq	5888(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$378:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	97568(%rsp), %rax
 	leaq	5024(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$377:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$370
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$372
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$374
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$356
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$376:
 	jmp 	.L__sign_internal$356
 .L__sign_internal$374:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$375:
 	jmp 	.L__sign_internal$356
 .L__sign_internal$372:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$373:
 	jmp 	.L__sign_internal$356
 .L__sign_internal$370:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$371:
 	jmp 	.L__sign_internal$356
 .L__sign_internal$357:
-	movq	%rbx, 117104(%rsp)
-	movq	%rbp, 117112(%rsp)
-	movq	%r12, 117120(%rsp)
-	movq	%r8, 117128(%rsp)
+	movq	%rdx, 117104(%rsp)
+	movq	%rsi, 117112(%rsp)
+	movq	%rdi, 117120(%rsp)
+	movq	%rbx, 117128(%rsp)
 	leaq	4224(%rsp), %rax
 	leaq	7616(%rsp), %rcx
 	leaq	6752(%rsp), %rdx
@@ -3244,57 +3254,58 @@ ml_dsa_65_keygen:
 	leaq	5024(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__sign_internal$369:
-	movq	117104(%rsp), %r8
-	movq	117112(%rsp), %rbp
-	movq	117120(%rsp), %r12
-	movq	117128(%rsp), %r11
-	leaq	94496(%rsp), %rax
-	leaq	7616(%rsp), %rdx
+	movq	117104(%rsp), %rbp
+	movq	117112(%rsp), %rsi
+	movq	117120(%rsp), %rdi
+	movq	117128(%rsp), %r12
+	leaq	94496(%rsp), %rcx
+	leaq	7616(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$368:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	95520(%rsp), %rax
-	leaq	6752(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	95520(%rsp), %rcx
+	leaq	6752(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$367:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	96544(%rsp), %rax
-	leaq	5888(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	96544(%rsp), %rcx
+	leaq	5888(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$366:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	97568(%rsp), %rax
-	leaq	5024(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	97568(%rsp), %rcx
+	leaq	5024(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$365:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$358
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$360
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$362
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$356
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$364:
 	jmp 	.L__sign_internal$356
 .L__sign_internal$362:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$363:
 	jmp 	.L__sign_internal$356
 .L__sign_internal$360:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$361:
 	jmp 	.L__sign_internal$356
 .L__sign_internal$358:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$359:
 .L__sign_internal$356:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__sign_internal$357
 	movw	$514, 117096(%rsp)
 	movw	$515, 117098(%rsp)
@@ -3351,50 +3362,50 @@ ml_dsa_65_keygen:
 	leaq	7616(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$349:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	99616(%rsp), %rax
 	leaq	6752(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$348:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	100640(%rsp), %rax
 	leaq	5888(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$347:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	101664(%rsp), %rax
 	leaq	5024(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$346:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$339
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$341
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$343
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$325
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$345:
 	jmp 	.L__sign_internal$325
 .L__sign_internal$343:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$344:
 	jmp 	.L__sign_internal$325
 .L__sign_internal$341:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$342:
 	jmp 	.L__sign_internal$325
 .L__sign_internal$339:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$340:
 	jmp 	.L__sign_internal$325
 .L__sign_internal$326:
-	movq	%rbx, 117128(%rsp)
-	movq	%rbp, 117120(%rsp)
-	movq	%r12, 117112(%rsp)
-	movq	%r8, 117104(%rsp)
+	movq	%rdx, 117128(%rsp)
+	movq	%rsi, 117120(%rsp)
+	movq	%rdi, 117112(%rsp)
+	movq	%rbx, 117104(%rsp)
 	leaq	4224(%rsp), %rax
 	leaq	7616(%rsp), %rcx
 	leaq	6752(%rsp), %rdx
@@ -3402,57 +3413,58 @@ ml_dsa_65_keygen:
 	leaq	5024(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__sign_internal$338:
-	movq	117128(%rsp), %r8
-	movq	117120(%rsp), %rbp
-	movq	117112(%rsp), %r12
-	movq	117104(%rsp), %r11
-	leaq	98592(%rsp), %rax
-	leaq	7616(%rsp), %rdx
+	movq	117128(%rsp), %rbp
+	movq	117120(%rsp), %rsi
+	movq	117112(%rsp), %rdi
+	movq	117104(%rsp), %r12
+	leaq	98592(%rsp), %rcx
+	leaq	7616(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$337:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	99616(%rsp), %rax
-	leaq	6752(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	99616(%rsp), %rcx
+	leaq	6752(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$336:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	100640(%rsp), %rax
-	leaq	5888(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	100640(%rsp), %rcx
+	leaq	5888(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$335:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	101664(%rsp), %rax
-	leaq	5024(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	101664(%rsp), %rcx
+	leaq	5024(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$334:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$327
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$329
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$331
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$325
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$333:
 	jmp 	.L__sign_internal$325
 .L__sign_internal$331:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$332:
 	jmp 	.L__sign_internal$325
 .L__sign_internal$329:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$330:
 	jmp 	.L__sign_internal$325
 .L__sign_internal$327:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$328:
 .L__sign_internal$325:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__sign_internal$326
 	movw	$769, 117096(%rsp)
 	movw	$770, 117098(%rsp)
@@ -3509,50 +3521,50 @@ ml_dsa_65_keygen:
 	leaq	7616(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$318:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	103712(%rsp), %rax
 	leaq	6752(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$317:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	104736(%rsp), %rax
 	leaq	5888(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$316:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	105760(%rsp), %rax
 	leaq	5024(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$315:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$308
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$310
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$312
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$294
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$314:
 	jmp 	.L__sign_internal$294
 .L__sign_internal$312:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$313:
 	jmp 	.L__sign_internal$294
 .L__sign_internal$310:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$311:
 	jmp 	.L__sign_internal$294
 .L__sign_internal$308:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$309:
 	jmp 	.L__sign_internal$294
 .L__sign_internal$295:
-	movq	%rbx, 117104(%rsp)
-	movq	%rbp, 117112(%rsp)
-	movq	%r12, 117120(%rsp)
-	movq	%r8, 117128(%rsp)
+	movq	%rdx, 117104(%rsp)
+	movq	%rsi, 117112(%rsp)
+	movq	%rdi, 117120(%rsp)
+	movq	%rbx, 117128(%rsp)
 	leaq	4224(%rsp), %rax
 	leaq	7616(%rsp), %rcx
 	leaq	6752(%rsp), %rdx
@@ -3560,57 +3572,58 @@ ml_dsa_65_keygen:
 	leaq	5024(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__sign_internal$307:
-	movq	117104(%rsp), %r8
-	movq	117112(%rsp), %rbp
-	movq	117120(%rsp), %r12
-	movq	117128(%rsp), %r11
-	leaq	102688(%rsp), %rax
-	leaq	7616(%rsp), %rdx
+	movq	117104(%rsp), %rbp
+	movq	117112(%rsp), %rsi
+	movq	117120(%rsp), %rdi
+	movq	117128(%rsp), %r12
+	leaq	102688(%rsp), %rcx
+	leaq	7616(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$306:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	103712(%rsp), %rax
-	leaq	6752(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	103712(%rsp), %rcx
+	leaq	6752(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$305:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	104736(%rsp), %rax
-	leaq	5888(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	104736(%rsp), %rcx
+	leaq	5888(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$304:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	105760(%rsp), %rax
-	leaq	5024(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	105760(%rsp), %rcx
+	leaq	5024(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$303:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$296
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$298
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$300
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$294
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$302:
 	jmp 	.L__sign_internal$294
 .L__sign_internal$300:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$301:
 	jmp 	.L__sign_internal$294
 .L__sign_internal$298:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$299:
 	jmp 	.L__sign_internal$294
 .L__sign_internal$296:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$297:
 .L__sign_internal$294:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__sign_internal$295
 	movw	$1024, 117096(%rsp)
 	movw	$1025, 117098(%rsp)
@@ -3667,50 +3680,50 @@ ml_dsa_65_keygen:
 	leaq	7616(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$287:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	107808(%rsp), %rax
 	leaq	6752(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$286:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	108832(%rsp), %rax
 	leaq	5888(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$285:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	109856(%rsp), %rax
 	leaq	5024(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$284:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$277
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$279
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$281
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$263
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$283:
 	jmp 	.L__sign_internal$263
 .L__sign_internal$281:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$282:
 	jmp 	.L__sign_internal$263
 .L__sign_internal$279:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$280:
 	jmp 	.L__sign_internal$263
 .L__sign_internal$277:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$278:
 	jmp 	.L__sign_internal$263
 .L__sign_internal$264:
-	movq	%rbx, 117128(%rsp)
-	movq	%rbp, 117120(%rsp)
-	movq	%r12, 117112(%rsp)
-	movq	%r8, 117104(%rsp)
+	movq	%rdx, 117128(%rsp)
+	movq	%rsi, 117120(%rsp)
+	movq	%rdi, 117112(%rsp)
+	movq	%rbx, 117104(%rsp)
 	leaq	4224(%rsp), %rax
 	leaq	7616(%rsp), %rcx
 	leaq	6752(%rsp), %rdx
@@ -3718,57 +3731,58 @@ ml_dsa_65_keygen:
 	leaq	5024(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__sign_internal$276:
-	movq	117128(%rsp), %r8
-	movq	117120(%rsp), %rbp
-	movq	117112(%rsp), %r12
-	movq	117104(%rsp), %r11
-	leaq	106784(%rsp), %rax
-	leaq	7616(%rsp), %rdx
+	movq	117128(%rsp), %rbp
+	movq	117120(%rsp), %rsi
+	movq	117112(%rsp), %rdi
+	movq	117104(%rsp), %r12
+	leaq	106784(%rsp), %rcx
+	leaq	7616(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$275:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	107808(%rsp), %rax
-	leaq	6752(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	107808(%rsp), %rcx
+	leaq	6752(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$274:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	108832(%rsp), %rax
-	leaq	5888(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	108832(%rsp), %rcx
+	leaq	5888(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$273:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	109856(%rsp), %rax
-	leaq	5024(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	109856(%rsp), %rcx
+	leaq	5024(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$272:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$265
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$267
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$269
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$263
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$271:
 	jmp 	.L__sign_internal$263
 .L__sign_internal$269:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$270:
 	jmp 	.L__sign_internal$263
 .L__sign_internal$267:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$268:
 	jmp 	.L__sign_internal$263
 .L__sign_internal$265:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$266:
 .L__sign_internal$263:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__sign_internal$264
 	movw	$1028, 117096(%rsp)
 	movw	$1280, 117098(%rsp)
@@ -3825,50 +3839,50 @@ ml_dsa_65_keygen:
 	leaq	7616(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$256:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	111904(%rsp), %rax
 	leaq	6752(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$255:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	112928(%rsp), %rax
 	leaq	5888(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$254:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	113952(%rsp), %rax
 	leaq	5024(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$253:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$246
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$248
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$250
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$232
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$252:
 	jmp 	.L__sign_internal$232
 .L__sign_internal$250:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$251:
 	jmp 	.L__sign_internal$232
 .L__sign_internal$248:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$249:
 	jmp 	.L__sign_internal$232
 .L__sign_internal$246:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$247:
 	jmp 	.L__sign_internal$232
 .L__sign_internal$233:
-	movq	%rbx, 117104(%rsp)
-	movq	%rbp, 117112(%rsp)
-	movq	%r12, 117120(%rsp)
-	movq	%r8, 117128(%rsp)
+	movq	%rdx, 117104(%rsp)
+	movq	%rsi, 117112(%rsp)
+	movq	%rdi, 117120(%rsp)
+	movq	%rbx, 117128(%rsp)
 	leaq	4224(%rsp), %rax
 	leaq	7616(%rsp), %rcx
 	leaq	6752(%rsp), %rdx
@@ -3876,57 +3890,58 @@ ml_dsa_65_keygen:
 	leaq	5024(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__sign_internal$245:
-	movq	117104(%rsp), %r8
-	movq	117112(%rsp), %rbp
-	movq	117120(%rsp), %r12
-	movq	117128(%rsp), %r11
-	leaq	110880(%rsp), %rax
-	leaq	7616(%rsp), %rdx
+	movq	117104(%rsp), %rbp
+	movq	117112(%rsp), %rsi
+	movq	117120(%rsp), %rdi
+	movq	117128(%rsp), %r12
+	leaq	110880(%rsp), %rcx
+	leaq	7616(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$244:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	111904(%rsp), %rax
-	leaq	6752(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	111904(%rsp), %rcx
+	leaq	6752(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$243:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	112928(%rsp), %rax
-	leaq	5888(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	112928(%rsp), %rcx
+	leaq	5888(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$242:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	113952(%rsp), %rax
-	leaq	5024(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	113952(%rsp), %rcx
+	leaq	5024(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$241:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$234
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$236
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$238
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$232
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$240:
 	jmp 	.L__sign_internal$232
 .L__sign_internal$238:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$239:
 	jmp 	.L__sign_internal$232
 .L__sign_internal$236:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$237:
 	jmp 	.L__sign_internal$232
 .L__sign_internal$234:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$235:
 .L__sign_internal$232:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__sign_internal$233
 	movw	$1283, 117096(%rsp)
 	movw	$1284, 117098(%rsp)
@@ -3981,50 +3996,50 @@ ml_dsa_65_keygen:
 	leaq	7616(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$225:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	116000(%rsp), %rax
 	leaq	6752(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$224:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	8480(%rsp), %rax
 	leaq	5888(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$223:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	9504(%rsp), %rax
 	leaq	5024(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__sign_internal$222:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$215
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$217
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$219
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$201
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$221:
 	jmp 	.L__sign_internal$201
 .L__sign_internal$219:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$220:
 	jmp 	.L__sign_internal$201
 .L__sign_internal$217:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$218:
 	jmp 	.L__sign_internal$201
 .L__sign_internal$215:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$216:
 	jmp 	.L__sign_internal$201
 .L__sign_internal$202:
-	movq	%rbx, 117096(%rsp)
-	movq	%rbp, 117128(%rsp)
-	movq	%r12, 117120(%rsp)
-	movq	%r8, 117112(%rsp)
+	movq	%rdx, 117096(%rsp)
+	movq	%rsi, 117128(%rsp)
+	movq	%rdi, 117120(%rsp)
+	movq	%rbx, 117112(%rsp)
 	leaq	4224(%rsp), %rax
 	leaq	7616(%rsp), %rcx
 	leaq	6752(%rsp), %rdx
@@ -4032,57 +4047,58 @@ ml_dsa_65_keygen:
 	leaq	5024(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__sign_internal$214:
-	movq	117096(%rsp), %r8
-	movq	117128(%rsp), %rbp
-	movq	117120(%rsp), %r12
-	movq	117112(%rsp), %r11
-	leaq	114976(%rsp), %rax
-	leaq	7616(%rsp), %rdx
+	movq	117096(%rsp), %rbp
+	movq	117128(%rsp), %rsi
+	movq	117120(%rsp), %rdi
+	movq	117112(%rsp), %r12
+	leaq	114976(%rsp), %rcx
+	leaq	7616(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$213:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	116000(%rsp), %rax
-	leaq	6752(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	116000(%rsp), %rcx
+	leaq	6752(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$212:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	8480(%rsp), %rax
-	leaq	5888(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	8480(%rsp), %rcx
+	leaq	5888(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$211:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	9504(%rsp), %rax
-	leaq	5024(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	9504(%rsp), %rcx
+	leaq	5024(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__sign_internal$210:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__sign_internal$203
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__sign_internal$205
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__sign_internal$207
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__sign_internal$201
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$209:
 	jmp 	.L__sign_internal$201
 .L__sign_internal$207:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$208:
 	jmp 	.L__sign_internal$201
 .L__sign_internal$205:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$206:
 	jmp 	.L__sign_internal$201
 .L__sign_internal$203:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__sign_internal$204:
 .L__sign_internal$201:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__sign_internal$202
 	movq	117056(%rsp), %rsi
 	movq	117064(%rsp), %rcx
@@ -4090,8 +4106,8 @@ ml_dsa_65_keygen:
 	movq	117080(%rsp), %rdi
 	movq	117088(%rsp), %r8
 	lfence
-	movq	$0, %r9
-	orq 	%r9, %rsi
+	movq	$0, %r11
+	orq 	%r11, %rsi
 	movq	%rsi, 117088(%rsp)
 	leaq	128(%rsp), %rax
 	leaq	64(%rsi), %rsi
@@ -4102,9 +4118,9 @@ ml_dsa_65_keygen:
 	movq	117048(%rsp), %rdx
 	movq	117088(%rsp), %rsi
 	lfence
-	movq	$0, %r9
-	orq 	%r9, %rdx
-	orq 	%r9, %rsi
+	movq	$0, %r8
+	orq 	%r8, %rdx
+	orq 	%r8, %rsi
 	movq	%rsi, 117088(%rsp)
 	leaq	32(%rsi), %rax
 	leaq	128(%rsp), %rcx
@@ -6529,23 +6545,23 @@ ml_dsa_65_keygen:
 .L__sign_internal$149:
 	leaq	8(%rsp), %rsp
 	leaq	416(%rsp), %rdx
-	leaq	640(%rsp), %rcx
+	leaq	640(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__sign_internal$148:
 	leaq	416(%rsp), %rdx
-	leaq	776(%rsp), %rcx
+	leaq	776(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__sign_internal$147:
 	leaq	416(%rsp), %rdx
-	leaq	912(%rsp), %rcx
+	leaq	912(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__sign_internal$146:
 	leaq	416(%rsp), %rdx
-	leaq	1048(%rsp), %rcx
+	leaq	1048(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__sign_internal$145:
 	leaq	416(%rsp), %rdx
-	leaq	1184(%rsp), %rcx
+	leaq	1184(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__sign_internal$144:
 	movq	117080(%rsp), %rdi
@@ -7257,35 +7273,35 @@ ml_dsa_65_keygen:
 	call	.Lshake256_absorb_commitment_hash$1
 .L__sign_internal$104:
 	leaq	416(%rsp), %rdx
-	leaq	256(%rsp), %rcx
+	leaq	256(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__sign_internal$103:
 	movq	117080(%rsp), %rcx
 	movq	256(%rsp), %rdx
 	movq	$8, %r9
 	lfence
-	movq	$0, %r11
+	movq	$0, %r8
 	movq	$207, %rsi
 	jmp 	.L__sign_internal$96
 .L__sign_internal$97:
 	movq	$-1, %rax
-	cmovnb	%rax, %r11
+	cmovnb	%rax, %r8
 	jmp 	.L__sign_internal$98
 .L__sign_internal$99:
 	movq	$-1, %rax
-	cmovbe	%rax, %r11
+	cmovbe	%rax, %r8
 .L__sign_internal$98:
 	cmpq	$136, %r9
 	jnb 	.L__sign_internal$100
 	movq	$-1, %rax
-	cmovnb	%rax, %r11
+	cmovnb	%rax, %r8
 	jmp 	.L__sign_internal$101
 .L__sign_internal$100:
 	movq	%rsi, 117080(%rsp)
 	movq	%rdx, 117072(%rsp)
 	movq	%rcx, 117064(%rsp)
 	leaq	416(%rsp), %rdx
-	leaq	256(%rsp), %rcx
+	leaq	256(%rsp), %r9
 	call	.Lshake256_squeezeblock$1
 .L__sign_internal$102:
 	movq	117080(%rsp), %rsi
@@ -7293,24 +7309,24 @@ ml_dsa_65_keygen:
 	movq	117064(%rsp), %rcx
 	movq	$0, %r9
 	lfence
-	movq	$0, %r11
+	movq	$0, %r8
 .L__sign_internal$101:
 	movzbq	256(%rsp,%r9), %rax
 // declassify_val u64 %rax
-	orq 	%r11, %rax
+	orq 	%r8, %rax
 	incq	%r9
 	cmpq	%rsi, %rax
 	jnbe	.L__sign_internal$99
 	movq	$-1, %rdi
-	cmovnbe	%rdi, %r11
+	cmovnbe	%rdi, %r8
 	movl	(%rcx,%rax,4), %edi
 	movl	%edi, (%rcx,%rsi,4)
 	movl	%edx, %edi
 	andl	$1, %edi
 	shll	$1, %edi
-	movl	$1, %r8d
-	subl	%edi, %r8d
-	movl	%r8d, (%rcx,%rax,4)
+	movl	$1, %r10d
+	subl	%edi, %r10d
+	movl	%r10d, (%rcx,%rax,4)
 	shrq	$1, %rdx
 	incq	%rsi
 .L__sign_internal$96:
@@ -8460,26 +8476,26 @@ ml_dsa_65_keygen:
 	addq	$10, %r8
 	vmovdqu	%xmm11, 117024(%rsp)
 // declassify_mem 16 [RSP + 117024]
-	movb	117024(%rsp), %r9b
-	movb	%r9b, (%rsi,%r8)
-	movb	117025(%rsp), %r9b
-	movb	%r9b, 1(%rsi,%r8)
-	movb	117026(%rsp), %r9b
-	movb	%r9b, 2(%rsi,%r8)
-	movb	117027(%rsp), %r9b
-	movb	%r9b, 3(%rsi,%r8)
-	movb	117028(%rsp), %r9b
-	movb	%r9b, 4(%rsi,%r8)
-	movb	117029(%rsp), %r9b
-	movb	%r9b, 5(%rsi,%r8)
-	movb	117030(%rsp), %r9b
-	movb	%r9b, 6(%rsi,%r8)
-	movb	117031(%rsp), %r9b
-	movb	%r9b, 7(%rsi,%r8)
-	movb	117032(%rsp), %r9b
-	movb	%r9b, 8(%rsi,%r8)
-	movb	117033(%rsp), %r9b
-	movb	%r9b, 9(%rsi,%r8)
+	movb	117024(%rsp), %r11b
+	movb	%r11b, (%rsi,%r8)
+	movb	117025(%rsp), %r11b
+	movb	%r11b, 1(%rsi,%r8)
+	movb	117026(%rsp), %r11b
+	movb	%r11b, 2(%rsi,%r8)
+	movb	117027(%rsp), %r11b
+	movb	%r11b, 3(%rsi,%r8)
+	movb	117028(%rsp), %r11b
+	movb	%r11b, 4(%rsi,%r8)
+	movb	117029(%rsp), %r11b
+	movb	%r11b, 5(%rsi,%r8)
+	movb	117030(%rsp), %r11b
+	movb	%r11b, 6(%rsi,%r8)
+	movb	117031(%rsp), %r11b
+	movb	%r11b, 7(%rsi,%r8)
+	movb	117032(%rsp), %r11b
+	movb	%r11b, 8(%rsi,%r8)
+	movb	117033(%rsp), %r11b
+	movb	%r11b, 9(%rsi,%r8)
 	leaq	640(%rdx), %rsi
 	leaq	1024(%rcx), %r9
 	movq	$524288, %r10
@@ -8507,26 +8523,26 @@ ml_dsa_65_keygen:
 	addq	$10, %r8
 	vmovdqu	%xmm11, 117024(%rsp)
 // declassify_mem 16 [RSP + 117024]
-	movb	117024(%rsp), %r9b
-	movb	%r9b, (%rsi,%r8)
-	movb	117025(%rsp), %r9b
-	movb	%r9b, 1(%rsi,%r8)
-	movb	117026(%rsp), %r9b
-	movb	%r9b, 2(%rsi,%r8)
-	movb	117027(%rsp), %r9b
-	movb	%r9b, 3(%rsi,%r8)
-	movb	117028(%rsp), %r9b
-	movb	%r9b, 4(%rsi,%r8)
-	movb	117029(%rsp), %r9b
-	movb	%r9b, 5(%rsi,%r8)
-	movb	117030(%rsp), %r9b
-	movb	%r9b, 6(%rsi,%r8)
-	movb	117031(%rsp), %r9b
-	movb	%r9b, 7(%rsi,%r8)
-	movb	117032(%rsp), %r9b
-	movb	%r9b, 8(%rsi,%r8)
-	movb	117033(%rsp), %r9b
-	movb	%r9b, 9(%rsi,%r8)
+	movb	117024(%rsp), %r11b
+	movb	%r11b, (%rsi,%r8)
+	movb	117025(%rsp), %r11b
+	movb	%r11b, 1(%rsi,%r8)
+	movb	117026(%rsp), %r11b
+	movb	%r11b, 2(%rsi,%r8)
+	movb	117027(%rsp), %r11b
+	movb	%r11b, 3(%rsi,%r8)
+	movb	117028(%rsp), %r11b
+	movb	%r11b, 4(%rsi,%r8)
+	movb	117029(%rsp), %r11b
+	movb	%r11b, 5(%rsi,%r8)
+	movb	117030(%rsp), %r11b
+	movb	%r11b, 6(%rsi,%r8)
+	movb	117031(%rsp), %r11b
+	movb	%r11b, 7(%rsi,%r8)
+	movb	117032(%rsp), %r11b
+	movb	%r11b, 8(%rsi,%r8)
+	movb	117033(%rsp), %r11b
+	movb	%r11b, 9(%rsi,%r8)
 	leaq	1280(%rdx), %rsi
 	leaq	2048(%rcx), %r9
 	movq	$524288, %r10
@@ -8554,26 +8570,26 @@ ml_dsa_65_keygen:
 	addq	$10, %r8
 	vmovdqu	%xmm11, 117024(%rsp)
 // declassify_mem 16 [RSP + 117024]
-	movb	117024(%rsp), %r9b
-	movb	%r9b, (%rsi,%r8)
-	movb	117025(%rsp), %r9b
-	movb	%r9b, 1(%rsi,%r8)
-	movb	117026(%rsp), %r9b
-	movb	%r9b, 2(%rsi,%r8)
-	movb	117027(%rsp), %r9b
-	movb	%r9b, 3(%rsi,%r8)
-	movb	117028(%rsp), %r9b
-	movb	%r9b, 4(%rsi,%r8)
-	movb	117029(%rsp), %r9b
-	movb	%r9b, 5(%rsi,%r8)
-	movb	117030(%rsp), %r9b
-	movb	%r9b, 6(%rsi,%r8)
-	movb	117031(%rsp), %r9b
-	movb	%r9b, 7(%rsi,%r8)
-	movb	117032(%rsp), %r9b
-	movb	%r9b, 8(%rsi,%r8)
-	movb	117033(%rsp), %r9b
-	movb	%r9b, 9(%rsi,%r8)
+	movb	117024(%rsp), %r11b
+	movb	%r11b, (%rsi,%r8)
+	movb	117025(%rsp), %r11b
+	movb	%r11b, 1(%rsi,%r8)
+	movb	117026(%rsp), %r11b
+	movb	%r11b, 2(%rsi,%r8)
+	movb	117027(%rsp), %r11b
+	movb	%r11b, 3(%rsi,%r8)
+	movb	117028(%rsp), %r11b
+	movb	%r11b, 4(%rsi,%r8)
+	movb	117029(%rsp), %r11b
+	movb	%r11b, 5(%rsi,%r8)
+	movb	117030(%rsp), %r11b
+	movb	%r11b, 6(%rsi,%r8)
+	movb	117031(%rsp), %r11b
+	movb	%r11b, 7(%rsi,%r8)
+	movb	117032(%rsp), %r11b
+	movb	%r11b, 8(%rsi,%r8)
+	movb	117033(%rsp), %r11b
+	movb	%r11b, 9(%rsi,%r8)
 	leaq	1920(%rdx), %rsi
 	leaq	3072(%rcx), %r9
 	movq	$524288, %r10
@@ -8601,73 +8617,73 @@ ml_dsa_65_keygen:
 	addq	$10, %r8
 	vmovdqu	%xmm11, 117024(%rsp)
 // declassify_mem 16 [RSP + 117024]
-	movb	117024(%rsp), %r9b
-	movb	%r9b, (%rsi,%r8)
-	movb	117025(%rsp), %r9b
-	movb	%r9b, 1(%rsi,%r8)
-	movb	117026(%rsp), %r9b
-	movb	%r9b, 2(%rsi,%r8)
-	movb	117027(%rsp), %r9b
-	movb	%r9b, 3(%rsi,%r8)
-	movb	117028(%rsp), %r9b
-	movb	%r9b, 4(%rsi,%r8)
-	movb	117029(%rsp), %r9b
-	movb	%r9b, 5(%rsi,%r8)
-	movb	117030(%rsp), %r9b
-	movb	%r9b, 6(%rsi,%r8)
-	movb	117031(%rsp), %r9b
-	movb	%r9b, 7(%rsi,%r8)
-	movb	117032(%rsp), %r9b
-	movb	%r9b, 8(%rsi,%r8)
-	movb	117033(%rsp), %r9b
-	movb	%r9b, 9(%rsi,%r8)
+	movb	117024(%rsp), %r11b
+	movb	%r11b, (%rsi,%r8)
+	movb	117025(%rsp), %r11b
+	movb	%r11b, 1(%rsi,%r8)
+	movb	117026(%rsp), %r11b
+	movb	%r11b, 2(%rsi,%r8)
+	movb	117027(%rsp), %r11b
+	movb	%r11b, 3(%rsi,%r8)
+	movb	117028(%rsp), %r11b
+	movb	%r11b, 4(%rsi,%r8)
+	movb	117029(%rsp), %r11b
+	movb	%r11b, 5(%rsi,%r8)
+	movb	117030(%rsp), %r11b
+	movb	%r11b, 6(%rsi,%r8)
+	movb	117031(%rsp), %r11b
+	movb	%r11b, 7(%rsi,%r8)
+	movb	117032(%rsp), %r11b
+	movb	%r11b, 8(%rsi,%r8)
+	movb	117033(%rsp), %r11b
+	movb	%r11b, 9(%rsi,%r8)
 	leaq	2560(%rdx), %rsi
-	leaq	4096(%rcx), %r9
+	leaq	4096(%rcx), %rcx
 	movq	$524288, %r10
 	vmovq	%r10, %xmm0
 	vpbroadcastd	%xmm0, %ymm0
 	movq	$0, %r8
-	movq	$0, %r10
+	movq	$0, %r9
 	jmp 	.L__sign_internal$13
 .L__sign_internal$14:
-	vmovdqu	(%r9,%r10), %ymm10
+	vmovdqu	(%rcx,%r9), %ymm10
 	call	.Lgamma1__coefficients_to_bytestream_bits20$1
 .L__sign_internal$15:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, (%rsi,%r8)
 	addq	$10, %r8
-	addq	$32, %r10
+	addq	$32, %r9
 .L__sign_internal$13:
-	cmpq	$992, %r10
+	cmpq	$992, %r9
 	jb  	.L__sign_internal$14
-	vmovdqu	(%r9,%r10), %ymm10
+	vmovdqu	(%rcx,%r9), %ymm10
 	call	.Lgamma1__coefficients_to_bytestream_bits20$1
 .L__sign_internal$12:
 	vmovdqu	%xmm12, (%rsi,%r8)
 	addq	$10, %r8
 	vmovdqu	%xmm11, 117024(%rsp)
 // declassify_mem 16 [RSP + 117024]
-	movb	117024(%rsp), %r9b
-	movb	%r9b, (%rsi,%r8)
-	movb	117025(%rsp), %r9b
-	movb	%r9b, 1(%rsi,%r8)
-	movb	117026(%rsp), %r9b
-	movb	%r9b, 2(%rsi,%r8)
-	movb	117027(%rsp), %r9b
-	movb	%r9b, 3(%rsi,%r8)
-	movb	117028(%rsp), %r9b
-	movb	%r9b, 4(%rsi,%r8)
-	movb	117029(%rsp), %r9b
-	movb	%r9b, 5(%rsi,%r8)
-	movb	117030(%rsp), %r9b
-	movb	%r9b, 6(%rsi,%r8)
-	movb	117031(%rsp), %r9b
-	movb	%r9b, 7(%rsi,%r8)
-	movb	117032(%rsp), %r9b
-	movb	%r9b, 8(%rsi,%r8)
-	movb	117033(%rsp), %r9b
-	movb	%r9b, 9(%rsi,%r8)
+	movb	117024(%rsp), %r11b
+	movb	%r11b, (%rsi,%r8)
+	movb	117025(%rsp), %r11b
+	movb	%r11b, 1(%rsi,%r8)
+	movb	117026(%rsp), %r11b
+	movb	%r11b, 2(%rsi,%r8)
+	movb	117027(%rsp), %r11b
+	movb	%r11b, 3(%rsi,%r8)
+	movb	117028(%rsp), %r11b
+	movb	%r11b, 4(%rsi,%r8)
+	movb	117029(%rsp), %r11b
+	movb	%r11b, 5(%rsi,%r8)
+	movb	117030(%rsp), %r11b
+	movb	%r11b, 6(%rsi,%r8)
+	movb	117031(%rsp), %r11b
+	movb	%r11b, 7(%rsi,%r8)
+	movb	117032(%rsp), %r11b
+	movb	%r11b, 8(%rsi,%r8)
+	movb	117033(%rsp), %r11b
+	movb	%r11b, 9(%rsi,%r8)
 	movq	$0, %rcx
 	movq	%rcx, 3248(%rdi)
 	movq	%rcx, 3256(%rdi)
@@ -8838,50 +8854,50 @@ ml_dsa_65_keygen:
 	leaq	4736(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$401:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	32224(%rsp), %rax
 	leaq	3872(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$400:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	33248(%rsp), %rax
 	leaq	3008(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$399:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	34272(%rsp), %rax
 	leaq	2144(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$398:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$391
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$393
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$395
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$377
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$397:
 	jmp 	.L__keygen_internal$377
 .L__keygen_internal$395:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$396:
 	jmp 	.L__keygen_internal$377
 .L__keygen_internal$393:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$394:
 	jmp 	.L__keygen_internal$377
 .L__keygen_internal$391:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$392:
 	jmp 	.L__keygen_internal$377
 .L__keygen_internal$378:
-	movq	%rbx, 61944(%rsp)
-	movq	%rbp, 61952(%rsp)
-	movq	%r12, 61960(%rsp)
-	movq	%r8, 61968(%rsp)
+	movq	%rdx, 61944(%rsp)
+	movq	%rsi, 61952(%rsp)
+	movq	%rdi, 61960(%rsp)
+	movq	%rbx, 61968(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	4736(%rsp), %rcx
 	leaq	3872(%rsp), %rdx
@@ -8889,57 +8905,58 @@ ml_dsa_65_keygen:
 	leaq	2144(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__keygen_internal$390:
-	movq	61944(%rsp), %r8
-	movq	61952(%rsp), %rbp
-	movq	61960(%rsp), %r12
-	movq	61968(%rsp), %r11
-	leaq	31200(%rsp), %rax
-	leaq	4736(%rsp), %rdx
+	movq	61944(%rsp), %rbp
+	movq	61952(%rsp), %rsi
+	movq	61960(%rsp), %rdi
+	movq	61968(%rsp), %r12
+	leaq	31200(%rsp), %rcx
+	leaq	4736(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$389:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	32224(%rsp), %rax
-	leaq	3872(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	32224(%rsp), %rcx
+	leaq	3872(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$388:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	33248(%rsp), %rax
-	leaq	3008(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	33248(%rsp), %rcx
+	leaq	3008(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$387:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	34272(%rsp), %rax
-	leaq	2144(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	34272(%rsp), %rcx
+	leaq	2144(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$386:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$379
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$381
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$383
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$377
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$385:
 	jmp 	.L__keygen_internal$377
 .L__keygen_internal$383:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$384:
 	jmp 	.L__keygen_internal$377
 .L__keygen_internal$381:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$382:
 	jmp 	.L__keygen_internal$377
 .L__keygen_internal$379:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$380:
 .L__keygen_internal$377:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__keygen_internal$378
 	movw	$4, 61936(%rsp)
 	movw	$256, 61938(%rsp)
@@ -8996,50 +9013,50 @@ ml_dsa_65_keygen:
 	leaq	4736(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$370:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	36320(%rsp), %rax
 	leaq	3872(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$369:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	37344(%rsp), %rax
 	leaq	3008(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$368:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	38368(%rsp), %rax
 	leaq	2144(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$367:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$360
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$362
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$364
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$346
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$366:
 	jmp 	.L__keygen_internal$346
 .L__keygen_internal$364:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$365:
 	jmp 	.L__keygen_internal$346
 .L__keygen_internal$362:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$363:
 	jmp 	.L__keygen_internal$346
 .L__keygen_internal$360:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$361:
 	jmp 	.L__keygen_internal$346
 .L__keygen_internal$347:
-	movq	%rbx, 61968(%rsp)
-	movq	%rbp, 61960(%rsp)
-	movq	%r12, 61952(%rsp)
-	movq	%r8, 61944(%rsp)
+	movq	%rdx, 61968(%rsp)
+	movq	%rsi, 61960(%rsp)
+	movq	%rdi, 61952(%rsp)
+	movq	%rbx, 61944(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	4736(%rsp), %rcx
 	leaq	3872(%rsp), %rdx
@@ -9047,57 +9064,58 @@ ml_dsa_65_keygen:
 	leaq	2144(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__keygen_internal$359:
-	movq	61968(%rsp), %r8
-	movq	61960(%rsp), %rbp
-	movq	61952(%rsp), %r12
-	movq	61944(%rsp), %r11
-	leaq	35296(%rsp), %rax
-	leaq	4736(%rsp), %rdx
+	movq	61968(%rsp), %rbp
+	movq	61960(%rsp), %rsi
+	movq	61952(%rsp), %rdi
+	movq	61944(%rsp), %r12
+	leaq	35296(%rsp), %rcx
+	leaq	4736(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$358:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	36320(%rsp), %rax
-	leaq	3872(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	36320(%rsp), %rcx
+	leaq	3872(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$357:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	37344(%rsp), %rax
-	leaq	3008(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	37344(%rsp), %rcx
+	leaq	3008(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$356:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	38368(%rsp), %rax
-	leaq	2144(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	38368(%rsp), %rcx
+	leaq	2144(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$355:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$348
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$350
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$352
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$346
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$354:
 	jmp 	.L__keygen_internal$346
 .L__keygen_internal$352:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$353:
 	jmp 	.L__keygen_internal$346
 .L__keygen_internal$350:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$351:
 	jmp 	.L__keygen_internal$346
 .L__keygen_internal$348:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$349:
 .L__keygen_internal$346:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__keygen_internal$347
 	movw	$259, 61936(%rsp)
 	movw	$260, 61938(%rsp)
@@ -9154,50 +9172,50 @@ ml_dsa_65_keygen:
 	leaq	4736(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$339:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	40416(%rsp), %rax
 	leaq	3872(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$338:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	41440(%rsp), %rax
 	leaq	3008(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$337:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	42464(%rsp), %rax
 	leaq	2144(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$336:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$329
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$331
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$333
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$315
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$335:
 	jmp 	.L__keygen_internal$315
 .L__keygen_internal$333:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$334:
 	jmp 	.L__keygen_internal$315
 .L__keygen_internal$331:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$332:
 	jmp 	.L__keygen_internal$315
 .L__keygen_internal$329:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$330:
 	jmp 	.L__keygen_internal$315
 .L__keygen_internal$316:
-	movq	%rbx, 61944(%rsp)
-	movq	%rbp, 61952(%rsp)
-	movq	%r12, 61960(%rsp)
-	movq	%r8, 61968(%rsp)
+	movq	%rdx, 61944(%rsp)
+	movq	%rsi, 61952(%rsp)
+	movq	%rdi, 61960(%rsp)
+	movq	%rbx, 61968(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	4736(%rsp), %rcx
 	leaq	3872(%rsp), %rdx
@@ -9205,57 +9223,58 @@ ml_dsa_65_keygen:
 	leaq	2144(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__keygen_internal$328:
-	movq	61944(%rsp), %r8
-	movq	61952(%rsp), %rbp
-	movq	61960(%rsp), %r12
-	movq	61968(%rsp), %r11
-	leaq	39392(%rsp), %rax
-	leaq	4736(%rsp), %rdx
+	movq	61944(%rsp), %rbp
+	movq	61952(%rsp), %rsi
+	movq	61960(%rsp), %rdi
+	movq	61968(%rsp), %r12
+	leaq	39392(%rsp), %rcx
+	leaq	4736(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$327:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	40416(%rsp), %rax
-	leaq	3872(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	40416(%rsp), %rcx
+	leaq	3872(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$326:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	41440(%rsp), %rax
-	leaq	3008(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	41440(%rsp), %rcx
+	leaq	3008(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$325:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	42464(%rsp), %rax
-	leaq	2144(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	42464(%rsp), %rcx
+	leaq	2144(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$324:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$317
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$319
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$321
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$315
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$323:
 	jmp 	.L__keygen_internal$315
 .L__keygen_internal$321:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$322:
 	jmp 	.L__keygen_internal$315
 .L__keygen_internal$319:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$320:
 	jmp 	.L__keygen_internal$315
 .L__keygen_internal$317:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$318:
 .L__keygen_internal$315:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__keygen_internal$316
 	movw	$514, 61936(%rsp)
 	movw	$515, 61938(%rsp)
@@ -9312,50 +9331,50 @@ ml_dsa_65_keygen:
 	leaq	4736(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$308:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	44512(%rsp), %rax
 	leaq	3872(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$307:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	45536(%rsp), %rax
 	leaq	3008(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$306:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	46560(%rsp), %rax
 	leaq	2144(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$305:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$298
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$300
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$302
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$284
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$304:
 	jmp 	.L__keygen_internal$284
 .L__keygen_internal$302:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$303:
 	jmp 	.L__keygen_internal$284
 .L__keygen_internal$300:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$301:
 	jmp 	.L__keygen_internal$284
 .L__keygen_internal$298:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$299:
 	jmp 	.L__keygen_internal$284
 .L__keygen_internal$285:
-	movq	%rbx, 61968(%rsp)
-	movq	%rbp, 61960(%rsp)
-	movq	%r12, 61952(%rsp)
-	movq	%r8, 61944(%rsp)
+	movq	%rdx, 61968(%rsp)
+	movq	%rsi, 61960(%rsp)
+	movq	%rdi, 61952(%rsp)
+	movq	%rbx, 61944(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	4736(%rsp), %rcx
 	leaq	3872(%rsp), %rdx
@@ -9363,57 +9382,58 @@ ml_dsa_65_keygen:
 	leaq	2144(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__keygen_internal$297:
-	movq	61968(%rsp), %r8
-	movq	61960(%rsp), %rbp
-	movq	61952(%rsp), %r12
-	movq	61944(%rsp), %r11
-	leaq	43488(%rsp), %rax
-	leaq	4736(%rsp), %rdx
+	movq	61968(%rsp), %rbp
+	movq	61960(%rsp), %rsi
+	movq	61952(%rsp), %rdi
+	movq	61944(%rsp), %r12
+	leaq	43488(%rsp), %rcx
+	leaq	4736(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$296:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	44512(%rsp), %rax
-	leaq	3872(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	44512(%rsp), %rcx
+	leaq	3872(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$295:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	45536(%rsp), %rax
-	leaq	3008(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	45536(%rsp), %rcx
+	leaq	3008(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$294:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	46560(%rsp), %rax
-	leaq	2144(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	46560(%rsp), %rcx
+	leaq	2144(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$293:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$286
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$288
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$290
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$284
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$292:
 	jmp 	.L__keygen_internal$284
 .L__keygen_internal$290:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$291:
 	jmp 	.L__keygen_internal$284
 .L__keygen_internal$288:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$289:
 	jmp 	.L__keygen_internal$284
 .L__keygen_internal$286:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$287:
 .L__keygen_internal$284:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__keygen_internal$285
 	movw	$769, 61936(%rsp)
 	movw	$770, 61938(%rsp)
@@ -9470,50 +9490,50 @@ ml_dsa_65_keygen:
 	leaq	4736(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$277:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	48608(%rsp), %rax
 	leaq	3872(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$276:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	49632(%rsp), %rax
 	leaq	3008(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$275:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	50656(%rsp), %rax
 	leaq	2144(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$274:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$267
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$269
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$271
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$253
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$273:
 	jmp 	.L__keygen_internal$253
 .L__keygen_internal$271:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$272:
 	jmp 	.L__keygen_internal$253
 .L__keygen_internal$269:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$270:
 	jmp 	.L__keygen_internal$253
 .L__keygen_internal$267:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$268:
 	jmp 	.L__keygen_internal$253
 .L__keygen_internal$254:
-	movq	%rbx, 61944(%rsp)
-	movq	%rbp, 61952(%rsp)
-	movq	%r12, 61960(%rsp)
-	movq	%r8, 61968(%rsp)
+	movq	%rdx, 61944(%rsp)
+	movq	%rsi, 61952(%rsp)
+	movq	%rdi, 61960(%rsp)
+	movq	%rbx, 61968(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	4736(%rsp), %rcx
 	leaq	3872(%rsp), %rdx
@@ -9521,57 +9541,58 @@ ml_dsa_65_keygen:
 	leaq	2144(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__keygen_internal$266:
-	movq	61944(%rsp), %r8
-	movq	61952(%rsp), %rbp
-	movq	61960(%rsp), %r12
-	movq	61968(%rsp), %r11
-	leaq	47584(%rsp), %rax
-	leaq	4736(%rsp), %rdx
+	movq	61944(%rsp), %rbp
+	movq	61952(%rsp), %rsi
+	movq	61960(%rsp), %rdi
+	movq	61968(%rsp), %r12
+	leaq	47584(%rsp), %rcx
+	leaq	4736(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$265:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	48608(%rsp), %rax
-	leaq	3872(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	48608(%rsp), %rcx
+	leaq	3872(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$264:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	49632(%rsp), %rax
-	leaq	3008(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	49632(%rsp), %rcx
+	leaq	3008(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$263:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	50656(%rsp), %rax
-	leaq	2144(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	50656(%rsp), %rcx
+	leaq	2144(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$262:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$255
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$257
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$259
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$253
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$261:
 	jmp 	.L__keygen_internal$253
 .L__keygen_internal$259:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$260:
 	jmp 	.L__keygen_internal$253
 .L__keygen_internal$257:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$258:
 	jmp 	.L__keygen_internal$253
 .L__keygen_internal$255:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$256:
 .L__keygen_internal$253:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__keygen_internal$254
 	movw	$1024, 61936(%rsp)
 	movw	$1025, 61938(%rsp)
@@ -9628,50 +9649,50 @@ ml_dsa_65_keygen:
 	leaq	4736(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$246:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	52704(%rsp), %rax
 	leaq	3872(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$245:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	53728(%rsp), %rax
 	leaq	3008(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$244:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	54752(%rsp), %rax
 	leaq	2144(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$243:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$236
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$238
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$240
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$222
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$242:
 	jmp 	.L__keygen_internal$222
 .L__keygen_internal$240:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$241:
 	jmp 	.L__keygen_internal$222
 .L__keygen_internal$238:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$239:
 	jmp 	.L__keygen_internal$222
 .L__keygen_internal$236:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$237:
 	jmp 	.L__keygen_internal$222
 .L__keygen_internal$223:
-	movq	%rbx, 61968(%rsp)
-	movq	%rbp, 61960(%rsp)
-	movq	%r12, 61952(%rsp)
-	movq	%r8, 61944(%rsp)
+	movq	%rdx, 61968(%rsp)
+	movq	%rsi, 61960(%rsp)
+	movq	%rdi, 61952(%rsp)
+	movq	%rbx, 61944(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	4736(%rsp), %rcx
 	leaq	3872(%rsp), %rdx
@@ -9679,57 +9700,58 @@ ml_dsa_65_keygen:
 	leaq	2144(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__keygen_internal$235:
-	movq	61968(%rsp), %r8
-	movq	61960(%rsp), %rbp
-	movq	61952(%rsp), %r12
-	movq	61944(%rsp), %r11
-	leaq	51680(%rsp), %rax
-	leaq	4736(%rsp), %rdx
+	movq	61968(%rsp), %rbp
+	movq	61960(%rsp), %rsi
+	movq	61952(%rsp), %rdi
+	movq	61944(%rsp), %r12
+	leaq	51680(%rsp), %rcx
+	leaq	4736(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$234:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	52704(%rsp), %rax
-	leaq	3872(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	52704(%rsp), %rcx
+	leaq	3872(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$233:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	53728(%rsp), %rax
-	leaq	3008(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	53728(%rsp), %rcx
+	leaq	3008(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$232:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	54752(%rsp), %rax
-	leaq	2144(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	54752(%rsp), %rcx
+	leaq	2144(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$231:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$224
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$226
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$228
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$222
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$230:
 	jmp 	.L__keygen_internal$222
 .L__keygen_internal$228:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$229:
 	jmp 	.L__keygen_internal$222
 .L__keygen_internal$226:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$227:
 	jmp 	.L__keygen_internal$222
 .L__keygen_internal$224:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$225:
 .L__keygen_internal$222:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__keygen_internal$223
 	movw	$1028, 61936(%rsp)
 	movw	$1280, 61938(%rsp)
@@ -9786,50 +9808,50 @@ ml_dsa_65_keygen:
 	leaq	4736(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$215:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	56800(%rsp), %rax
 	leaq	3872(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$214:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	57824(%rsp), %rax
 	leaq	3008(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$213:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	58848(%rsp), %rax
 	leaq	2144(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$212:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$205
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$207
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$209
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$191
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$211:
 	jmp 	.L__keygen_internal$191
 .L__keygen_internal$209:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$210:
 	jmp 	.L__keygen_internal$191
 .L__keygen_internal$207:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$208:
 	jmp 	.L__keygen_internal$191
 .L__keygen_internal$205:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$206:
 	jmp 	.L__keygen_internal$191
 .L__keygen_internal$192:
-	movq	%rbx, 61944(%rsp)
-	movq	%rbp, 61952(%rsp)
-	movq	%r12, 61960(%rsp)
-	movq	%r8, 61968(%rsp)
+	movq	%rdx, 61944(%rsp)
+	movq	%rsi, 61952(%rsp)
+	movq	%rdi, 61960(%rsp)
+	movq	%rbx, 61968(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	4736(%rsp), %rcx
 	leaq	3872(%rsp), %rdx
@@ -9837,57 +9859,58 @@ ml_dsa_65_keygen:
 	leaq	2144(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__keygen_internal$204:
-	movq	61944(%rsp), %r8
-	movq	61952(%rsp), %rbp
-	movq	61960(%rsp), %r12
-	movq	61968(%rsp), %r11
-	leaq	55776(%rsp), %rax
-	leaq	4736(%rsp), %rdx
+	movq	61944(%rsp), %rbp
+	movq	61952(%rsp), %rsi
+	movq	61960(%rsp), %rdi
+	movq	61968(%rsp), %r12
+	leaq	55776(%rsp), %rcx
+	leaq	4736(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$203:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	56800(%rsp), %rax
-	leaq	3872(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	56800(%rsp), %rcx
+	leaq	3872(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$202:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	57824(%rsp), %rax
-	leaq	3008(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	57824(%rsp), %rcx
+	leaq	3008(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$201:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	58848(%rsp), %rax
-	leaq	2144(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	58848(%rsp), %rcx
+	leaq	2144(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$200:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$193
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$195
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$197
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$191
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$199:
 	jmp 	.L__keygen_internal$191
 .L__keygen_internal$197:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$198:
 	jmp 	.L__keygen_internal$191
 .L__keygen_internal$195:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$196:
 	jmp 	.L__keygen_internal$191
 .L__keygen_internal$193:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$194:
 .L__keygen_internal$191:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__keygen_internal$192
 	movw	$1283, 61936(%rsp)
 	movw	$1284, 61938(%rsp)
@@ -9942,50 +9965,50 @@ ml_dsa_65_keygen:
 	leaq	4736(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$184:
-	movq	%r8, %rbx
+	movq	%rbx, %rdx
 	leaq	60896(%rsp), %rax
 	leaq	3872(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$183:
-	movq	%r8, %rbp
+	movq	%rbx, %rsi
 	leaq	5600(%rsp), %rax
 	leaq	3008(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$182:
-	movq	%r8, %r12
+	movq	%rbx, %rdi
 	leaq	6624(%rsp), %rax
 	leaq	2144(%rsp), %rcx
 	call	.Lmatrix_A__rejection_sample_multiple_blocks$1
 .L__keygen_internal$181:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$174
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$176
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$178
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$160
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$180:
 	jmp 	.L__keygen_internal$160
 .L__keygen_internal$178:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$179:
 	jmp 	.L__keygen_internal$160
 .L__keygen_internal$176:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$177:
 	jmp 	.L__keygen_internal$160
 .L__keygen_internal$174:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$175:
 	jmp 	.L__keygen_internal$160
 .L__keygen_internal$161:
-	movq	%rbx, 61936(%rsp)
-	movq	%rbp, 61968(%rsp)
-	movq	%r12, 61960(%rsp)
-	movq	%r8, 61952(%rsp)
+	movq	%rdx, 61936(%rsp)
+	movq	%rsi, 61968(%rsp)
+	movq	%rdi, 61960(%rsp)
+	movq	%rbx, 61952(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	4736(%rsp), %rcx
 	leaq	3872(%rsp), %rdx
@@ -9993,57 +10016,58 @@ ml_dsa_65_keygen:
 	leaq	2144(%rsp), %rdi
 	call	.Lshake128_squeezeblock4x$1
 .L__keygen_internal$173:
-	movq	61936(%rsp), %r8
-	movq	61968(%rsp), %rbp
-	movq	61960(%rsp), %r12
-	movq	61952(%rsp), %r11
-	leaq	59872(%rsp), %rax
-	leaq	4736(%rsp), %rdx
+	movq	61936(%rsp), %rbp
+	movq	61968(%rsp), %rsi
+	movq	61960(%rsp), %rdi
+	movq	61952(%rsp), %r12
+	leaq	59872(%rsp), %rcx
+	leaq	4736(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$172:
-	movq	%r8, %rbx
-	movq	%rbp, %r8
-	leaq	60896(%rsp), %rax
-	leaq	3872(%rsp), %rdx
+	movq	%rbp, %rdx
+	movq	%rsi, %rbp
+	leaq	60896(%rsp), %rcx
+	leaq	3872(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$171:
-	movq	%r8, %rbp
-	movq	%r12, %r8
-	leaq	5600(%rsp), %rax
-	leaq	3008(%rsp), %rdx
+	movq	%rbp, %rsi
+	movq	%rdi, %rbp
+	leaq	5600(%rsp), %rcx
+	leaq	3008(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$170:
-	movq	%r8, %r12
-	movq	%r11, %r8
-	leaq	6624(%rsp), %rax
-	leaq	2144(%rsp), %rdx
+	movq	%rbp, %rdi
+	movq	%r12, %rbp
+	leaq	6624(%rsp), %rcx
+	leaq	2144(%rsp), %r9
 	call	.Lmatrix_A__rejection_sample_one_block$1
 .L__keygen_internal$169:
-	movl	$1, %esi
-	cmpq	$256, %rbx
+	movq	%rbp, %rbx
+	movl	$1, %r11d
+	cmpq	$256, %rdx
 	jb  	.L__keygen_internal$162
-	cmpq	$256, %rbp
+	cmpq	$256, %rsi
 	jb  	.L__keygen_internal$164
-	cmpq	$256, %r12
+	cmpq	$256, %rdi
 	jb  	.L__keygen_internal$166
-	cmpq	$256, %r8
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$160
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$168:
 	jmp 	.L__keygen_internal$160
 .L__keygen_internal$166:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$167:
 	jmp 	.L__keygen_internal$160
 .L__keygen_internal$164:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$165:
 	jmp 	.L__keygen_internal$160
 .L__keygen_internal$162:
-	movl	$0, %esi
+	movl	$0, %r11d
 .L__keygen_internal$163:
 .L__keygen_internal$160:
-	cmpl	$1, %esi
+	cmpl	$1, %r11d
 	jne 	.L__keygen_internal$161
 	leaq	96(%rsp), %rcx
 	movw	$0, %dx
@@ -10066,55 +10090,55 @@ ml_dsa_65_keygen:
 	leaq	328(%rsp), %rdi
 	call	.Lshake256_squeezeblock4x$1
 .L__keygen_internal$157:
-	leaq	7648(%rsp), %r10
+	leaq	7648(%rsp), %rax
 	leaq	1056(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$156:
-	movq	%r8, %r11
-	leaq	8672(%rsp), %r10
+	movq	%r11, %r10
+	leaq	8672(%rsp), %rax
 	leaq	768(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$155:
-	movq	%r8, %rbp
-	leaq	9696(%rsp), %r10
+	movq	%r11, %rbx
+	leaq	9696(%rsp), %rax
 	leaq	480(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$154:
-	movq	%r8, %r12
-	leaq	10720(%rsp), %r10
+	movq	%r11, %rbp
+	leaq	10720(%rsp), %rax
 	leaq	192(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$153:
-	movq	%r8, %rbx
-	movq	$1, %rsi
-	cmpq	$256, %r11
+	movq	%r11, %r12
+	movq	$1, %r11
+	cmpq	$256, %r10
 	jb  	.L__keygen_internal$146
-	cmpq	$256, %rbp
-	jb  	.L__keygen_internal$148
-	cmpq	$256, %r12
-	jb  	.L__keygen_internal$150
 	cmpq	$256, %rbx
+	jb  	.L__keygen_internal$148
+	cmpq	$256, %rbp
+	jb  	.L__keygen_internal$150
+	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$128
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$152:
 	jmp 	.L__keygen_internal$128
 .L__keygen_internal$150:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$151:
 	jmp 	.L__keygen_internal$128
 .L__keygen_internal$148:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$149:
 	jmp 	.L__keygen_internal$128
 .L__keygen_internal$146:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$147:
 	jmp 	.L__keygen_internal$128
 .L__keygen_internal$129:
-	movq	%r11, 61952(%rsp)
-	movq	%rbp, 61960(%rsp)
-	movq	%r12, 61968(%rsp)
-	movq	%rbx, 61936(%rsp)
+	movq	%r10, 61952(%rsp)
+	movq	%rbx, 61960(%rsp)
+	movq	%rbp, 61968(%rsp)
+	movq	%r12, 61936(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	1056(%rsp), %rcx
 	leaq	768(%rsp), %rdx
@@ -10122,73 +10146,73 @@ ml_dsa_65_keygen:
 	leaq	192(%rsp), %rdi
 	call	.Lshake256_squeezeblock4x$1
 .L__keygen_internal$145:
-	movq	61952(%rsp), %r11
-	movq	61960(%rsp), %rbp
-	movq	61968(%rsp), %r12
-	movq	61936(%rsp), %rbx
+	movq	61952(%rsp), %r10
+	movq	61960(%rsp), %rbx
+	movq	61968(%rsp), %rbp
+	movq	61936(%rsp), %r12
 	lfence
 	movq	$0, %rax
-	cmpq	$256, %r11
+	cmpq	$256, %r10
 	jnb 	.L__keygen_internal$143
-	movq	%r11, %r9
+	movq	%r10, %r9
 	leaq	7648(%rsp), %rax
 	leaq	1056(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$144:
-	movq	%r9, %r11
+	movq	%r9, %r10
 .L__keygen_internal$143:
-	cmpq	$256, %rbp
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$141
-	movq	%rbp, %r9
+	movq	%rbx, %r9
 	leaq	8672(%rsp), %rax
 	leaq	768(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$142:
-	movq	%r9, %rbp
+	movq	%r9, %rbx
 .L__keygen_internal$141:
-	cmpq	$256, %r12
+	cmpq	$256, %rbp
 	jnb 	.L__keygen_internal$139
-	movq	%r12, %r9
+	movq	%rbp, %r9
 	leaq	9696(%rsp), %rax
 	leaq	480(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$140:
-	movq	%r9, %r12
+	movq	%r9, %rbp
 .L__keygen_internal$139:
-	cmpq	$256, %rbx
+	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$137
-	movq	%rbx, %r9
+	movq	%r12, %r9
 	leaq	10720(%rsp), %rax
 	leaq	192(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$138:
-	movq	%r9, %rbx
+	movq	%r9, %r12
 .L__keygen_internal$137:
-	movq	$1, %rsi
-	cmpq	$256, %r11
+	movq	$1, %r11
+	cmpq	$256, %r10
 	jb  	.L__keygen_internal$130
-	cmpq	$256, %rbp
-	jb  	.L__keygen_internal$132
-	cmpq	$256, %r12
-	jb  	.L__keygen_internal$134
 	cmpq	$256, %rbx
+	jb  	.L__keygen_internal$132
+	cmpq	$256, %rbp
+	jb  	.L__keygen_internal$134
+	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$128
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$136:
 	jmp 	.L__keygen_internal$128
 .L__keygen_internal$134:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$135:
 	jmp 	.L__keygen_internal$128
 .L__keygen_internal$132:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$133:
 	jmp 	.L__keygen_internal$128
 .L__keygen_internal$130:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$131:
 .L__keygen_internal$128:
-	cmpq	$1, %rsi
+	cmpq	$1, %r11
 	jne 	.L__keygen_internal$129
 	leaq	96(%rsp), %rcx
 	movw	$4, %dx
@@ -10211,54 +10235,54 @@ ml_dsa_65_keygen:
 	leaq	328(%rsp), %rdi
 	call	.Lshake256_squeezeblock4x$1
 .L__keygen_internal$125:
-	leaq	11744(%rsp), %r10
+	leaq	11744(%rsp), %rax
 	leaq	1056(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$124:
-	movq	%r8, %rbx
-	leaq	12768(%rsp), %r10
+	movq	%r11, %rbx
+	leaq	12768(%rsp), %rax
 	leaq	768(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$123:
-	movq	%r8, %rbp
-	leaq	13792(%rsp), %r10
+	movq	%r11, %rbp
+	leaq	13792(%rsp), %rax
 	leaq	480(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$122:
-	movq	%r8, %r11
-	leaq	14816(%rsp), %r10
+	movq	%r11, %r10
+	leaq	14816(%rsp), %rax
 	leaq	192(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$121:
-	movq	%r8, %r12
-	movq	$1, %rsi
+	movq	%r11, %r12
+	movq	$1, %r11
 	cmpq	$256, %rbx
 	jb  	.L__keygen_internal$114
 	cmpq	$256, %rbp
 	jb  	.L__keygen_internal$116
-	cmpq	$256, %r11
+	cmpq	$256, %r10
 	jb  	.L__keygen_internal$118
 	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$96
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$120:
 	jmp 	.L__keygen_internal$96
 .L__keygen_internal$118:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$119:
 	jmp 	.L__keygen_internal$96
 .L__keygen_internal$116:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$117:
 	jmp 	.L__keygen_internal$96
 .L__keygen_internal$114:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$115:
 	jmp 	.L__keygen_internal$96
 .L__keygen_internal$97:
 	movq	%rbx, 61936(%rsp)
 	movq	%rbp, 61968(%rsp)
-	movq	%r11, 61960(%rsp)
+	movq	%r10, 61960(%rsp)
 	movq	%r12, 61952(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	1056(%rsp), %rcx
@@ -10269,7 +10293,7 @@ ml_dsa_65_keygen:
 .L__keygen_internal$113:
 	movq	61936(%rsp), %rbx
 	movq	61968(%rsp), %rbp
-	movq	61960(%rsp), %r11
+	movq	61960(%rsp), %r10
 	movq	61952(%rsp), %r12
 	lfence
 	movq	$0, %rax
@@ -10291,14 +10315,14 @@ ml_dsa_65_keygen:
 .L__keygen_internal$110:
 	movq	%r9, %rbp
 .L__keygen_internal$109:
-	cmpq	$256, %r11
+	cmpq	$256, %r10
 	jnb 	.L__keygen_internal$107
-	movq	%r11, %r9
+	movq	%r10, %r9
 	leaq	13792(%rsp), %rax
 	leaq	480(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$108:
-	movq	%r9, %r11
+	movq	%r9, %r10
 .L__keygen_internal$107:
 	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$105
@@ -10309,31 +10333,31 @@ ml_dsa_65_keygen:
 .L__keygen_internal$106:
 	movq	%r9, %r12
 .L__keygen_internal$105:
-	movq	$1, %rsi
+	movq	$1, %r11
 	cmpq	$256, %rbx
 	jb  	.L__keygen_internal$98
 	cmpq	$256, %rbp
 	jb  	.L__keygen_internal$100
-	cmpq	$256, %r11
+	cmpq	$256, %r10
 	jb  	.L__keygen_internal$102
 	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$96
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$104:
 	jmp 	.L__keygen_internal$96
 .L__keygen_internal$102:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$103:
 	jmp 	.L__keygen_internal$96
 .L__keygen_internal$100:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$101:
 	jmp 	.L__keygen_internal$96
 .L__keygen_internal$98:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$99:
 .L__keygen_internal$96:
-	cmpq	$1, %rsi
+	cmpq	$1, %r11
 	jne 	.L__keygen_internal$97
 	leaq	96(%rsp), %rcx
 	movw	$8, %dx
@@ -10356,55 +10380,55 @@ ml_dsa_65_keygen:
 	leaq	328(%rsp), %rdi
 	call	.Lshake256_squeezeblock4x$1
 .L__keygen_internal$93:
-	leaq	15840(%rsp), %r10
+	leaq	15840(%rsp), %rax
 	leaq	1056(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$92:
-	movq	%r8, %r11
-	leaq	16864(%rsp), %r10
+	movq	%r11, %r10
+	leaq	16864(%rsp), %rax
 	leaq	768(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$91:
-	movq	%r8, %rbp
-	leaq	17888(%rsp), %r10
+	movq	%r11, %rbx
+	leaq	17888(%rsp), %rax
 	leaq	480(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$90:
-	movq	%r8, %r12
-	leaq	6624(%rsp), %r10
+	movq	%r11, %rbp
+	leaq	6624(%rsp), %rax
 	leaq	192(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_multiple_blocks$1
 .L__keygen_internal$89:
-	movq	%r8, %rbx
-	movq	$1, %rsi
-	cmpq	$256, %r11
+	movq	%r11, %r12
+	movq	$1, %r11
+	cmpq	$256, %r10
 	jb  	.L__keygen_internal$82
-	cmpq	$256, %rbp
-	jb  	.L__keygen_internal$84
-	cmpq	$256, %r12
-	jb  	.L__keygen_internal$86
 	cmpq	$256, %rbx
+	jb  	.L__keygen_internal$84
+	cmpq	$256, %rbp
+	jb  	.L__keygen_internal$86
+	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$64
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$88:
 	jmp 	.L__keygen_internal$64
 .L__keygen_internal$86:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$87:
 	jmp 	.L__keygen_internal$64
 .L__keygen_internal$84:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$85:
 	jmp 	.L__keygen_internal$64
 .L__keygen_internal$82:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$83:
 	jmp 	.L__keygen_internal$64
 .L__keygen_internal$65:
-	movq	%r11, 61952(%rsp)
-	movq	%rbp, 61960(%rsp)
-	movq	%r12, 61968(%rsp)
-	movq	%rbx, 61936(%rsp)
+	movq	%r10, 61952(%rsp)
+	movq	%rbx, 61960(%rsp)
+	movq	%rbp, 61968(%rsp)
+	movq	%r12, 61936(%rsp)
 	leaq	1344(%rsp), %rax
 	leaq	1056(%rsp), %rcx
 	leaq	768(%rsp), %rdx
@@ -10412,73 +10436,73 @@ ml_dsa_65_keygen:
 	leaq	192(%rsp), %rdi
 	call	.Lshake256_squeezeblock4x$1
 .L__keygen_internal$81:
-	movq	61952(%rsp), %r11
-	movq	61960(%rsp), %rbp
-	movq	61968(%rsp), %r12
-	movq	61936(%rsp), %rbx
+	movq	61952(%rsp), %r10
+	movq	61960(%rsp), %rbx
+	movq	61968(%rsp), %rbp
+	movq	61936(%rsp), %r12
 	lfence
 	movq	$0, %rax
-	cmpq	$256, %r11
+	cmpq	$256, %r10
 	jnb 	.L__keygen_internal$79
-	movq	%r11, %r9
+	movq	%r10, %r9
 	leaq	15840(%rsp), %rax
 	leaq	1056(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$80:
-	movq	%r9, %r11
+	movq	%r9, %r10
 .L__keygen_internal$79:
-	cmpq	$256, %rbp
+	cmpq	$256, %rbx
 	jnb 	.L__keygen_internal$77
-	movq	%rbp, %r9
+	movq	%rbx, %r9
 	leaq	16864(%rsp), %rax
 	leaq	768(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$78:
-	movq	%r9, %rbp
+	movq	%r9, %rbx
 .L__keygen_internal$77:
-	cmpq	$256, %r12
+	cmpq	$256, %rbp
 	jnb 	.L__keygen_internal$75
-	movq	%r12, %r9
+	movq	%rbp, %r9
 	leaq	17888(%rsp), %rax
 	leaq	480(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$76:
-	movq	%r9, %r12
+	movq	%r9, %rbp
 .L__keygen_internal$75:
-	cmpq	$256, %rbx
+	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$73
-	movq	%rbx, %r9
+	movq	%r12, %r9
 	leaq	6624(%rsp), %rax
 	leaq	192(%rsp), %rcx
 	call	.Lerror_4x__rejection_sample_one_block$1
 .L__keygen_internal$74:
-	movq	%r9, %rbx
+	movq	%r9, %r12
 .L__keygen_internal$73:
-	movq	$1, %rsi
-	cmpq	$256, %r11
+	movq	$1, %r11
+	cmpq	$256, %r10
 	jb  	.L__keygen_internal$66
-	cmpq	$256, %rbp
-	jb  	.L__keygen_internal$68
-	cmpq	$256, %r12
-	jb  	.L__keygen_internal$70
 	cmpq	$256, %rbx
+	jb  	.L__keygen_internal$68
+	cmpq	$256, %rbp
+	jb  	.L__keygen_internal$70
+	cmpq	$256, %r12
 	jnb 	.L__keygen_internal$64
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$72:
 	jmp 	.L__keygen_internal$64
 .L__keygen_internal$70:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$71:
 	jmp 	.L__keygen_internal$64
 .L__keygen_internal$68:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$69:
 	jmp 	.L__keygen_internal$64
 .L__keygen_internal$66:
-	movq	$0, %rsi
+	movq	$0, %r11
 .L__keygen_internal$67:
 .L__keygen_internal$64:
-	cmpq	$1, %rsi
+	cmpq	$1, %r11
 	jne 	.L__keygen_internal$65
 	movq	61920(%rsp), %rdi
 	movq	61928(%rsp), %rsi
@@ -11206,98 +11230,104 @@ ml_dsa_65_keygen:
 	ret
 .Lerror_4x__rejection_sample_one_block$1:
 	lfence
+	movq	$0, %r8
 	movq	$0, %rdx
-	movq	$0, %rsi
-	movq	$0, %r10
+	movq	$0, %r11
 	jmp 	.Lerror_4x__rejection_sample_one_block$2
 .Lerror_4x__rejection_sample_one_block$3:
-	movq	$-1, %rdi
-	cmove	%rdi, %rdx
-	movzbl	(%rcx,%rsi), %edi
-	andl	$15, %edi
+	movq	$-1, %rsi
+	cmove	%rsi, %r8
+	movzbl	(%rcx,%rdx), %esi
+	andl	$15, %esi
+	movl	%esi, %edi
+	addl	$-9, %edi
+	shrl	$31, %edi
 // declassify_val u32 %edi
-	orl 	%edx, %edi
-	cmpl	$9, %edi
-	jb  	.Lerror_4x__rejection_sample_one_block$12
-	movq	$-1, %rdi
-	cmovb	%rdi, %rdx
+	orl 	%r8d, %edi
+	cmpl	$0, %edi
+	jne 	.Lerror_4x__rejection_sample_one_block$12
+	movq	$-1, %rsi
+	cmovne	%rsi, %r8
 	jmp 	.Lerror_4x__rejection_sample_one_block$13
 .Lerror_4x__rejection_sample_one_block$12:
-	movq	$-1, %r8
-	cmovnb	%r8, %rdx
-	addl	$-4, %edi
-	negl	%edi
-	movl	%edi, (%rax,%r9,4)
+	movq	$-1, %rdi
+	cmove	%rdi, %r8
+	addl	$-4, %esi
+	negl	%esi
+	movl	%esi, (%rax,%r9,4)
 	incq	%r9
 .Lerror_4x__rejection_sample_one_block$13:
 	cmpq	$256, %r9
 	jb  	.Lerror_4x__rejection_sample_one_block$8
-	movq	$-1, %rdi
-	cmovb	%rdi, %rdx
+	movq	$-1, %rsi
+	cmovb	%rsi, %r8
 	jmp 	.Lerror_4x__rejection_sample_one_block$9
 .Lerror_4x__rejection_sample_one_block$8:
-	movq	$-1, %rdi
-	cmovnb	%rdi, %rdx
-	movzbl	(%rcx,%rsi), %edi
-	shrl	$4, %edi
+	movq	$-1, %rsi
+	cmovnb	%rsi, %r8
+	movzbl	(%rcx,%rdx), %esi
+	shrl	$4, %esi
+	movl	%esi, %edi
+	addl	$-9, %edi
+	shrl	$31, %edi
 // declassify_val u32 %edi
-	orl 	%edx, %edi
-	cmpl	$9, %edi
-	jb  	.Lerror_4x__rejection_sample_one_block$10
-	movq	$-1, %rdi
-	cmovb	%rdi, %rdx
+	orl 	%r8d, %edi
+	cmpl	$0, %edi
+	jne 	.Lerror_4x__rejection_sample_one_block$10
+	movq	$-1, %rsi
+	cmovne	%rsi, %r8
 	jmp 	.Lerror_4x__rejection_sample_one_block$9
 .Lerror_4x__rejection_sample_one_block$10:
-	movq	$-1, %r8
-	cmovnb	%r8, %rdx
-	addl	$-4, %edi
-	negl	%edi
-	movl	%edi, (%rax,%r9,4)
+	movq	$-1, %rdi
+	cmove	%rdi, %r8
+	addl	$-4, %esi
+	negl	%esi
+	movl	%esi, (%rax,%r9,4)
 	incq	%r9
 .Lerror_4x__rejection_sample_one_block$11:
 .Lerror_4x__rejection_sample_one_block$9:
-	incq	%rsi
-	cmpq	$136, %rsi
+	incq	%rdx
+	cmpq	$136, %rdx
 	jnb 	.Lerror_4x__rejection_sample_one_block$4
-	movq	$-1, %rdi
-	cmovnb	%rdi, %rdx
+	movq	$-1, %rsi
+	cmovnb	%rsi, %r8
 	cmpq	$256, %r9
 	jnb 	.Lerror_4x__rejection_sample_one_block$6
-	movq	$-1, %rdi
-	cmovnb	%rdi, %rdx
+	movq	$-1, %rsi
+	cmovnb	%rsi, %r8
 	jmp 	.Lerror_4x__rejection_sample_one_block$2
 .Lerror_4x__rejection_sample_one_block$6:
-	movq	$-1, %rdi
-	cmovb	%rdi, %rdx
-	movq	$1, %r10
+	movq	$-1, %rsi
+	cmovb	%rsi, %r8
+	movq	$1, %r11
 .Lerror_4x__rejection_sample_one_block$7:
 	jmp 	.Lerror_4x__rejection_sample_one_block$2
 .Lerror_4x__rejection_sample_one_block$4:
-	movq	$-1, %rdi
-	cmovb	%rdi, %rdx
-	movq	$1, %r10
+	movq	$-1, %rsi
+	cmovb	%rsi, %r8
+	movq	$1, %r11
 .Lerror_4x__rejection_sample_one_block$5:
 .Lerror_4x__rejection_sample_one_block$2:
-	cmpq	$1, %r10
+	cmpq	$1, %r11
 	jne 	.Lerror_4x__rejection_sample_one_block$3
 	ret
 .Lerror_4x__rejection_sample_multiple_blocks$1:
 	lfence
-	movq	$0, %rdx
+	movq	$0, %r8
 	vmovdqu	glob_data + 32(%rip), %ymm0
-	leaq	glob_data + 9072(%rip), %rax
+	leaq	glob_data + 9072(%rip), %rdx
 	movq	$9, %rsi
 	vmovq	%rsi, %xmm1
 	vpbroadcastb	%xmm1, %ymm1
 	movq	$15, %rsi
 	vmovq	%rsi, %xmm2
 	vpbroadcastb	%xmm2, %ymm2
-	movq	$0, %r8
+	movq	$0, %r11
 	movq	$0, %r9
 	jmp 	.Lerror_4x__rejection_sample_multiple_blocks$8
 .Lerror_4x__rejection_sample_multiple_blocks$9:
-	movq	$-1, %rdi
-	cmovnb	%rdi, %rdx
+	movq	$-1, %rsi
+	cmovnb	%rsi, %r8
 	vmovdqu	(%rcx,%r9), %xmm3
 	vpmovzxbw	%xmm3, %ymm10
 	vpsllw	$4, %ymm10, %ymm3
@@ -11306,53 +11336,53 @@ ml_dsa_65_keygen:
 	vpsubb	%ymm1, %ymm3, %ymm4
 	vpmovmskb	%ymm4, %esi
 // declassify_val u64 %rsi
-	orq 	%rdx, %rsi
+	orq 	%r8, %rsi
 	vpshufb	%ymm3, %ymm0, %ymm10
 	vextracti128	$0, %ymm10, %xmm3
 	movzbq	%sil, %rdi
 	shrq	$8, %rsi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	vpsrldq	$8, %xmm3, %xmm3
 	movzbq	%sil, %rdi
 	shrq	$8, %rsi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	vextracti128	$1, %ymm10, %xmm3
 	movzbq	%sil, %rdi
 	shrq	$8, %rsi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	vpsrldq	$8, %xmm3, %xmm3
 	movzbq	%sil, %rdi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	addq	$16, %r9
 .Lerror_4x__rejection_sample_multiple_blocks$8:
 	cmpq	$128, %r9
 	jb  	.Lerror_4x__rejection_sample_multiple_blocks$9
 	movq	$-1, %rsi
-	cmovb	%rsi, %rdx
+	cmovb	%rsi, %r8
 	jmp 	.Lerror_4x__rejection_sample_multiple_blocks$6
 .Lerror_4x__rejection_sample_multiple_blocks$7:
 	movq	$-1, %rsi
-	cmovl	%rsi, %rdx
+	cmovl	%rsi, %r8
 	vmovdqu	(%rcx,%r9), %xmm3
 	vpmovzxbw	%xmm3, %ymm10
 	vpsllw	$4, %ymm10, %ymm3
@@ -11361,58 +11391,58 @@ ml_dsa_65_keygen:
 	vpsubb	%ymm1, %ymm3, %ymm4
 	vpmovmskb	%ymm4, %esi
 // declassify_val u64 %rsi
-	orq 	%rdx, %rsi
+	orq 	%r8, %rsi
 	vpshufb	%ymm3, %ymm0, %ymm10
 	vextracti128	$0, %ymm10, %xmm3
 	movzbq	%sil, %rdi
 	shrq	$8, %rsi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	vpsrldq	$8, %xmm3, %xmm3
 	movzbq	%sil, %rdi
 	shrq	$8, %rsi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	vextracti128	$1, %ymm10, %xmm3
 	movzbq	%sil, %rdi
 	shrq	$8, %rsi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	vpsrldq	$8, %xmm3, %xmm3
 	movzbq	%sil, %rdi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	addq	$16, %r9
 .Lerror_4x__rejection_sample_multiple_blocks$6:
 	movq	$896, %rsi
-	subq	%r8, %rsi
+	subq	%r11, %rsi
 	movq	$256, %rdi
 	subq	%r9, %rdi
 	orq 	%rdi, %rsi
 	cmpq	$0, %rsi
 	jnl 	.Lerror_4x__rejection_sample_multiple_blocks$7
 	movq	$-1, %rsi
-	cmovnl	%rsi, %rdx
+	cmovnl	%rsi, %r8
 	jmp 	.Lerror_4x__rejection_sample_multiple_blocks$4
 .Lerror_4x__rejection_sample_multiple_blocks$5:
 	movq	$-1, %rsi
-	cmovl	%rsi, %rdx
+	cmovl	%rsi, %r8
 	vmovdqu	(%rcx,%r9), %xmm3
 	vpmovzxbw	%xmm3, %ymm10
 	vpsllw	$4, %ymm10, %ymm3
@@ -11421,54 +11451,54 @@ ml_dsa_65_keygen:
 	vpsubb	%ymm1, %ymm3, %ymm4
 	vpmovmskb	%ymm4, %esi
 // declassify_val u64 %rsi
-	orq 	%rdx, %rsi
+	orq 	%r8, %rsi
 	vpshufb	%ymm3, %ymm0, %ymm10
 	vextracti128	$0, %ymm10, %xmm3
 	movzbq	%sil, %rdi
-	vmovq	(%rax,%rdi,8), %xmm4
+	vmovq	(%rdx,%rdi,8), %xmm4
 	vpshufb	%xmm4, %xmm3, %xmm4
 	vpmovsxbd	%xmm4, %ymm4
-	vmovdqu	%ymm4, (%r10,%r8)
+	vmovdqu	%ymm4, (%rax,%r11)
 	popcnt	%rdi, %rdi
-	leaq	(%r8,%rdi,4), %r8
+	leaq	(%r11,%rdi,4), %r11
 	addq	$4, %r9
 .Lerror_4x__rejection_sample_multiple_blocks$4:
 	movq	$992, %rsi
-	subq	%r8, %rsi
+	subq	%r11, %rsi
 	movq	$256, %rdi
 	subq	%r9, %rdi
 	orq 	%rdi, %rsi
 	cmpq	$0, %rsi
 	jnl 	.Lerror_4x__rejection_sample_multiple_blocks$5
-	movq	$-1, %rax
-	cmovnl	%rax, %rdx
-	shrq	$2, %r8
+	movq	$-1, %rdx
+	cmovnl	%rdx, %r8
+	shrq	$2, %r11
 	shlq	$1, %r9
 	jmp 	.Lerror_4x__rejection_sample_multiple_blocks$2
 .Lerror_4x__rejection_sample_multiple_blocks$3:
-	movq	$-1, %rax
-	cmovnl	%rax, %rdx
+	movq	$-1, %rdx
+	cmovnl	%rdx, %r8
 	movq	%r9, %rsi
 	shrq	$1, %rsi
-	movzbl	(%rcx,%rsi), %edi
-	movl	%r9d, %eax
-	andl	$1, %eax
-	shll	$2, %eax
-	shrx	%eax, %edi, %edi
-	andl	$15, %edi
-	movl	%edi, %eax
-	addl	$-9, %eax
-	shrl	$31, %eax
-// declassify_val u32 %eax
-	orl 	%edx, %eax
-	addl	$-4, %edi
-	negl	%edi
-	movl	%edi, (%r10,%r8,4)
-	movl	%eax, %esi
-	addq	%rsi, %r8
+	movzbl	(%rcx,%rsi), %esi
+	movl	%r9d, %edx
+	andl	$1, %edx
+	shll	$2, %edx
+	shrx	%edx, %esi, %esi
+	andl	$15, %esi
+	movl	%esi, %edi
+	addl	$-9, %edi
+	shrl	$31, %edi
+// declassify_val u32 %edi
+	orl 	%r8d, %edi
+	addl	$-4, %esi
+	negl	%esi
+	movl	%esi, (%rax,%r11,4)
+	movl	%edi, %esi
+	addq	%rsi, %r11
 	incq	%r9
 .Lerror_4x__rejection_sample_multiple_blocks$2:
-	movq	%r8, %rsi
+	movq	%r11, %rsi
 	addq	$-256, %rsi
 	movq	%r9, %rdi
 	addq	$-544, %rdi
@@ -11476,7 +11506,7 @@ ml_dsa_65_keygen:
 	cmpq	$0, %rsi
 	jl  	.Lerror_4x__rejection_sample_multiple_blocks$3
 	movq	$-1, %rax
-	cmovl	%rax, %rdx
+	cmovl	%rax, %r8
 	ret
 .Lt1__decode_polynomial$1:
 	vpxor	%ymm10, %ymm10, %ymm10
@@ -11527,26 +11557,26 @@ ml_dsa_65_keygen:
 	call	.Lt1__coefficients_to_bytestream$1
 .Lt1__encode_polynomial$2:
 	vmovdqu	%xmm0, 16(%rsp)
-	movb	16(%rsp), %r9b
-	movb	%r9b, (%rax,%r8)
-	movb	17(%rsp), %r9b
-	movb	%r9b, 1(%rax,%r8)
-	movb	18(%rsp), %r9b
-	movb	%r9b, 2(%rax,%r8)
-	movb	19(%rsp), %r9b
-	movb	%r9b, 3(%rax,%r8)
-	movb	20(%rsp), %r9b
-	movb	%r9b, 4(%rax,%r8)
-	movb	21(%rsp), %r9b
-	movb	%r9b, 5(%rax,%r8)
-	movb	22(%rsp), %r9b
-	movb	%r9b, 6(%rax,%r8)
-	movb	23(%rsp), %r9b
-	movb	%r9b, 7(%rax,%r8)
-	movb	24(%rsp), %r9b
-	movb	%r9b, 8(%rax,%r8)
-	movb	25(%rsp), %r9b
-	movb	%r9b, 9(%rax,%r8)
+	movb	16(%rsp), %r11b
+	movb	%r11b, (%rax,%r8)
+	movb	17(%rsp), %r11b
+	movb	%r11b, 1(%rax,%r8)
+	movb	18(%rsp), %r11b
+	movb	%r11b, 2(%rax,%r8)
+	movb	19(%rsp), %r11b
+	movb	%r11b, 3(%rax,%r8)
+	movb	20(%rsp), %r11b
+	movb	%r11b, 4(%rax,%r8)
+	movb	21(%rsp), %r11b
+	movb	%r11b, 5(%rax,%r8)
+	movb	22(%rsp), %r11b
+	movb	%r11b, 6(%rax,%r8)
+	movb	23(%rsp), %r11b
+	movb	%r11b, 7(%rax,%r8)
+	movb	24(%rsp), %r11b
+	movb	%r11b, 8(%rax,%r8)
+	movb	25(%rsp), %r11b
+	movb	%r11b, 9(%rax,%r8)
 	ret
 .Lt1__coefficients_to_bytestream$1:
 	vmovdqu	glob_data + 192(%rip), %ymm2
@@ -11593,32 +11623,32 @@ ml_dsa_65_keygen:
 	call	.Lt0__coefficients_to_bytestream$1
 .Lt0__encode_polynomial$2:
 	vmovdqu	%xmm0, 16(%rsp)
-	movb	16(%rsp), %r9b
-	movb	%r9b, (%rax,%r8)
-	movb	17(%rsp), %r9b
-	movb	%r9b, 1(%rax,%r8)
-	movb	18(%rsp), %r9b
-	movb	%r9b, 2(%rax,%r8)
-	movb	19(%rsp), %r9b
-	movb	%r9b, 3(%rax,%r8)
-	movb	20(%rsp), %r9b
-	movb	%r9b, 4(%rax,%r8)
-	movb	21(%rsp), %r9b
-	movb	%r9b, 5(%rax,%r8)
-	movb	22(%rsp), %r9b
-	movb	%r9b, 6(%rax,%r8)
-	movb	23(%rsp), %r9b
-	movb	%r9b, 7(%rax,%r8)
-	movb	24(%rsp), %r9b
-	movb	%r9b, 8(%rax,%r8)
-	movb	25(%rsp), %r9b
-	movb	%r9b, 9(%rax,%r8)
-	movb	26(%rsp), %r9b
-	movb	%r9b, 10(%rax,%r8)
-	movb	27(%rsp), %r9b
-	movb	%r9b, 11(%rax,%r8)
-	movb	28(%rsp), %r9b
-	movb	%r9b, 12(%rax,%r8)
+	movb	16(%rsp), %r11b
+	movb	%r11b, (%rax,%r8)
+	movb	17(%rsp), %r11b
+	movb	%r11b, 1(%rax,%r8)
+	movb	18(%rsp), %r11b
+	movb	%r11b, 2(%rax,%r8)
+	movb	19(%rsp), %r11b
+	movb	%r11b, 3(%rax,%r8)
+	movb	20(%rsp), %r11b
+	movb	%r11b, 4(%rax,%r8)
+	movb	21(%rsp), %r11b
+	movb	%r11b, 5(%rax,%r8)
+	movb	22(%rsp), %r11b
+	movb	%r11b, 6(%rax,%r8)
+	movb	23(%rsp), %r11b
+	movb	%r11b, 7(%rax,%r8)
+	movb	24(%rsp), %r11b
+	movb	%r11b, 8(%rax,%r8)
+	movb	25(%rsp), %r11b
+	movb	%r11b, 9(%rax,%r8)
+	movb	26(%rsp), %r11b
+	movb	%r11b, 10(%rax,%r8)
+	movb	27(%rsp), %r11b
+	movb	%r11b, 11(%rax,%r8)
+	movb	28(%rsp), %r11b
+	movb	%r11b, 12(%rax,%r8)
 	ret
 .Lt0__coefficients_to_bytestream$1:
 	vmovdqu	glob_data + 8992(%rip), %ymm2
@@ -11708,180 +11738,180 @@ ml_dsa_65_keygen:
 	jb  	.Lpolynomial__add$3
 	ret
 .Lmatrix_A__rejection_sample_one_block$1:
-	movq	$0, %rcx
+	movq	$0, %r8
 	lfence
-	movq	$0, %r9
-	movb	$0, %dil
-	cmpq	$256, %r8
+	movq	$0, %rbx
+	movb	$0, %r11b
+	cmpq	$256, %rbp
 	jnb 	.Lmatrix_A__rejection_sample_one_block$10
-	movq	$-1, %rsi
-	cmovnb	%rsi, %r9
+	movq	$-1, %rax
+	cmovnb	%rax, %rbx
 	jmp 	.Lmatrix_A__rejection_sample_one_block$2
 .Lmatrix_A__rejection_sample_one_block$10:
-	movq	$-1, %rsi
-	cmovb	%rsi, %r9
-	movb	$1, %dil
+	movq	$-1, %rax
+	cmovb	%rax, %rbx
+	movb	$1, %r11b
 .Lmatrix_A__rejection_sample_one_block$11:
 	jmp 	.Lmatrix_A__rejection_sample_one_block$2
 .Lmatrix_A__rejection_sample_one_block$3:
-	movq	$-1, %rsi
-	cmove	%rsi, %r9
-	movzbl	(%rdx,%rcx), %edi
-	incq	%rcx
-	movzbl	(%rdx,%rcx), %esi
-	incq	%rcx
-	movzbl	(%rdx,%rcx), %r10d
-	incq	%rcx
-	shll	$8, %esi
-	orl 	%esi, %edi
-	shll	$16, %r10d
-	orl 	%r10d, %edi
-	andl	$8388607, %edi
-// declassify_val u32 %edi
-	orl 	%r9d, %edi
-	cmpl	$8380417, %edi
+	movq	$-1, %rax
+	cmove	%rax, %rbx
+	movzbl	(%r9,%r8), %r10d
+	incq	%r8
+	movzbl	(%r9,%r8), %r11d
+	incq	%r8
+	movzbl	(%r9,%r8), %eax
+	incq	%r8
+	shll	$8, %r11d
+	orl 	%r11d, %r10d
+	shll	$16, %eax
+	orl 	%eax, %r10d
+	andl	$8388607, %r10d
+// declassify_val u32 %r10d
+	orl 	%ebx, %r10d
+	cmpl	$8380417, %r10d
 	jb  	.Lmatrix_A__rejection_sample_one_block$8
-	movq	$-1, %rsi
-	cmovb	%rsi, %r9
+	movq	$-1, %rax
+	cmovb	%rax, %rbx
 	jmp 	.Lmatrix_A__rejection_sample_one_block$9
 .Lmatrix_A__rejection_sample_one_block$8:
-	movq	$-1, %rsi
-	cmovnb	%rsi, %r9
-	movl	%edi, (%rax,%r8,4)
-	incq	%r8
+	movq	$-1, %rax
+	cmovnb	%rax, %rbx
+	movl	%r10d, (%rcx,%rbp,4)
+	incq	%rbp
 .Lmatrix_A__rejection_sample_one_block$9:
-	movb	$0, %dil
-	cmpq	$256, %r8
+	movb	$0, %r11b
+	cmpq	$256, %rbp
 	jnb 	.Lmatrix_A__rejection_sample_one_block$4
-	movq	$-1, %rsi
-	cmovnb	%rsi, %r9
-	cmpq	$168, %rcx
+	movq	$-1, %rax
+	cmovnb	%rax, %rbx
+	cmpq	$168, %r8
 	jnb 	.Lmatrix_A__rejection_sample_one_block$6
-	movq	$-1, %rsi
-	cmovnb	%rsi, %r9
+	movq	$-1, %rax
+	cmovnb	%rax, %rbx
 	jmp 	.Lmatrix_A__rejection_sample_one_block$2
 .Lmatrix_A__rejection_sample_one_block$6:
-	movq	$-1, %rsi
-	cmovb	%rsi, %r9
-	movb	$1, %dil
+	movq	$-1, %rax
+	cmovb	%rax, %rbx
+	movb	$1, %r11b
 .Lmatrix_A__rejection_sample_one_block$7:
 	jmp 	.Lmatrix_A__rejection_sample_one_block$2
 .Lmatrix_A__rejection_sample_one_block$4:
-	movq	$-1, %rsi
-	cmovb	%rsi, %r9
-	movb	$1, %dil
+	movq	$-1, %rax
+	cmovb	%rax, %rbx
+	movb	$1, %r11b
 .Lmatrix_A__rejection_sample_one_block$5:
 .Lmatrix_A__rejection_sample_one_block$2:
-	cmpb	$1, %dil
+	cmpb	$1, %r11b
 	jne 	.Lmatrix_A__rejection_sample_one_block$3
 	ret
 .Lmatrix_A__rejection_sample_multiple_blocks$1:
 	lfence
-	movq	$0, %rdx
-	leaq	glob_data + 9072(%rip), %rsi
-	movq	$2290649224, %rdi
 	movq	$0, %r8
+	leaq	glob_data + 9072(%rip), %r10
+	movq	$2290649224, %r11
+	movq	$0, %rbx
 	movq	$0, %r9
 	vmovdqu	glob_data + 9024(%rip), %ymm1
 	vmovdqu	glob_data + 512(%rip), %ymm0
 	vmovdqu	glob_data + 544(%rip), %ymm2
 	jmp 	.Lmatrix_A__rejection_sample_multiple_blocks$14
 .Lmatrix_A__rejection_sample_multiple_blocks$15:
-	movq	$-1, %r10
-	cmovnb	%r10, %rdx
+	movq	$-1, %rbp
+	cmovnb	%rbp, %r8
 	vmovdqu	(%rcx,%r9), %ymm3
 	vpermq	$148, %ymm3, %ymm10
 	vpshufb	%ymm0, %ymm10, %ymm10
 	vpand	%ymm2, %ymm10, %ymm3
 	addq	$24, %r9
 	vpcmpgtd	%ymm3, %ymm1, %ymm4
-	vpmovmskb	%ymm4, %r10d
-// declassify_val u64 %r10
-	orq 	%rdx, %r10
-	pext	%rdi, %r10, %r11
-	vmovq	(%rsi,%r11,8), %xmm4
+	vpmovmskb	%ymm4, %ebp
+// declassify_val u64 %rbp
+	orq 	%r8, %rbp
+	pext	%r11, %rbp, %r12
+	vmovq	(%r10,%r12,8), %xmm4
 	vpmovzxbd	%xmm4, %ymm4
 	vpermd	%ymm3, %ymm4, %ymm3
-	vmovdqu	%ymm3, (%rax,%r8)
-	popcnt	%r10, %r10
-	addq	%r10, %r8
+	vmovdqu	%ymm3, (%rax,%rbx)
+	popcnt	%rbp, %rbp
+	addq	%rbp, %rbx
 .Lmatrix_A__rejection_sample_multiple_blocks$14:
 	cmpq	$768, %r9
 	jb  	.Lmatrix_A__rejection_sample_multiple_blocks$15
-	movq	$-1, %rsi
-	cmovb	%rsi, %rdx
-	shrq	$2, %r8
-	movq	$1, %rsi
-	cmpq	$256, %r8
+	movq	$-1, %r10
+	cmovb	%r10, %r8
+	shrq	$2, %rbx
+	movq	$1, %r11
+	cmpq	$256, %rbx
 	jb  	.Lmatrix_A__rejection_sample_multiple_blocks$10
-	movq	$-1, %rdi
-	cmovb	%rdi, %rdx
+	movq	$-1, %r10
+	cmovb	%r10, %r8
 	jmp 	.Lmatrix_A__rejection_sample_multiple_blocks$2
 .Lmatrix_A__rejection_sample_multiple_blocks$10:
-	movq	$-1, %rdi
-	cmovnb	%rdi, %rdx
+	movq	$-1, %r10
+	cmovnb	%r10, %r8
 	cmpq	$838, %r9
 	jb  	.Lmatrix_A__rejection_sample_multiple_blocks$12
-	movq	$-1, %rdi
-	cmovb	%rdi, %rdx
+	movq	$-1, %r10
+	cmovb	%r10, %r8
 	jmp 	.Lmatrix_A__rejection_sample_multiple_blocks$2
 .Lmatrix_A__rejection_sample_multiple_blocks$12:
-	movq	$-1, %rsi
-	cmovnb	%rsi, %rdx
-	movq	$0, %rsi
+	movq	$-1, %r10
+	cmovnb	%r10, %r8
+	movq	$0, %r11
 .Lmatrix_A__rejection_sample_multiple_blocks$13:
 .Lmatrix_A__rejection_sample_multiple_blocks$11:
 	jmp 	.Lmatrix_A__rejection_sample_multiple_blocks$2
 .Lmatrix_A__rejection_sample_multiple_blocks$3:
-	movq	$-1, %rsi
-	cmove	%rsi, %rdx
-	movzbl	(%rcx,%r9), %edi
-	incq	%r9
-	movzbl	(%rcx,%r9), %esi
-	incq	%r9
+	movq	$-1, %r10
+	cmove	%r10, %r8
 	movzbl	(%rcx,%r9), %r10d
 	incq	%r9
-	shll	$8, %esi
-	orl 	%esi, %edi
-	shll	$16, %r10d
-	orl 	%r10d, %edi
-	andl	$8388607, %edi
-// declassify_val u32 %edi
-	orl 	%edx, %edi
-	cmpl	$8380417, %edi
+	movzbl	(%rcx,%r9), %r11d
+	incq	%r9
+	movzbl	(%rcx,%r9), %ebp
+	incq	%r9
+	shll	$8, %r11d
+	orl 	%r11d, %r10d
+	shll	$16, %ebp
+	orl 	%ebp, %r10d
+	andl	$8388607, %r10d
+// declassify_val u32 %r10d
+	orl 	%r8d, %r10d
+	cmpl	$8380417, %r10d
 	jb  	.Lmatrix_A__rejection_sample_multiple_blocks$8
-	movq	$-1, %rsi
-	cmovb	%rsi, %rdx
+	movq	$-1, %r10
+	cmovb	%r10, %r8
 	jmp 	.Lmatrix_A__rejection_sample_multiple_blocks$9
 .Lmatrix_A__rejection_sample_multiple_blocks$8:
-	movq	$-1, %rsi
-	cmovnb	%rsi, %rdx
-	movl	%edi, (%rax,%r8,4)
-	incq	%r8
+	movq	$-1, %r11
+	cmovnb	%r11, %r8
+	movl	%r10d, (%rax,%rbx,4)
+	incq	%rbx
 .Lmatrix_A__rejection_sample_multiple_blocks$9:
-	movq	$0, %rsi
-	cmpq	$256, %r8
+	movq	$0, %r11
+	cmpq	$256, %rbx
 	jnb 	.Lmatrix_A__rejection_sample_multiple_blocks$4
-	movq	$-1, %rdi
-	cmovnb	%rdi, %rdx
+	movq	$-1, %r10
+	cmovnb	%r10, %r8
 	cmpq	$838, %r9
 	jnb 	.Lmatrix_A__rejection_sample_multiple_blocks$6
-	movq	$-1, %rdi
-	cmovnb	%rdi, %rdx
+	movq	$-1, %r10
+	cmovnb	%r10, %r8
 	jmp 	.Lmatrix_A__rejection_sample_multiple_blocks$2
 .Lmatrix_A__rejection_sample_multiple_blocks$6:
-	movq	$-1, %rsi
-	cmovb	%rsi, %rdx
-	movq	$1, %rsi
+	movq	$-1, %r10
+	cmovb	%r10, %r8
+	movq	$1, %r11
 .Lmatrix_A__rejection_sample_multiple_blocks$7:
 	jmp 	.Lmatrix_A__rejection_sample_multiple_blocks$2
 .Lmatrix_A__rejection_sample_multiple_blocks$4:
-	movq	$-1, %rsi
-	cmovb	%rsi, %rdx
-	movq	$1, %rsi
+	movq	$-1, %r10
+	cmovb	%r10, %r8
+	movq	$1, %r11
 .Lmatrix_A__rejection_sample_multiple_blocks$5:
 .Lmatrix_A__rejection_sample_multiple_blocks$2:
-	cmpq	$1, %rsi
+	cmpq	$1, %r11
 	jne 	.Lmatrix_A__rejection_sample_multiple_blocks$3
 	ret
 .Lshake256_squeezeblock4x$1:
@@ -12050,8 +12080,8 @@ ml_dsa_65_keygen:
 	shlq	$16, %r9
 	orq 	%r9, %r10
 	xorq	%r10, 24(%rax,%rdi,8)
-	movq	$-9223372036854775808, %rdi
-	movq	%rdi, 40(%rsp)
+	movq	$-9223372036854775808, %r11
+	movq	%r11, 40(%rsp)
 	vpbroadcastq	40(%rsp), %ymm0
 	vpxor	512(%rax), %ymm0, %ymm0
 	vmovdqu	%ymm0, 512(%rax)
@@ -12078,14 +12108,14 @@ ml_dsa_65_keygen:
 .Lshake128_absorb_34_4x$4:
 	cmpq	$128, %rdi
 	jb  	.Lshake128_absorb_34_4x$5
-	movw	(%rcx), %di
-	movw	%di, 8(%rsp)
-	movw	2(%rcx), %di
-	movw	%di, 16(%rsp)
-	movw	4(%rcx), %di
-	movw	%di, 24(%rsp)
-	movw	6(%rcx), %di
-	movw	%di, 32(%rsp)
+	movw	(%rcx), %r11w
+	movw	%r11w, 8(%rsp)
+	movw	2(%rcx), %r11w
+	movw	%r11w, 16(%rsp)
+	movw	4(%rcx), %r11w
+	movw	%r11w, 24(%rsp)
+	movw	6(%rcx), %r11w
+	movw	%r11w, 32(%rsp)
 	leaq	8(%rsp), %r9
 	leaq	16(%rsp), %rcx
 	leaq	24(%rsp), %rdx
@@ -12135,8 +12165,8 @@ ml_dsa_65_keygen:
 	shlq	$16, %r9
 	orq 	%r9, %r10
 	xorq	%r10, 24(%rax,%rdi,8)
-	movq	$-9223372036854775808, %rdi
-	movq	%rdi, 40(%rsp)
+	movq	$-9223372036854775808, %r11
+	movq	%r11, 40(%rsp)
 	vpbroadcastq	40(%rsp), %ymm0
 	vpxor	640(%rax), %ymm0, %ymm0
 	vmovdqu	%ymm0, 640(%rax)
@@ -12595,24 +12625,24 @@ ml_dsa_65_keygen:
 .Lshake256_squeezeblock$1:
 	movq	%rdx, %rax
 	movq	%rdx, %mm0
-	movq	%rcx, %mm1
+	movq	%r9, %mm1
 	leaq	-200(%rsp), %rsp
 	call	.L_keccakf1600_opt$1
 .Lshake256_squeezeblock$2:
 	leaq	200(%rsp), %rsp
 	movq	%mm0, %rax
-	movq	%mm1, %rcx
+	movq	%mm1, %r9
 	movq	$0, %rdx
 	vmovdqu	(%rax), %ymm0
-	vmovdqu	%ymm0, (%rcx,%rdx)
+	vmovdqu	%ymm0, (%r9,%rdx)
 	vmovdqu	32(%rax), %ymm0
-	vmovdqu	%ymm0, 32(%rcx,%rdx)
+	vmovdqu	%ymm0, 32(%r9,%rdx)
 	vmovdqu	64(%rax), %ymm0
-	vmovdqu	%ymm0, 64(%rcx,%rdx)
+	vmovdqu	%ymm0, 64(%r9,%rdx)
 	vmovdqu	96(%rax), %ymm0
-	vmovdqu	%ymm0, 96(%rcx,%rdx)
-	movq	128(%rax), %rdi
-	movq	%rdi, 128(%rcx,%rdx)
+	vmovdqu	%ymm0, 96(%r9,%rdx)
+	movq	128(%rax), %rcx
+	movq	%rcx, 128(%r9,%rdx)
 	ret
 .Lshake256_absorb_commitment_hash$1:
 	vpxor	%ymm0, %ymm0, %ymm0
@@ -16821,8 +16851,8 @@ ml_dsa_65_keygen:
 	vmovdqu	%ymm4, 864(%rsi)
 	vmovdqu	%ymm6, 992(%rsi)
 	vmovdqu	(%rsi), %ymm10
-	vmovdqu	32(%rsi), %ymm11
-	vmovdqu	64(%rsi), %ymm9
+	vmovdqu	32(%rsi), %ymm9
+	vmovdqu	64(%rsi), %ymm11
 	vmovdqu	96(%rsi), %ymm6
 	vmovdqu	128(%rsi), %ymm1
 	vmovdqu	160(%rsi), %ymm2
@@ -16830,32 +16860,32 @@ ml_dsa_65_keygen:
 	vmovdqu	224(%rsi), %ymm4
 	vmovdqu	glob_data + 6272(%rip), %ymm8
 	vmovdqu	glob_data + 2304(%rip), %ymm7
-	vmovshdup	%ymm9, %ymm12
-	vpmuldq	%ymm8, %ymm9, %ymm3
+	vmovshdup	%ymm11, %ymm12
+	vpmuldq	%ymm8, %ymm11, %ymm3
 	vpmuldq	%ymm8, %ymm12, %ymm5
-	vpmuldq	%ymm7, %ymm9, %ymm9
+	vpmuldq	%ymm7, %ymm11, %ymm11
 	vpmuldq	%ymm7, %ymm12, %ymm12
-	vpmuldq	glob_data + 9024(%rip), %ymm9, %ymm9
+	vpmuldq	glob_data + 9024(%rip), %ymm11, %ymm11
 	vpmuldq	glob_data + 9024(%rip), %ymm12, %ymm12
-	vpsubq	%ymm9, %ymm3, %ymm3
+	vpsubq	%ymm11, %ymm3, %ymm3
 	vpsubq	%ymm12, %ymm5, %ymm5
 	vmovshdup	%ymm3, %ymm3
 	vpblendd	$170, %ymm5, %ymm3, %ymm5
 	vpsubd	%ymm5, %ymm10, %ymm3
 	vpaddd	%ymm5, %ymm10, %ymm5
-	vmovshdup	%ymm6, %ymm9
+	vmovshdup	%ymm6, %ymm10
 	vpmuldq	%ymm8, %ymm6, %ymm12
-	vpmuldq	%ymm8, %ymm9, %ymm8
-	vpmuldq	%ymm7, %ymm6, %ymm10
-	vpmuldq	%ymm7, %ymm9, %ymm6
-	vpmuldq	glob_data + 9024(%rip), %ymm10, %ymm7
+	vpmuldq	%ymm8, %ymm10, %ymm8
+	vpmuldq	%ymm7, %ymm6, %ymm11
+	vpmuldq	%ymm7, %ymm10, %ymm6
+	vpmuldq	glob_data + 9024(%rip), %ymm11, %ymm7
 	vpmuldq	glob_data + 9024(%rip), %ymm6, %ymm6
 	vpsubq	%ymm7, %ymm12, %ymm12
 	vpsubq	%ymm6, %ymm8, %ymm7
 	vmovshdup	%ymm12, %ymm6
 	vpblendd	$170, %ymm7, %ymm6, %ymm10
-	vpsubd	%ymm10, %ymm11, %ymm6
-	vpaddd	%ymm10, %ymm11, %ymm10
+	vpsubd	%ymm10, %ymm9, %ymm6
+	vpaddd	%ymm10, %ymm9, %ymm10
 	vmovdqu	glob_data + 6304(%rip), %ymm8
 	vmovdqu	glob_data + 2336(%rip), %ymm7
 	vmovshdup	%ymm0, %ymm14
@@ -18377,11 +18407,11 @@ ml_dsa_65_keygen:
 	movq	$0, %r8
 	jmp 	.Lpolynomial__pointwise_montgomery_multiply_and_reduce$2
 .Lpolynomial__pointwise_montgomery_multiply_and_reduce$3:
-	vmovdqu	(%rcx,%r8), %ymm2
+	vmovdqu	(%rcx,%r8), %ymm0
 	vmovdqu	(%rdx,%r8), %ymm1
-	vmovshdup	%ymm2, %ymm4
+	vmovshdup	%ymm0, %ymm4
 	vmovshdup	%ymm1, %ymm5
-	vpmuldq	%ymm1, %ymm2, %ymm0
+	vpmuldq	%ymm1, %ymm0, %ymm0
 	vpmuldq	%ymm5, %ymm4, %ymm1
 	vpmuldq	glob_data + 8608(%rip), %ymm0, %ymm2
 	vpmuldq	glob_data + 8608(%rip), %ymm1, %ymm5
