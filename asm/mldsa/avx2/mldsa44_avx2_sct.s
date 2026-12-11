@@ -10553,9 +10553,9 @@ ml_dsa_44_keygen:
 	vpsubq	%ymm7, %ymm4, %ymm4
 	vpsubq	%ymm9, %ymm8, %ymm7
 	vmovshdup	%ymm4, %ymm4
-	vpblendd	$170, %ymm7, %ymm4, %ymm8
-	vpunpcklqdq	%ymm8, %ymm5, %ymm4
-	vpunpckhqdq	%ymm8, %ymm5, %ymm5
+	vpblendd	$170, %ymm7, %ymm4, %ymm7
+	vpunpcklqdq	%ymm7, %ymm5, %ymm4
+	vpunpckhqdq	%ymm7, %ymm5, %ymm5
 	vmovdqu	glob_data + 4864(%rip), %ymm8
 	vmovdqu	glob_data + 896(%rip), %ymm7
 	vperm2i128	$32, %ymm6, %ymm10, %ymm12

@@ -7,8 +7,9 @@ namespace sample {
         stack u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] s1;
         stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] s2;
 
-        // The L + K error polynomials are sampled four at a time, with the
-        // lanes past the last one discarded
+        // The L + K error polynomials are sampled four at a time; the last
+        // call of ML-DSA-65 and ML-DSA-87 samples only three (its fourth lane
+        // is discarded)
         if (COLUMNS_IN_MATRIX_A == 4) {
             // ML-DSA-44: 4 + 4 polynomials in two calls
             s1[COEFFICIENTS_IN_POLYNOMIAL * 0 : COEFFICIENTS_IN_POLYNOMIAL],
@@ -18,7 +19,8 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
-                    0
+                    0,
+                    4
                 );
 
             s2[COEFFICIENTS_IN_POLYNOMIAL * 0 : COEFFICIENTS_IN_POLYNOMIAL],
@@ -28,6 +30,7 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
+                    4,
                     4
                 );
         }
@@ -41,7 +44,8 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
-                    0
+                    0,
+                    4
                 );
 
             s1[COEFFICIENTS_IN_POLYNOMIAL * 4 : COEFFICIENTS_IN_POLYNOMIAL],
@@ -51,6 +55,7 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
+                    4,
                     4
                 );
 
@@ -61,7 +66,8 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
-                    8
+                    8,
+                    3
                 );
         }
 
@@ -74,7 +80,8 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
-                    0
+                    0,
+                    4
                 );
 
             s1[COEFFICIENTS_IN_POLYNOMIAL * 4 : COEFFICIENTS_IN_POLYNOMIAL],
@@ -84,6 +91,7 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
+                    4,
                     4
                 );
 
@@ -94,7 +102,8 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
-                    8
+                    8,
+                    4
                 );
 
             s2[COEFFICIENTS_IN_POLYNOMIAL * 5 : COEFFICIENTS_IN_POLYNOMIAL],
@@ -104,7 +113,8 @@ namespace sample {
                 error_4x::__sample_polynomials
                 (
                     rho_prime,
-                    12
+                    12,
+                    3
                 );
         }
 
