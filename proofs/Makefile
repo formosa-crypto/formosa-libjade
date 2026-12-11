@@ -53,8 +53,8 @@ scenarios:
 # theories derived from them (generalize.py); `make check-extraction`
 # fails if a file under proofs/ then differs from the committed one.
 #
-# The correctness models come from the jasmin2ec of the pinned Jasmin
-# release. The safety models (`-m safety`) need the jasmin2ec of the Jasmin
+# The correctness models come from the jasmin2ec of Jasmin main (JASMIN2EC,
+# the jasmin2ec-main of the flake's extraction shell). The safety models (`-m safety`) need the jasmin2ec of the Jasmin
 # branch safety-assert2 (JASMIN2EC_SAFETY).
 #
 # The Keccak models are extracted from the harnesses of fips202/extracted
@@ -62,7 +62,7 @@ scenarios:
 # at the dummy size _ASIZE = 999, which the proofs abstract over the size
 # (checked by the *_checkXtr.ec files).
 
-JASMIN2EC        ?= jasmin2ec
+JASMIN2EC        ?= jasmin2ec-main
 JASMIN2EC_SAFETY ?= jasmin2ec-safety
 
 SRC        := ../src
