@@ -18377,11 +18377,11 @@ ml_dsa_65_keygen:
 	movq	$0, %r8
 	jmp 	.Lpolynomial__pointwise_montgomery_multiply_and_reduce$2
 .Lpolynomial__pointwise_montgomery_multiply_and_reduce$3:
-	vmovdqu	(%rcx,%r8), %ymm0
+	vmovdqu	(%rcx,%r8), %ymm2
 	vmovdqu	(%rdx,%r8), %ymm1
-	vmovshdup	%ymm0, %ymm4
+	vmovshdup	%ymm2, %ymm4
 	vmovshdup	%ymm1, %ymm5
-	vpmuldq	%ymm1, %ymm0, %ymm0
+	vpmuldq	%ymm1, %ymm2, %ymm0
 	vpmuldq	%ymm5, %ymm4, %ymm1
 	vpmuldq	glob_data + 8608(%rip), %ymm0, %ymm2
 	vpmuldq	glob_data + 8608(%rip), %ymm1, %ymm5
