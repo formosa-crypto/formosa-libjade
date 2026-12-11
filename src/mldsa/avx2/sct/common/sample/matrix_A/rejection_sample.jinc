@@ -93,9 +93,6 @@ fn rejection_sample_multiple_blocks(
         // lane, which gives the mask of MOVEMASK_8u32.
         compare_with_field_modulus = #VPCMPGT_8u32(modulus, potential_coefficients);
         good_bytes = (64u)#MOVEMASK_32u8(compare_with_field_modulus);
-        // Model item: the candidates of ExpandA (cands_leak); this mask, the
-        // outcome of the rejection test of 8 candidates, is a function of them.
-        () = #declassify(good_bytes);
         good_bytes = #protect(good_bytes, ms);
         good = #PEXT_64(good_bytes, lane_signs);
 
@@ -153,8 +150,6 @@ fn rejection_sample_multiple_blocks(
 
         // Rejection-sample
         coeff &= 0x7F_FF_FF;
-        // Model item: a candidate of ExpandA (cands_leak).
-        () = #declassify(coeff);
         coeff = #protect_32(coeff, ms);
         condition = coeff < MODULUS;
         if (condition) {
@@ -248,8 +243,6 @@ fn rejection_sample_one_block(
 
         // Rejection-sample
         coeff &= 0x7F_FF_FF;
-        // Model item: a candidate of ExpandA (cands_leak).
-        () = #declassify(coeff);
         coeff = #protect_32(coeff, ms);
         condition = coeff < MODULUS;
         if (condition) {
