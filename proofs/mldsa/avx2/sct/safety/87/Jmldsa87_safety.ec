@@ -2056,7 +2056,6 @@ module M = {
     (BArray16.set128d b_final_output_block 0
     (W128.of_int 340282366920938463463374607431768211455));
     final_output_block <- (BArray16.set128d final_output_block 0 upper);
-    (* Erased call to declassify *)
     i <- 0;
     while ((i < 10)) {
       trace_gamma1____encode_polynomial_bits20 <-
@@ -49082,7 +49081,6 @@ module M = {
       compare_with_field_modulus <-
       (VPCMPGT_8u32 modulus potential_coefficients);
       good_bytes <- (zeroextu64 (MOVEMASK_32u8 compare_with_field_modulus));
-      (* Erased call to declassify *)
       good_bytes <- (protect_64 good_bytes ms);
       good <- (PEXT_64 good_bytes lane_signs);
       trace_matrix_A__rejection_sample_multiple_blocks <-
@@ -49163,7 +49161,6 @@ module M = {
       byte2 <- (byte2 `<<` (W8.of_int 16));
       coeff <- (coeff `|` byte2);
       coeff <- (coeff `&` (W32.of_int 8388607));
-      (* Erased call to declassify *)
       coeff <- (protect_32 coeff ms);
       condition <- (coeff \ult (W32.of_int 8380417));
       if (condition) {
@@ -49270,7 +49267,6 @@ module M = {
       byte2 <- (byte2 `<<` (W8.of_int 16));
       coeff <- (coeff `|` byte2);
       coeff <- (coeff `&` (W32.of_int 8388607));
-      (* Erased call to declassify *)
       coeff <- (protect_32 coeff ms);
       condition <- (coeff \ult (W32.of_int 8380417));
       if (condition) {
@@ -50223,7 +50219,6 @@ module M = {
        (((W64.to_uint xof_offset) + 1) <= 136)))]);
       sample_at <-
       (zeroextu64 (BArray136.get8 xof_block (W64.to_uint xof_offset)));
-      (* Erased call to declassify *)
       sample_at <- (protect_64 sample_at ms);
       xof_offset <- (xof_offset + (W64.of_int 1));
       condition_resample <- (i \ult sample_at);
@@ -50264,7 +50259,6 @@ module M = {
          (((W64.to_uint xof_offset) + 1) <= 136)))]);
         sample_at <-
         (zeroextu64 (BArray136.get8 xof_block (W64.to_uint xof_offset)));
-        (* Erased call to declassify *)
         sample_at <- (protect_64 sample_at ms);
         xof_offset <- (xof_offset + (W64.of_int 1));
         condition_resample <- (i \ult sample_at);
@@ -53197,15 +53191,13 @@ module M = {
     coefficient <- (coefficient - quotient);
     return (coefficient, trace_error_4x____reduce_coefficient);
   }
-  proc error_4x____write_out_8_coefficients (error:BArray1024.t,
-                                             b_error:BArray1024.t,
-                                             bytes_filled:W64.t,
-                                             good_overall:W64.t,
-                                             coefficient_block:W128.t,
-                                             shuffle_table_pointer:BArray2048.t,
-                                             b_shuffle_table_pointer:BArray2048.t) : 
-  BArray1024.t * BArray1024.t * W64.t * W64.t * trace = {
-    var good:W64.t;
+  proc error_4x____write_out_8_accepted (error:BArray1024.t,
+                                         b_error:BArray1024.t,
+                                         bytes_filled:W64.t, good:W64.t,
+                                         coefficient_block:W128.t,
+                                         shuffle_table_pointer:BArray2048.t,
+                                         b_shuffle_table_pointer:BArray2048.t) : 
+  BArray1024.t * BArray1024.t * W64.t * trace = {
     var shuffles:W128.t;
     var error_coefficients_128:W128.t;
     var error_coefficients:W256.t;
@@ -53214,19 +53206,18 @@ module M = {
     var  _2:bool;
     var  _3:bool;
     var  _4:bool;
-    var trace_error_4x____write_out_8_coefficients:trace;
-    trace_error_4x____write_out_8_coefficients <- [];
-    trace_error_4x____write_out_8_coefficients <-
-    (trace_error_4x____write_out_8_coefficients ++
+    var trace_error_4x____write_out_8_accepted:trace;
+    trace_error_4x____write_out_8_accepted <- [];
+    trace_error_4x____write_out_8_accepted <-
+    (trace_error_4x____write_out_8_accepted ++
     [(Assert,
-     ((((BArray1024.is_init b_error 0 (W64.to_uint bytes_filled)) /\
-       (BArray2048.is_init b_shuffle_table_pointer 0 2048)) /\
-      (bytes_filled \ule (W64.of_int 992))) /\
-     ((bytes_filled \umod (W64.of_int 4)) = (W64.of_int 0))))]);
-    good <- (zeroextu64 (truncateu8 good_overall));
-    good_overall <- (good_overall `>>` (W8.of_int 8));
-    trace_error_4x____write_out_8_coefficients <-
-    (trace_error_4x____write_out_8_coefficients ++
+     (((((BArray1024.is_init b_error 0 (W64.to_uint bytes_filled)) /\
+        (BArray2048.is_init b_shuffle_table_pointer 0 2048)) /\
+       (bytes_filled \ule (W64.of_int 992))) /\
+      ((bytes_filled \umod (W64.of_int 4)) = (W64.of_int 0))) /\
+     (good \ult (W64.of_int 256))))]);
+    trace_error_4x____write_out_8_accepted <-
+    (trace_error_4x____write_out_8_accepted ++
     [(Assert,
      ((0 <= (W64.to_uint ((W64.of_int 8) * good))) /\
      (((W64.to_uint ((W64.of_int 8) * good)) + 8) <= 2048)))]);
@@ -53237,8 +53228,8 @@ module M = {
     error_coefficients_128 <- (VPSHUFB_128 coefficient_block shuffles);
     error_coefficients <-
     (VPMOVSX_8u8_8u32 (truncateu64 error_coefficients_128));
-    trace_error_4x____write_out_8_coefficients <-
-    (trace_error_4x____write_out_8_coefficients ++
+    trace_error_4x____write_out_8_accepted <-
+    (trace_error_4x____write_out_8_accepted ++
     [(Assert,
      ((0 <= (W64.to_uint bytes_filled)) /\
      (((W64.to_uint bytes_filled) + 32) <= 1024)))]);
@@ -53251,6 +53242,69 @@ module M = {
     (BArray1024.set256d error (W64.to_uint bytes_filled) error_coefficients);
     ( _0,  _1,  _2,  _3,  _4, good) <- (POPCNT_64 good);
     bytes_filled <- (LEA_64 (bytes_filled + ((W64.of_int 4) * good)));
+    return (error, b_error, bytes_filled,
+           trace_error_4x____write_out_8_accepted);
+  }
+  proc error_4x____write_out_8_coefficients (error:BArray1024.t,
+                                             b_error:BArray1024.t,
+                                             bytes_filled:W64.t,
+                                             good_overall:W64.t,
+                                             coefficient_block:W128.t,
+                                             shuffle_table_pointer:BArray2048.t,
+                                             b_shuffle_table_pointer:BArray2048.t) : 
+  BArray1024.t * BArray1024.t * W64.t * W64.t * trace = {
+    var aux:BArray1024.t;
+    var aux_0:BArray1024.t;
+    var aux_1:W64.t;
+    var good:W64.t;
+    var param:BArray2048.t;
+    var param_0:W128.t;
+    var param_1:W64.t;
+    var param_2:W64.t;
+    var param_3:BArray1024.t;
+    var result:W64.t;
+    var result_0:BArray1024.t;
+    var b_result:BArray1024.t;
+    var b_param:BArray1024.t;
+    var trace_error_4x____write_out_8_coefficients:trace;
+    b_param <- witness;
+    b_result <- witness;
+    param <- witness;
+    param_3 <- witness;
+    result_0 <- witness;
+    trace_error_4x____write_out_8_coefficients <- [];
+    trace_error_4x____write_out_8_coefficients <-
+    (trace_error_4x____write_out_8_coefficients ++
+    [(Assert,
+     ((((BArray1024.is_init b_error 0 (W64.to_uint bytes_filled)) /\
+       (BArray2048.is_init b_shuffle_table_pointer 0 2048)) /\
+      (bytes_filled \ule (W64.of_int 992))) /\
+     ((bytes_filled \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+    good <- (zeroextu64 (truncateu8 good_overall));
+    good_overall <- (good_overall `>>` (W8.of_int 8));
+    b_param <- b_error;
+    param_3 <- error;
+    param_2 <- bytes_filled;
+    param_1 <- good;
+    param_0 <- coefficient_block;
+    param <- shuffle_table_pointer;
+    (aux, aux_0, aux_1, tmp__trace) <@ error_4x____write_out_8_accepted (
+    param_3, b_param, param_2, param_1, param_0, param,
+    (BArray2048.init_arr (W8.of_int 255)));
+    result_0 <- aux;
+    b_result <- aux_0;
+    result <- aux_1;
+    trace_error_4x____write_out_8_coefficients <-
+    (trace_error_4x____write_out_8_coefficients ++ tmp__trace);
+    trace_error_4x____write_out_8_coefficients <-
+    (trace_error_4x____write_out_8_coefficients ++
+    [(Assert,
+     (((BArray1024.is_init b_result 0 (W64.to_uint result)) /\
+      (result \ule (W64.of_int 1024))) /\
+     ((result \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+    b_error <- b_result;
+    error <- result_0;
+    bytes_filled <- result;
     return (error, b_error, bytes_filled, good_overall,
            trace_error_4x____write_out_8_coefficients);
   }
@@ -53450,7 +53504,6 @@ module M = {
     var aux:BArray1024.t;
     var aux_0:BArray1024.t;
     var aux_1:W64.t;
-    var aux_2:W64.t;
     var filled:W64.t;
     var ms:W64.t;
     var values:W256.t;
@@ -53468,6 +53521,7 @@ module M = {
     var coefficients:W256.t;
     var slack:W64.t;
     var room:W64.t;
+    var good:W64.t;
     var coefficient_block:W128.t;
     var candidate_index:W64.t;
     var coefficient:W32.t;
@@ -53502,10 +53556,9 @@ module M = {
     var param_18:W64.t;
     var param_19:BArray1024.t;
     var result_6:W64.t;
-    var result_7:W64.t;
-    var result_8:BArray1024.t;
+    var result_7:BArray1024.t;
     var param_20:W32.t;
-    var result_9:W32.t;
+    var result_8:W32.t;
     var b_result:BArray1024.t;
     var b_param:BArray1024.t;
     var b_result_0:BArray1024.t;
@@ -53527,7 +53580,7 @@ module M = {
     param_19 <- witness;
     result_1 <- witness;
     result_4 <- witness;
-    result_8 <- witness;
+    result_7 <- witness;
     shuffle_table_pointer <- witness;
     trace_error_4x__rejection_sample_multiple_blocks <- [];
     trace_error_4x__rejection_sample_multiple_blocks <-
@@ -53673,34 +53726,34 @@ module M = {
       candidates <- result_5;
       comparisons <- (VPSUB_32u8 candidates bound);
       good_overall <- (zeroextu64 (MOVEMASK_32u8 comparisons));
+      good <- (zeroextu64 (truncateu8 good_overall));
       (* Erased call to declassify *)
-      good_overall <- (protect_64 good_overall ms);
+      good <- (protect_64 good ms);
       coefficients <- (VPSHUFB_256 values candidates);
       coefficient_block <- (VEXTRACTI128 coefficients (W8.of_int 0));
       b_param <- b_error;
       param_19 <- error;
       param_18 <- bytes_filled;
-      param_17 <- good_overall;
+      param_17 <- good;
       param_16 <- coefficient_block;
       param_15 <- shuffle_table_pointer;
-      (aux, aux_0, aux_1, aux_2, tmp__trace) <@ error_4x____write_out_8_coefficients (
+      (aux, aux_0, aux_1, tmp__trace) <@ error_4x____write_out_8_accepted (
       param_19, b_param, param_18, param_17, param_16, param_15,
       (BArray2048.init_arr (W8.of_int 255)));
-      result_8 <- aux;
+      result_7 <- aux;
       b_result <- aux_0;
-      result_7 <- aux_1;
-      result_6 <- aux_2;
+      result_6 <- aux_1;
       trace_error_4x__rejection_sample_multiple_blocks <-
       (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
       trace_error_4x__rejection_sample_multiple_blocks <-
       (trace_error_4x__rejection_sample_multiple_blocks ++
       [(Assert,
-       (((BArray1024.is_init b_result 0 (W64.to_uint result_7)) /\
-        (result_7 \ule (W64.of_int 1024))) /\
-       ((result_7 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
+       (((BArray1024.is_init b_result 0 (W64.to_uint result_6)) /\
+        (result_6 \ule (W64.of_int 1024))) /\
+       ((result_6 \umod (W64.of_int 4)) = (W64.of_int 0))))]);
       b_error <- b_result;
-      error <- result_8;
-      bytes_filled <- result_7;
+      error <- result_7;
+      bytes_filled <- result_6;
       xof_offset <- (xof_offset + (W64.of_int 4));
       slack <- (W64.of_int 992);
       slack <- (slack - bytes_filled);
@@ -53741,10 +53794,10 @@ module M = {
       (* Erased call to declassify *)
       accepted <- (protect_32 accepted ms);
       param_20 <- coefficient;
-      (result_9, tmp__trace) <@ error_4x____reduce_coefficient (param_20);
+      (result_8, tmp__trace) <@ error_4x____reduce_coefficient (param_20);
       trace_error_4x__rejection_sample_multiple_blocks <-
       (trace_error_4x__rejection_sample_multiple_blocks ++ tmp__trace);
-      coefficient <- result_9;
+      coefficient <- result_8;
       coefficient <- (coefficient - (W32.of_int 2));
       coefficient <- (- coefficient);
       trace_error_4x__rejection_sample_multiple_blocks <-
@@ -53781,6 +53834,7 @@ module M = {
     var stop_sampling:W64.t;
     var condition_loop:bool;
     var coefficient:W32.t;
+    var accepted:W32.t;
     var condition:bool;
     var param:W32.t;
     var result:W32.t;
@@ -53808,9 +53862,12 @@ module M = {
       coefficient <-
       (zeroextu32 (BArray136.get8 randombytes (W64.to_uint xof_offset)));
       coefficient <- (coefficient `&` (W32.of_int 15));
+      accepted <- coefficient;
+      accepted <- (accepted - (W32.of_int 15));
+      accepted <- (accepted `>>` (W8.of_int 31));
       (* Erased call to declassify *)
-      coefficient <- (protect_32 coefficient ms);
-      condition <- (coefficient \ult (W32.of_int 15));
+      accepted <- (protect_32 accepted ms);
+      condition <- (accepted <> (W32.of_int 0));
       if (condition) {
         ms <- (update_msf condition ms);
         param <- coefficient;
@@ -53844,9 +53901,12 @@ module M = {
         coefficient <-
         (zeroextu32 (BArray136.get8 randombytes (W64.to_uint xof_offset)));
         coefficient <- (coefficient `>>` (W8.of_int 4));
+        accepted <- coefficient;
+        accepted <- (accepted - (W32.of_int 15));
+        accepted <- (accepted `>>` (W8.of_int 31));
         (* Erased call to declassify *)
-        coefficient <- (protect_32 coefficient ms);
-        condition <- (coefficient \ult (W32.of_int 15));
+        accepted <- (protect_32 accepted ms);
+        condition <- (accepted <> (W32.of_int 0));
         if (condition) {
           ms <- (update_msf condition ms);
           param_0 <- coefficient;
@@ -54042,9 +54102,16 @@ module M = {
   }
   proc error_4x____sample_polynomials (rho_prime:BArray64.t,
                                        b_rho_prime:BArray64.t,
-                                       starting_domain_separator:W16.t) : 
-  BArray1024.t * BArray1024.t * BArray1024.t * BArray1024.t * BArray1024.t *
-  BArray1024.t * BArray1024.t * BArray1024.t * trace = {
+                                       starting_domain_separator:W16.t,
+                                       polynomials:int) : BArray1024.t *
+                                                          BArray1024.t *
+                                                          BArray1024.t *
+                                                          BArray1024.t *
+                                                          BArray1024.t *
+                                                          BArray1024.t *
+                                                          BArray1024.t *
+                                                          BArray1024.t *
+                                                          trace = {
     var aux_9:BArray1024.t;
     var aux_10:BArray1024.t;
     var aux_12:BArray136.t;
@@ -54122,29 +54189,40 @@ module M = {
     var result_16:BArray136.t;
     var result_17:BArray800.t;
     var param_20:BArray136.t;
-    var param_21:W64.t;
-    var param_22:BArray1024.t;
-    var result_18:W64.t;
-    var result_19:BArray1024.t;
+    var param_21:BArray136.t;
+    var param_22:BArray136.t;
     var param_23:BArray136.t;
-    var param_24:W64.t;
-    var param_25:BArray1024.t;
-    var result_20:W64.t;
-    var result_21:BArray1024.t;
-    var param_26:BArray136.t;
-    var param_27:W64.t;
-    var param_28:BArray1024.t;
-    var result_22:W64.t;
-    var result_23:BArray1024.t;
-    var param_29:BArray136.t;
-    var param_30:W64.t;
-    var param_31:BArray1024.t;
-    var result_24:W64.t;
-    var result_25:BArray1024.t;
+    var param_24:BArray800.t;
+    var result_18:BArray136.t;
+    var result_19:BArray136.t;
+    var result_20:BArray136.t;
+    var result_21:BArray136.t;
+    var result_22:BArray800.t;
+    var param_25:BArray136.t;
+    var param_26:W64.t;
+    var param_27:BArray1024.t;
+    var result_23:W64.t;
+    var result_24:BArray1024.t;
+    var param_28:BArray136.t;
+    var param_29:W64.t;
+    var param_30:BArray1024.t;
+    var result_25:W64.t;
+    var result_26:BArray1024.t;
+    var param_31:BArray136.t;
+    var param_32:W64.t;
+    var param_33:BArray1024.t;
+    var result_27:W64.t;
+    var result_28:BArray1024.t;
+    var param_34:BArray136.t;
+    var param_35:W64.t;
+    var param_36:BArray1024.t;
+    var result_29:W64.t;
+    var result_30:BArray1024.t;
     var b_polynomial3:BArray1024.t;
     var b_polynomial2:BArray1024.t;
     var b_polynomial1:BArray1024.t;
     var b_polynomial0:BArray1024.t;
+    var b_filled3:bool;
     var b_result:BArray1024.t;
     var b_param:BArray136.t;
     var b_param_0:BArray1024.t;
@@ -54171,25 +54249,34 @@ module M = {
     var b_param_8:BArray136.t;
     var b_param_9:BArray136.t;
     var b_param_10:BArray136.t;
-    var b_result_8:BArray1024.t;
-    var b_param_11:BArray1024.t;
-    var b_result_9:BArray1024.t;
-    var b_param_12:BArray1024.t;
-    var b_result_10:BArray1024.t;
-    var b_param_13:BArray1024.t;
-    var b_result_11:BArray1024.t;
-    var b_param_14:BArray1024.t;
-    var b_result_12:BArray272.t;
-    var b_result_13:BArray272.t;
-    var b_result_14:BArray272.t;
-    var b_result_15:BArray272.t;
-    var b_result_16:BArray800.t;
-    var b_param_15:BArray272.t;
-    var b_param_16:BArray272.t;
-    var b_param_17:BArray272.t;
-    var b_param_18:BArray272.t;
-    var b_result_17:BArray800.t;
-    var b_param_19:BArray800.t;
+    var b_result_8:BArray136.t;
+    var b_result_9:BArray136.t;
+    var b_result_10:BArray136.t;
+    var b_result_11:BArray136.t;
+    var b_result_12:BArray800.t;
+    var b_param_11:BArray136.t;
+    var b_param_12:BArray136.t;
+    var b_param_13:BArray136.t;
+    var b_param_14:BArray136.t;
+    var b_result_13:BArray1024.t;
+    var b_param_15:BArray1024.t;
+    var b_result_14:BArray1024.t;
+    var b_param_16:BArray1024.t;
+    var b_result_15:BArray1024.t;
+    var b_param_17:BArray1024.t;
+    var b_result_16:BArray1024.t;
+    var b_param_18:BArray1024.t;
+    var b_result_17:BArray272.t;
+    var b_result_18:BArray272.t;
+    var b_result_19:BArray272.t;
+    var b_result_20:BArray272.t;
+    var b_result_21:BArray800.t;
+    var b_param_19:BArray272.t;
+    var b_param_20:BArray272.t;
+    var b_param_21:BArray272.t;
+    var b_param_22:BArray272.t;
+    var b_result_22:BArray800.t;
+    var b_param_23:BArray800.t;
     var  _0:W64.t;
     var trace_error_4x____sample_polynomials:trace;
     b_buf0 <- witness;
@@ -54217,6 +54304,10 @@ module M = {
     b_param_17 <- witness;
     b_param_18 <- witness;
     b_param_19 <- witness;
+    b_param_20 <- witness;
+    b_param_21 <- witness;
+    b_param_22 <- witness;
+    b_param_23 <- witness;
     b_polynomial0 <- witness;
     b_polynomial1 <- witness;
     b_polynomial2 <- witness;
@@ -54240,6 +54331,11 @@ module M = {
     b_result_15 <- witness;
     b_result_16 <- witness;
     b_result_17 <- witness;
+    b_result_18 <- witness;
+    b_result_19 <- witness;
+    b_result_20 <- witness;
+    b_result_21 <- witness;
+    b_result_22 <- witness;
     b_xof_state <- witness;
     buf0 <- witness;
     buf1 <- witness;
@@ -54266,13 +54362,18 @@ module M = {
     param_18 <- witness;
     param_19 <- witness;
     param_20 <- witness;
+    param_21 <- witness;
     param_22 <- witness;
     param_23 <- witness;
+    param_24 <- witness;
     param_25 <- witness;
-    param_26 <- witness;
+    param_27 <- witness;
     param_28 <- witness;
-    param_29 <- witness;
+    param_30 <- witness;
     param_31 <- witness;
+    param_33 <- witness;
+    param_34 <- witness;
+    param_36 <- witness;
     polynomial0 <- witness;
     polynomial1 <- witness;
     polynomial2 <- witness;
@@ -54292,15 +54393,21 @@ module M = {
     result_15 <- witness;
     result_16 <- witness;
     result_17 <- witness;
+    result_18 <- witness;
     result_19 <- witness;
+    result_20 <- witness;
     result_21 <- witness;
-    result_23 <- witness;
-    result_25 <- witness;
+    result_22 <- witness;
+    result_24 <- witness;
+    result_26 <- witness;
+    result_28 <- witness;
+    result_30 <- witness;
     xof_state <- witness;
     trace_error_4x____sample_polynomials <- [];
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++
     [(Assert, (BArray64.is_init b_rho_prime 0 64))]);
+    b_filled3 <- false;
     b_buf0 <- (BArray272.init_arr (W8.of_int 0));
     b_buf1 <- (BArray272.init_arr (W8.of_int 0));
     b_buf2 <- (BArray272.init_arr (W8.of_int 0));
@@ -54310,53 +54417,53 @@ module M = {
     b_polynomial2 <- (BArray1024.init_arr (W8.of_int 0));
     b_polynomial3 <- (BArray1024.init_arr (W8.of_int 0));
     b_xof_state <- (BArray800.init_arr (W8.of_int 0));
-    b_param_19 <- b_xof_state;
+    b_param_23 <- b_xof_state;
     param_1 <- xof_state;
     param_0 <- rho_prime;
     param <- starting_domain_separator;
-    (aux, aux_0, tmp__trace) <@ shake256_absorb_66_4x (param_1, b_param_19,
+    (aux, aux_0, tmp__trace) <@ shake256_absorb_66_4x (param_1, b_param_23,
     param_0, (BArray64.init_arr (W8.of_int 255)), param);
     result <- aux;
-    b_result_17 <- aux_0;
+    b_result_22 <- aux_0;
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++ tmp__trace);
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++
-    [(Assert, (BArray800.is_init b_result_17 0 800))]);
+    [(Assert, (BArray800.is_init b_result_22 0 800))]);
     xof_state <- result;
     param_6 <- xof_state;
-    b_param_18 <- b_buf0;
+    b_param_22 <- b_buf0;
     param_5 <- buf0;
-    b_param_17 <- b_buf1;
+    b_param_21 <- b_buf1;
     param_4 <- buf1;
-    b_param_16 <- b_buf2;
+    b_param_20 <- b_buf2;
     param_3 <- buf2;
-    b_param_15 <- b_buf3;
+    b_param_19 <- b_buf3;
     param_2 <- buf3;
     (aux, aux_0, aux_1, aux_2, aux_3, aux_4, aux_5, aux_6, aux_7, aux_8,
     tmp__trace) <@ error_4x____shake256_squeeze_multiple_blocks_4x (param_6,
-    (BArray800.init_arr (W8.of_int 255)), param_5, b_param_18, param_4,
-    b_param_17, param_3, b_param_16, param_2, b_param_15);
+    (BArray800.init_arr (W8.of_int 255)), param_5, b_param_22, param_4,
+    b_param_21, param_3, b_param_20, param_2, b_param_19);
     result_4 <- aux;
-    b_result_16 <- aux_0;
+    b_result_21 <- aux_0;
     result_3 <- aux_1;
-    b_result_15 <- aux_2;
+    b_result_20 <- aux_2;
     result_2 <- aux_3;
-    b_result_14 <- aux_4;
+    b_result_19 <- aux_4;
     result_1 <- aux_5;
-    b_result_13 <- aux_6;
+    b_result_18 <- aux_6;
     result_0 <- aux_7;
-    b_result_12 <- aux_8;
+    b_result_17 <- aux_8;
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++ tmp__trace);
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++
     [(Assert,
-     (((((BArray800.is_init b_result_16 0 800) /\
-        (BArray272.is_init b_result_15 0 272)) /\
-       (BArray272.is_init b_result_14 0 272)) /\
-      (BArray272.is_init b_result_13 0 272)) /\
-     (BArray272.is_init b_result_12 0 272)))]);
+     (((((BArray800.is_init b_result_21 0 800) /\
+        (BArray272.is_init b_result_20 0 272)) /\
+       (BArray272.is_init b_result_19 0 272)) /\
+      (BArray272.is_init b_result_18 0 272)) /\
+     (BArray272.is_init b_result_17 0 272)))]);
     xof_state <- result_4;
     b_buf0 <- (BArray272.init_arr (W8.of_int 255));
     buf0 <- result_3;
@@ -54366,86 +54473,91 @@ module M = {
     buf2 <- result_1;
     b_buf3 <- (BArray272.init_arr (W8.of_int 255));
     buf3 <- result_0;
-    b_param_14 <- b_polynomial0;
+    b_param_18 <- b_polynomial0;
     param_8 <- polynomial0;
     param_7 <- buf0;
     (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_multiple_blocks (
-    param_8, b_param_14, param_7, (BArray272.init_arr (W8.of_int 255)));
+    param_8, b_param_18, param_7, (BArray272.init_arr (W8.of_int 255)));
     result_6 <- aux_9;
-    b_result_11 <- aux_10;
+    b_result_16 <- aux_10;
     result_5 <- aux_11;
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++ tmp__trace);
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++
     [(Assert,
-     ((BArray1024.is_init b_result_11 0
+     ((BArray1024.is_init b_result_16 0
       (W64.to_uint ((W64.of_int 4) * result_5))) /\
      (result_5 \ule (W64.of_int 256))))]);
-    b_polynomial0 <- b_result_11;
+    b_polynomial0 <- b_result_16;
     polynomial0 <- result_6;
     filled <- result_5;
     filled0 <- filled;
-    b_param_13 <- b_polynomial1;
+    b_param_17 <- b_polynomial1;
     param_10 <- polynomial1;
     param_9 <- buf1;
     (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_multiple_blocks (
-    param_10, b_param_13, param_9, (BArray272.init_arr (W8.of_int 255)));
+    param_10, b_param_17, param_9, (BArray272.init_arr (W8.of_int 255)));
     result_8 <- aux_9;
-    b_result_10 <- aux_10;
+    b_result_15 <- aux_10;
     result_7 <- aux_11;
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++ tmp__trace);
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++
     [(Assert,
-     ((BArray1024.is_init b_result_10 0
+     ((BArray1024.is_init b_result_15 0
       (W64.to_uint ((W64.of_int 4) * result_7))) /\
      (result_7 \ule (W64.of_int 256))))]);
-    b_polynomial1 <- b_result_10;
+    b_polynomial1 <- b_result_15;
     polynomial1 <- result_8;
     filled <- result_7;
     filled1 <- filled;
-    b_param_12 <- b_polynomial2;
+    b_param_16 <- b_polynomial2;
     param_12 <- polynomial2;
     param_11 <- buf2;
     (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_multiple_blocks (
-    param_12, b_param_12, param_11, (BArray272.init_arr (W8.of_int 255)));
+    param_12, b_param_16, param_11, (BArray272.init_arr (W8.of_int 255)));
     result_10 <- aux_9;
-    b_result_9 <- aux_10;
+    b_result_14 <- aux_10;
     result_9 <- aux_11;
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++ tmp__trace);
     trace_error_4x____sample_polynomials <-
     (trace_error_4x____sample_polynomials ++
     [(Assert,
-     ((BArray1024.is_init b_result_9 0
+     ((BArray1024.is_init b_result_14 0
       (W64.to_uint ((W64.of_int 4) * result_9))) /\
      (result_9 \ule (W64.of_int 256))))]);
-    b_polynomial2 <- b_result_9;
+    b_polynomial2 <- b_result_14;
     polynomial2 <- result_10;
     filled <- result_9;
     filled2 <- filled;
-    b_param_11 <- b_polynomial3;
-    param_14 <- polynomial3;
-    param_13 <- buf3;
-    (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_multiple_blocks (
-    param_14, b_param_11, param_13, (BArray272.init_arr (W8.of_int 255)));
-    result_12 <- aux_9;
-    b_result_8 <- aux_10;
-    result_11 <- aux_11;
-    trace_error_4x____sample_polynomials <-
-    (trace_error_4x____sample_polynomials ++ tmp__trace);
-    trace_error_4x____sample_polynomials <-
-    (trace_error_4x____sample_polynomials ++
-    [(Assert,
-     ((BArray1024.is_init b_result_8 0
-      (W64.to_uint ((W64.of_int 4) * result_11))) /\
-     (result_11 \ule (W64.of_int 256))))]);
-    b_polynomial3 <- b_result_8;
-    polynomial3 <- result_12;
-    filled <- result_11;
-    filled3 <- filled;
+    if ((polynomials = 4)) {
+      b_param_15 <- b_polynomial3;
+      param_14 <- polynomial3;
+      param_13 <- buf3;
+      (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_multiple_blocks (
+      param_14, b_param_15, param_13, (BArray272.init_arr (W8.of_int 255)));
+      result_12 <- aux_9;
+      b_result_13 <- aux_10;
+      result_11 <- aux_11;
+      trace_error_4x____sample_polynomials <-
+      (trace_error_4x____sample_polynomials ++ tmp__trace);
+      trace_error_4x____sample_polynomials <-
+      (trace_error_4x____sample_polynomials ++
+      [(Assert,
+       ((BArray1024.is_init b_result_13 0
+        (W64.to_uint ((W64.of_int 4) * result_11))) /\
+       (result_11 \ule (W64.of_int 256))))]);
+      b_polynomial3 <- b_result_13;
+      polynomial3 <- result_12;
+      filled <- result_11;
+      b_filled3 <- true;
+      filled3 <- filled;
+    } else {
+      
+    }
     stop_sampling <- (W64.of_int 1);
     if ((filled0 \ult (W64.of_int 256))) {
       stop_sampling <- (W64.of_int 0);
@@ -54456,8 +54568,14 @@ module M = {
         if ((filled2 \ult (W64.of_int 256))) {
           stop_sampling <- (W64.of_int 0);
         } else {
-          if ((filled3 \ult (W64.of_int 256))) {
-            stop_sampling <- (W64.of_int 0);
+          if ((polynomials = 4)) {
+            trace_error_4x____sample_polynomials <-
+            (trace_error_4x____sample_polynomials ++ [(Assert, b_filled3)]);
+            if ((filled3 \ult (W64.of_int 256))) {
+              stop_sampling <- (W64.of_int 0);
+            } else {
+              
+            }
           } else {
             
           }
@@ -54465,78 +54583,139 @@ module M = {
       }
     }
     while ((stop_sampling <> (W64.of_int 1))) {
-      (* Erased call to spill *)
-      param_19 <- xof_state;
-      b_param_10 <- (SBArray272_136.get_sub8 b_buf0 0);
-      param_18 <- (SBArray272_136.get_sub8 buf0 0);
-      b_param_9 <- (SBArray272_136.get_sub8 b_buf1 0);
-      param_17 <- (SBArray272_136.get_sub8 buf1 0);
-      b_param_8 <- (SBArray272_136.get_sub8 b_buf2 0);
-      param_16 <- (SBArray272_136.get_sub8 buf2 0);
-      b_param_7 <- (SBArray272_136.get_sub8 b_buf3 0);
-      param_15 <- (SBArray272_136.get_sub8 buf3 0);
-      (aux, aux_0, aux_12, aux_13, aux_14, aux_15, aux_16, aux_17, aux_18,
-      aux_19, tmp__trace) <@ shake256_squeezeblock4x (param_19,
-      (BArray800.init_arr (W8.of_int 255)), param_18, b_param_10, param_17,
-      b_param_9, param_16, b_param_8, param_15, b_param_7);
-      result_17 <- aux;
-      b_result_7 <- aux_0;
-      result_16 <- aux_12;
-      b_result_6 <- aux_13;
-      result_15 <- aux_14;
-      b_result_5 <- aux_15;
-      result_14 <- aux_16;
-      b_result_4 <- aux_17;
-      result_13 <- aux_18;
-      b_result_3 <- aux_19;
-      trace_error_4x____sample_polynomials <-
-      (trace_error_4x____sample_polynomials ++ tmp__trace);
-      trace_error_4x____sample_polynomials <-
-      (trace_error_4x____sample_polynomials ++
-      [(Assert,
-       (((((BArray800.is_init b_result_7 0 800) /\
-          (BArray136.is_init b_result_6 0 136)) /\
-         (BArray136.is_init b_result_5 0 136)) /\
-        (BArray136.is_init b_result_4 0 136)) /\
-       (BArray136.is_init b_result_3 0 136)))]);
-      xof_state <- result_17;
-      b_buf0 <-
-      (SBArray272_136.set_sub8 b_buf0 0 (BArray136.init_arr (W8.of_int 255)));
-      buf0 <- (SBArray272_136.set_sub8 buf0 0 result_16);
-      b_buf1 <-
-      (SBArray272_136.set_sub8 b_buf1 0 (BArray136.init_arr (W8.of_int 255)));
-      buf1 <- (SBArray272_136.set_sub8 buf1 0 result_15);
-      b_buf2 <-
-      (SBArray272_136.set_sub8 b_buf2 0 (BArray136.init_arr (W8.of_int 255)));
-      buf2 <- (SBArray272_136.set_sub8 buf2 0 result_14);
-      b_buf3 <-
-      (SBArray272_136.set_sub8 b_buf3 0 (BArray136.init_arr (W8.of_int 255)));
-      buf3 <- (SBArray272_136.set_sub8 buf3 0 result_13);
-      (* Erased call to unspill *)
+      if ((polynomials = 4)) {
+        trace_error_4x____sample_polynomials <-
+        (trace_error_4x____sample_polynomials ++ [(Assert, b_filled3)]);
+        (* Erased call to spill *)
+        param_19 <- xof_state;
+        b_param_10 <- (SBArray272_136.get_sub8 b_buf0 0);
+        param_18 <- (SBArray272_136.get_sub8 buf0 0);
+        b_param_9 <- (SBArray272_136.get_sub8 b_buf1 0);
+        param_17 <- (SBArray272_136.get_sub8 buf1 0);
+        b_param_8 <- (SBArray272_136.get_sub8 b_buf2 0);
+        param_16 <- (SBArray272_136.get_sub8 buf2 0);
+        b_param_7 <- (SBArray272_136.get_sub8 b_buf3 0);
+        param_15 <- (SBArray272_136.get_sub8 buf3 0);
+        (aux, aux_0, aux_12, aux_13, aux_14, aux_15, aux_16, aux_17, 
+        aux_18, aux_19, tmp__trace) <@ shake256_squeezeblock4x (param_19,
+        (BArray800.init_arr (W8.of_int 255)), param_18, b_param_10, param_17,
+        b_param_9, param_16, b_param_8, param_15, b_param_7);
+        result_17 <- aux;
+        b_result_7 <- aux_0;
+        result_16 <- aux_12;
+        b_result_6 <- aux_13;
+        result_15 <- aux_14;
+        b_result_5 <- aux_15;
+        result_14 <- aux_16;
+        b_result_4 <- aux_17;
+        result_13 <- aux_18;
+        b_result_3 <- aux_19;
+        trace_error_4x____sample_polynomials <-
+        (trace_error_4x____sample_polynomials ++ tmp__trace);
+        trace_error_4x____sample_polynomials <-
+        (trace_error_4x____sample_polynomials ++
+        [(Assert,
+         (((((BArray800.is_init b_result_7 0 800) /\
+            (BArray136.is_init b_result_6 0 136)) /\
+           (BArray136.is_init b_result_5 0 136)) /\
+          (BArray136.is_init b_result_4 0 136)) /\
+         (BArray136.is_init b_result_3 0 136)))]);
+        xof_state <- result_17;
+        b_buf0 <-
+        (SBArray272_136.set_sub8 b_buf0 0
+        (BArray136.init_arr (W8.of_int 255)));
+        buf0 <- (SBArray272_136.set_sub8 buf0 0 result_16);
+        b_buf1 <-
+        (SBArray272_136.set_sub8 b_buf1 0
+        (BArray136.init_arr (W8.of_int 255)));
+        buf1 <- (SBArray272_136.set_sub8 buf1 0 result_15);
+        b_buf2 <-
+        (SBArray272_136.set_sub8 b_buf2 0
+        (BArray136.init_arr (W8.of_int 255)));
+        buf2 <- (SBArray272_136.set_sub8 buf2 0 result_14);
+        b_buf3 <-
+        (SBArray272_136.set_sub8 b_buf3 0
+        (BArray136.init_arr (W8.of_int 255)));
+        buf3 <- (SBArray272_136.set_sub8 buf3 0 result_13);
+        (* Erased call to unspill *)
+      } else {
+        (* Erased call to spill *)
+        param_24 <- xof_state;
+        b_param_14 <- (SBArray272_136.get_sub8 b_buf0 0);
+        param_23 <- (SBArray272_136.get_sub8 buf0 0);
+        b_param_13 <- (SBArray272_136.get_sub8 b_buf1 0);
+        param_22 <- (SBArray272_136.get_sub8 buf1 0);
+        b_param_12 <- (SBArray272_136.get_sub8 b_buf2 0);
+        param_21 <- (SBArray272_136.get_sub8 buf2 0);
+        b_param_11 <- (SBArray272_136.get_sub8 b_buf3 0);
+        param_20 <- (SBArray272_136.get_sub8 buf3 0);
+        (aux, aux_0, aux_12, aux_13, aux_14, aux_15, aux_16, aux_17, 
+        aux_18, aux_19, tmp__trace) <@ shake256_squeezeblock4x (param_24,
+        (BArray800.init_arr (W8.of_int 255)), param_23, b_param_14, param_22,
+        b_param_13, param_21, b_param_12, param_20, b_param_11);
+        result_22 <- aux;
+        b_result_12 <- aux_0;
+        result_21 <- aux_12;
+        b_result_11 <- aux_13;
+        result_20 <- aux_14;
+        b_result_10 <- aux_15;
+        result_19 <- aux_16;
+        b_result_9 <- aux_17;
+        result_18 <- aux_18;
+        b_result_8 <- aux_19;
+        trace_error_4x____sample_polynomials <-
+        (trace_error_4x____sample_polynomials ++ tmp__trace);
+        trace_error_4x____sample_polynomials <-
+        (trace_error_4x____sample_polynomials ++
+        [(Assert,
+         (((((BArray800.is_init b_result_12 0 800) /\
+            (BArray136.is_init b_result_11 0 136)) /\
+           (BArray136.is_init b_result_10 0 136)) /\
+          (BArray136.is_init b_result_9 0 136)) /\
+         (BArray136.is_init b_result_8 0 136)))]);
+        xof_state <- result_22;
+        b_buf0 <-
+        (SBArray272_136.set_sub8 b_buf0 0
+        (BArray136.init_arr (W8.of_int 255)));
+        buf0 <- (SBArray272_136.set_sub8 buf0 0 result_21);
+        b_buf1 <-
+        (SBArray272_136.set_sub8 b_buf1 0
+        (BArray136.init_arr (W8.of_int 255)));
+        buf1 <- (SBArray272_136.set_sub8 buf1 0 result_20);
+        b_buf2 <-
+        (SBArray272_136.set_sub8 b_buf2 0
+        (BArray136.init_arr (W8.of_int 255)));
+        buf2 <- (SBArray272_136.set_sub8 buf2 0 result_19);
+        b_buf3 <-
+        (SBArray272_136.set_sub8 b_buf3 0
+        (BArray136.init_arr (W8.of_int 255)));
+        buf3 <- (SBArray272_136.set_sub8 buf3 0 result_18);
+        (* Erased call to unspill *)
+      }
        _0 <- (init_msf);
       if ((filled0 \ult (W64.of_int 256))) {
         filled <- filled0;
         b_param_6 <- b_polynomial0;
-        param_22 <- polynomial0;
-        param_21 <- filled;
+        param_27 <- polynomial0;
+        param_26 <- filled;
         b_param_5 <- (SBArray272_136.get_sub8 b_buf0 0);
-        param_20 <- (SBArray272_136.get_sub8 buf0 0);
+        param_25 <- (SBArray272_136.get_sub8 buf0 0);
         (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_one_block (
-        param_22, b_param_6, param_21, param_20, b_param_5);
-        result_19 <- aux_9;
+        param_27, b_param_6, param_26, param_25, b_param_5);
+        result_24 <- aux_9;
         b_result_2 <- aux_10;
-        result_18 <- aux_11;
+        result_23 <- aux_11;
         trace_error_4x____sample_polynomials <-
         (trace_error_4x____sample_polynomials ++ tmp__trace);
         trace_error_4x____sample_polynomials <-
         (trace_error_4x____sample_polynomials ++
         [(Assert,
          ((BArray1024.is_init b_result_2 0
-          (W64.to_uint ((W64.of_int 4) * result_18))) /\
-         (result_18 \ule (W64.of_int 256))))]);
+          (W64.to_uint ((W64.of_int 4) * result_23))) /\
+         (result_23 \ule (W64.of_int 256))))]);
         b_polynomial0 <- b_result_2;
-        polynomial0 <- result_19;
-        filled <- result_18;
+        polynomial0 <- result_24;
+        filled <- result_23;
         filled0 <- filled;
       } else {
         
@@ -54544,26 +54723,26 @@ module M = {
       if ((filled1 \ult (W64.of_int 256))) {
         filled <- filled1;
         b_param_4 <- b_polynomial1;
-        param_25 <- polynomial1;
-        param_24 <- filled;
+        param_30 <- polynomial1;
+        param_29 <- filled;
         b_param_3 <- (SBArray272_136.get_sub8 b_buf1 0);
-        param_23 <- (SBArray272_136.get_sub8 buf1 0);
+        param_28 <- (SBArray272_136.get_sub8 buf1 0);
         (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_one_block (
-        param_25, b_param_4, param_24, param_23, b_param_3);
-        result_21 <- aux_9;
+        param_30, b_param_4, param_29, param_28, b_param_3);
+        result_26 <- aux_9;
         b_result_1 <- aux_10;
-        result_20 <- aux_11;
+        result_25 <- aux_11;
         trace_error_4x____sample_polynomials <-
         (trace_error_4x____sample_polynomials ++ tmp__trace);
         trace_error_4x____sample_polynomials <-
         (trace_error_4x____sample_polynomials ++
         [(Assert,
          ((BArray1024.is_init b_result_1 0
-          (W64.to_uint ((W64.of_int 4) * result_20))) /\
-         (result_20 \ule (W64.of_int 256))))]);
+          (W64.to_uint ((W64.of_int 4) * result_25))) /\
+         (result_25 \ule (W64.of_int 256))))]);
         b_polynomial1 <- b_result_1;
-        polynomial1 <- result_21;
-        filled <- result_20;
+        polynomial1 <- result_26;
+        filled <- result_25;
         filled1 <- filled;
       } else {
         
@@ -54571,54 +54750,61 @@ module M = {
       if ((filled2 \ult (W64.of_int 256))) {
         filled <- filled2;
         b_param_2 <- b_polynomial2;
-        param_28 <- polynomial2;
-        param_27 <- filled;
+        param_33 <- polynomial2;
+        param_32 <- filled;
         b_param_1 <- (SBArray272_136.get_sub8 b_buf2 0);
-        param_26 <- (SBArray272_136.get_sub8 buf2 0);
+        param_31 <- (SBArray272_136.get_sub8 buf2 0);
         (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_one_block (
-        param_28, b_param_2, param_27, param_26, b_param_1);
-        result_23 <- aux_9;
+        param_33, b_param_2, param_32, param_31, b_param_1);
+        result_28 <- aux_9;
         b_result_0 <- aux_10;
-        result_22 <- aux_11;
+        result_27 <- aux_11;
         trace_error_4x____sample_polynomials <-
         (trace_error_4x____sample_polynomials ++ tmp__trace);
         trace_error_4x____sample_polynomials <-
         (trace_error_4x____sample_polynomials ++
         [(Assert,
          ((BArray1024.is_init b_result_0 0
-          (W64.to_uint ((W64.of_int 4) * result_22))) /\
-         (result_22 \ule (W64.of_int 256))))]);
+          (W64.to_uint ((W64.of_int 4) * result_27))) /\
+         (result_27 \ule (W64.of_int 256))))]);
         b_polynomial2 <- b_result_0;
-        polynomial2 <- result_23;
-        filled <- result_22;
+        polynomial2 <- result_28;
+        filled <- result_27;
         filled2 <- filled;
       } else {
         
       }
-      if ((filled3 \ult (W64.of_int 256))) {
-        filled <- filled3;
-        b_param_0 <- b_polynomial3;
-        param_31 <- polynomial3;
-        param_30 <- filled;
-        b_param <- (SBArray272_136.get_sub8 b_buf3 0);
-        param_29 <- (SBArray272_136.get_sub8 buf3 0);
-        (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_one_block (
-        param_31, b_param_0, param_30, param_29, b_param);
-        result_25 <- aux_9;
-        b_result <- aux_10;
-        result_24 <- aux_11;
+      if ((polynomials = 4)) {
         trace_error_4x____sample_polynomials <-
-        (trace_error_4x____sample_polynomials ++ tmp__trace);
-        trace_error_4x____sample_polynomials <-
-        (trace_error_4x____sample_polynomials ++
-        [(Assert,
-         ((BArray1024.is_init b_result 0
-          (W64.to_uint ((W64.of_int 4) * result_24))) /\
-         (result_24 \ule (W64.of_int 256))))]);
-        b_polynomial3 <- b_result;
-        polynomial3 <- result_25;
-        filled <- result_24;
-        filled3 <- filled;
+        (trace_error_4x____sample_polynomials ++ [(Assert, b_filled3)]);
+        if ((filled3 \ult (W64.of_int 256))) {
+          filled <- filled3;
+          b_param_0 <- b_polynomial3;
+          param_36 <- polynomial3;
+          param_35 <- filled;
+          b_param <- (SBArray272_136.get_sub8 b_buf3 0);
+          param_34 <- (SBArray272_136.get_sub8 buf3 0);
+          (aux_9, aux_10, aux_11, tmp__trace) <@ error_4x__rejection_sample_one_block (
+          param_36, b_param_0, param_35, param_34, b_param);
+          result_30 <- aux_9;
+          b_result <- aux_10;
+          result_29 <- aux_11;
+          trace_error_4x____sample_polynomials <-
+          (trace_error_4x____sample_polynomials ++ tmp__trace);
+          trace_error_4x____sample_polynomials <-
+          (trace_error_4x____sample_polynomials ++
+          [(Assert,
+           ((BArray1024.is_init b_result 0
+            (W64.to_uint ((W64.of_int 4) * result_29))) /\
+           (result_29 \ule (W64.of_int 256))))]);
+          b_polynomial3 <- b_result;
+          polynomial3 <- result_30;
+          filled <- result_29;
+          b_filled3 <- true;
+          filled3 <- filled;
+        } else {
+          
+        }
       } else {
         
       }
@@ -54632,14 +54818,29 @@ module M = {
           if ((filled2 \ult (W64.of_int 256))) {
             stop_sampling <- (W64.of_int 0);
           } else {
-            if ((filled3 \ult (W64.of_int 256))) {
-              stop_sampling <- (W64.of_int 0);
+            if ((polynomials = 4)) {
+              trace_error_4x____sample_polynomials <-
+              (trace_error_4x____sample_polynomials ++ [(Assert, b_filled3)]);
+              if ((filled3 \ult (W64.of_int 256))) {
+                stop_sampling <- (W64.of_int 0);
+              } else {
+                
+              }
             } else {
               
             }
           }
         }
       }
+    }
+    if ((polynomials = 3)) {
+      trace_error_4x____sample_polynomials <-
+      (trace_error_4x____sample_polynomials ++
+      [(Assert, (BArray1024.is_init b_polynomial2 0 1024))]);
+      b_polynomial3 <- (BArray1024.init_arr (W8.of_int 255));
+      polynomial3 <- (copy_64 polynomial2);
+    } else {
+      
     }
     return (polynomial0, b_polynomial0, polynomial1, b_polynomial1,
            polynomial2, b_polynomial2, polynomial3, b_polynomial3,
@@ -54657,26 +54858,30 @@ module M = {
     var aux_6:BArray1024.t;
     var s1:BArray7168.t;
     var s2:BArray8192.t;
-    var param:W16.t;
-    var param_0:BArray64.t;
+    var param:int;
+    var param_0:W16.t;
+    var param_1:BArray64.t;
     var result:BArray1024.t;
     var result_0:BArray1024.t;
     var result_1:BArray1024.t;
     var result_2:BArray1024.t;
-    var param_1:W16.t;
-    var param_2:BArray64.t;
+    var param_2:int;
+    var param_3:W16.t;
+    var param_4:BArray64.t;
     var result_3:BArray1024.t;
     var result_4:BArray1024.t;
     var result_5:BArray1024.t;
     var result_6:BArray1024.t;
-    var param_3:W16.t;
-    var param_4:BArray64.t;
+    var param_5:int;
+    var param_6:W16.t;
+    var param_7:BArray64.t;
     var result_7:BArray1024.t;
     var result_8:BArray1024.t;
     var result_9:BArray1024.t;
     var result_10:BArray1024.t;
-    var param_5:W16.t;
-    var param_6:BArray64.t;
+    var param_8:int;
+    var param_9:W16.t;
+    var param_10:BArray64.t;
     var result_11:BArray1024.t;
     var result_12:BArray1024.t;
     var result_13:BArray1024.t;
@@ -54718,10 +54923,10 @@ module M = {
     b_result_14 <- witness;
     b_s1 <- witness;
     b_s2 <- witness;
-    param_0 <- witness;
-    param_2 <- witness;
+    param_1 <- witness;
     param_4 <- witness;
-    param_6 <- witness;
+    param_7 <- witness;
+    param_10 <- witness;
     result <- witness;
     result_0 <- witness;
     result_1 <- witness;
@@ -54746,11 +54951,12 @@ module M = {
     [(Assert, (BArray64.is_init b_rho_prime 0 64))]);
     b_s1 <- (BArray7168.init_arr (W8.of_int 0));
     b_s2 <- (BArray8192.init_arr (W8.of_int 0));
-    param_0 <- rho_prime;
-    param <- (W16.of_int 0);
+    param_1 <- rho_prime;
+    param_0 <- (W16.of_int 0);
+    param <- 4;
     (aux, aux_0, aux_1, aux_2, aux_3, aux_4, aux_5, aux_6, tmp__trace) <@ 
-    error_4x____sample_polynomials (param_0,
-    (BArray64.init_arr (W8.of_int 255)), param);
+    error_4x____sample_polynomials (param_1,
+    (BArray64.init_arr (W8.of_int 255)), param_0, param);
     result_2 <- aux;
     b_result_14 <- aux_0;
     result_1 <- aux_1;
@@ -54788,11 +54994,12 @@ module M = {
     (SBArray7168_1024.set_sub32 b_s1 768
     (BArray1024.init_arr (W8.of_int 255)));
     s1 <- (SBArray7168_1024.set_sub32 s1 768 result);
-    param_2 <- rho_prime;
-    param_1 <- (W16.of_int 4);
+    param_4 <- rho_prime;
+    param_3 <- (W16.of_int 4);
+    param_2 <- 4;
     (aux, aux_0, aux_1, aux_2, aux_3, aux_4, aux_5, aux_6, tmp__trace) <@ 
-    error_4x____sample_polynomials (param_2,
-    (BArray64.init_arr (W8.of_int 255)), param_1);
+    error_4x____sample_polynomials (param_4,
+    (BArray64.init_arr (W8.of_int 255)), param_3, param_2);
     result_6 <- aux;
     b_result_10 <- aux_0;
     result_5 <- aux_1;
@@ -54830,11 +55037,12 @@ module M = {
     b_s2 <-
     (SBArray8192_1024.set_sub32 b_s2 0 (BArray1024.init_arr (W8.of_int 255)));
     s2 <- (SBArray8192_1024.set_sub32 s2 0 result_3);
-    param_4 <- rho_prime;
-    param_3 <- (W16.of_int 8);
+    param_7 <- rho_prime;
+    param_6 <- (W16.of_int 8);
+    param_5 <- 4;
     (aux, aux_0, aux_1, aux_2, aux_3, aux_4, aux_5, aux_6, tmp__trace) <@ 
-    error_4x____sample_polynomials (param_4,
-    (BArray64.init_arr (W8.of_int 255)), param_3);
+    error_4x____sample_polynomials (param_7,
+    (BArray64.init_arr (W8.of_int 255)), param_6, param_5);
     result_10 <- aux;
     b_result_6 <- aux_0;
     result_9 <- aux_1;
@@ -54873,11 +55081,12 @@ module M = {
     (SBArray8192_1024.set_sub32 b_s2 1024
     (BArray1024.init_arr (W8.of_int 255)));
     s2 <- (SBArray8192_1024.set_sub32 s2 1024 result_7);
-    param_6 <- rho_prime;
-    param_5 <- (W16.of_int 12);
+    param_10 <- rho_prime;
+    param_9 <- (W16.of_int 12);
+    param_8 <- 3;
     (aux, aux_0, aux_1, aux_2, aux_3, aux_4, aux_5, aux_6, tmp__trace) <@ 
-    error_4x____sample_polynomials (param_6,
-    (BArray64.init_arr (W8.of_int 255)), param_5);
+    error_4x____sample_polynomials (param_10,
+    (BArray64.init_arr (W8.of_int 255)), param_9, param_8);
     result_14 <- aux;
     b_result_1 <- aux_0;
     result_13 <- aux_1;
@@ -56743,10 +56952,10 @@ module M = {
     var s1:BArray7168.t;
     var s2:BArray8192.t;
     var t0:BArray8192.t;
-    var t0_doubled:BArray16384.t;
     var i:int;
     var s1_doubled:BArray7168.t;
     var s2_doubled:BArray8192.t;
+    var t0_doubled:BArray16384.t;
     var domain_separator_for_mask:W16.t;
     var exit_rejection_sampling_loop:W64.t;
     var kappa_exceeded:W64.t;
@@ -56765,7 +56974,6 @@ module M = {
     var signer_response:BArray7168.t;
     var w0_minus_cs2:BArray8192.t;
     var w0_minus_cs2_plus_ct0:BArray8192.t;
-    var ct0_norm_check_result:W64.t;
     var hint_0:BArray8192.t;
     var kappa_diff:W32.t;
     var kappa_zf:bool;
@@ -57265,8 +57473,6 @@ module M = {
     [(Assert, (BArray8192.is_init b_result_18 0 8192))]);
     b_t0 <- (BArray8192.init_arr (W8.of_int 255));
     t0 <- result_5;
-    (* Erased call to declassify *)
-    t0_doubled <- witness;
     i <- 0;
     while ((i < 7)) {
       trace___sign_internal <-
@@ -57490,7 +57696,6 @@ module M = {
       b_verifier_challenge <- (BArray1024.init_arr (W8.of_int 255));
       verifier_challenge <- result_18;
       (* Erased call to unspill *)
-      (* Erased call to declassify *)
       param_35 <- verifier_challenge;
       (aux_12, aux_13, tmp__trace) <@ polynomial____challenge_positions (
       param_35, (BArray1024.init_arr (W8.of_int 255)));
@@ -57572,8 +57777,6 @@ module M = {
        ((param_46 = (W64.of_int 0)) ? 8192 : 0)))]);
       b_w0_minus_cs2_plus_ct0 <- b_result_2;
       w0_minus_cs2_plus_ct0 <- result_25;
-      ct0_norm_check_result <- result_24;
-      (* Erased call to spill *)
       b_w0_minus_cs2_plus_ct0 <- b_w0_minus_cs2_plus_ct0;
       w0_minus_cs2_plus_ct0 <- w0_minus_cs2_plus_ct0;
       b_param_5 <- b_w0_minus_cs2_plus_ct0;
@@ -57600,7 +57803,6 @@ module M = {
       infinity_norm_check_result <- result_26;
       (* Erased call to declassify *)
       (* Erased call to unspill *)
-      (* Erased call to unspill *)
        _0 <- (init_msf);
       last_norm_check_result <- infinity_norm_check_result;
       exit_rejection_sampling_loop <- infinity_norm_check_result;
@@ -57620,7 +57822,6 @@ module M = {
     b_signature <- b_signature;
     signature <- (protect_ptr signature ms);
     if ((last_norm_check_result = (W64.of_int 0))) {
-      (* Erased call to declassify *)
       (* Erased call to declassify *)
       (* Erased call to declassify *)
       b_param_2 <- b_signature;
@@ -58246,7 +58447,6 @@ module M = {
     (BArray7168.init_arr (W8.of_int 255)), param_2);
     trace___verify_internal <- (trace___verify_internal ++ tmp__trace);
     result2 <- result_3;
-    (* Erased call to declassify *)
     result <- (result1 `|` result2);
      _0 <- (init_msf);
     if ((result = (W64.of_int 0))) {
@@ -67811,6 +68011,33 @@ op error_4x____reduce_coefficient_spec _coefficient =
    hoare [M.error_4x____reduce_coefficient :
    ((_coefficient = coefficient) /\ true) ==> (true /\ (valid res.`2))].
 
+op error_4x____write_out_8_accepted_spec _error _b_error _bytes_filled _good _coefficient_block _shuffle_table_pointer _b_shuffle_table_pointer =
+   hoare [M.error_4x____write_out_8_accepted :
+   (((_b_shuffle_table_pointer = b_shuffle_table_pointer) /\
+    ((_shuffle_table_pointer = shuffle_table_pointer) /\
+    ((_coefficient_block = coefficient_block) /\
+    ((_good = good) /\
+    ((_bytes_filled = bytes_filled) /\
+    ((_b_error = b_error) /\ (_error = error))))))) /\
+   (true /\
+   (true /\
+   (true /\
+   (((W64.to_uint (W64.of_int 4)) <> 0) /\
+   (true /\
+   (((((BArray1024.is_init _b_error 0 (W64.to_uint _bytes_filled)) /\
+      (BArray2048.is_init _b_shuffle_table_pointer 0 2048)) /\
+     (_bytes_filled \ule (W64.of_int ((4 * 256) - 32)))) /\
+    ((_bytes_filled \umod (W64.of_int 4)) = (W64.of_int 0))) /\
+   (_good \ult (W64.of_int 256))))))))) ==>
+   ((true /\
+    (true /\
+    (true /\
+    (((W64.to_uint (W64.of_int 4)) <> 0) /\
+    (((BArray1024.is_init res.`2 0 (W64.to_uint res.`3)) /\
+     (res.`3 \ule (W64.of_int (4 * 256)))) /\
+    ((res.`3 \umod (W64.of_int 4)) = (W64.of_int 0))))))) /\
+   (valid res.`4))].
+
 op error_4x____write_out_8_coefficients_spec _error _b_error _bytes_filled _good_overall _coefficient_block _shuffle_table_pointer _b_shuffle_table_pointer =
    hoare [M.error_4x____write_out_8_coefficients :
    (((_b_shuffle_table_pointer = b_shuffle_table_pointer) /\
@@ -67907,10 +68134,11 @@ op error_4x____shake256_squeeze_multiple_blocks_4x_spec _state _b_state _b0 _b_b
     (BArray272.is_init res.`10 0 (2 * 136))) /\
    (valid res.`11))].
 
-op error_4x____sample_polynomials_spec _rho_prime _b_rho_prime _starting_domain_separator =
+op error_4x____sample_polynomials_spec _rho_prime _b_rho_prime _starting_domain_separator _polynomials =
    hoare [M.error_4x____sample_polynomials :
-   (((_starting_domain_separator = starting_domain_separator) /\
-    ((_b_rho_prime = b_rho_prime) /\ (_rho_prime = rho_prime))) /\
+   (((_polynomials = polynomials) /\
+    ((_starting_domain_separator = starting_domain_separator) /\
+    ((_b_rho_prime = b_rho_prime) /\ (_rho_prime = rho_prime)))) /\
    (BArray64.is_init _b_rho_prime 0 64)) ==>
    (((BArray1024.is_init res.`8 0 1024) /\
     ((BArray1024.is_init res.`6 0 1024) /\

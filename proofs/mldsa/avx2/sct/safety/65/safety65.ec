@@ -3073,6 +3073,46 @@ qed.
    written at bytes_filled, which advances by 4 bytes per accepted candidate.
    The acceptance mask of the group is a byte: its row of the compaction
    table is in bounds, and at most 8 candidates are accepted *)
+lemma error_4x____write_out_8_accepted_exact _error _b_error _bytes_filled _good
+    _coefficient_block _table _b_table :
+  hoare [M.error_4x____write_out_8_accepted :
+       _b_table = b_shuffle_table_pointer /\ _table = shuffle_table_pointer
+    /\ _coefficient_block = coefficient_block /\ _good = good
+    /\ _bytes_filled = bytes_filled /\ _b_error = b_error /\ _error = error
+    /\ BArray1024.is_init _b_error 0 (to_uint _bytes_filled)
+    /\ BArray2048.is_init _b_table 0 2048
+    /\ to_uint _bytes_filled <= 992 /\ to_uint _bytes_filled %% 4 = 0
+    /\ to_uint _good < 256
+    ==>
+       BArray1024.is_init res.`2 0 (to_uint res.`3)
+    /\ to_uint _bytes_filled <= to_uint res.`3 <= to_uint _bytes_filled + 32
+    /\ to_uint res.`3 %% 4 = 0
+    /\ valid res.`4 ].
+proof.
+hint +safety.
+proc; auto => /> hinit htab hle hmod hg.
+have hp := to_uint_popcnt64_byte _ hg.
+have hcmp := W64.to_uint_cmp _bytes_filled.
+rewrite (W64.to_uintM_small (W64.of_int 8)) /= 1:/#.
+rewrite /LEA_64 WE64.to_uint_addmul_small /= 1:/#.
+rewrite BI1024.is_init_set256d_grow //= 1:/# W64.uleE WE64.umod_eq0 W64.ultE /= hmod hg /=.
+by smt(W64.to_uint_cmp).
+qed.
+
+lemma error_4x____write_out_8_accepted_proof _error _b_error _bytes_filled _good
+    _coefficient_block _table _b_table :
+  error_4x____write_out_8_accepted_spec _error _b_error _bytes_filled _good
+    _coefficient_block _table _b_table.
+proof.
+rewrite /error_4x____write_out_8_accepted_spec.
+conseq (error_4x____write_out_8_accepted_exact _error _b_error _bytes_filled
+          _good _coefficient_block _table _b_table).
++ by move=> &hr />; rewrite W64.uleE WE64.umod_eq0 W64.ultE.
+move=> &hr /> hinit htab; rewrite W64.uleE WE64.umod_eq0 W64.ultE /= => hle hmod hg r hri hlo hhi hrm hv.
+by rewrite W64.uleE WE64.umod_eq0 /= hrm /= /#.
+qed.
+
+(* the same, the mask being the low byte of good_overall *)
 lemma error_4x____write_out_8_coefficients_exact _error _b_error _bytes_filled _good_overall
     _coefficient_block _table _b_table :
   hoare [M.error_4x____write_out_8_coefficients :
@@ -3089,15 +3129,14 @@ lemma error_4x____write_out_8_coefficients_exact _error _b_error _bytes_filled _
     /\ valid res.`5 ].
 proof.
 hint +safety.
-proc; auto => /> hinit htab hle hmod.
+proc.
+auto; ecall (error_4x____write_out_8_accepted_exact param_3 b_param param_2 param_1
+               param_0 param (BArray2048.init_arr (W8.of_int 255))).
+auto => /> hinit htab hle hmod.
 have hg : to_uint (zeroextu64 (truncateu8 _good_overall)) < 256.
 + by rewrite W8u8.to_uint_zeroextu64; smt(to_uint_W8_lt256).
-have hp := to_uint_popcnt64_byte _ hg.
-have hcmp := W64.to_uint_cmp _bytes_filled.
-rewrite (W64.to_uintM_small (W64.of_int 8)) /= 1:/#.
-rewrite /LEA_64 WE64.to_uint_addmul_small /= 1:/#.
-rewrite BI1024.is_init_set256d_grow //= 1:/# W64.uleE WE64.umod_eq0 /= hmod /=.
-by smt(W64.to_uint_cmp).
+rewrite hg /= => r hri hlo hhi hrm hv.
+by rewrite !W64.uleE !WE64.umod_eq0 /= hmod hrm /= /#.
 qed.
 
 lemma error_4x____write_out_8_coefficients_proof _error _b_error _bytes_filled _good_overall
@@ -3203,13 +3242,15 @@ while (b_randombytes = BArray272.init_arr (W8.of_int 255)
     /\ to_uint xof_offset <= 272
     /\ condition_loop = (to_uint bytes_filled <= 992 /\ to_uint xof_offset <= 256)
     /\ valid trace_error_4x__rejection_sample_multiple_blocks).
-+ auto; ecall (error_4x____write_out_8_coefficients_exact param_19 b_param param_18 param_17
++ auto; ecall (error_4x____write_out_8_accepted_exact param_19 b_param param_18 param_17
                  param_16 param_15 (BArray2048.init_arr (W8.of_int 255))).
   auto; ecall (error_4x____bytestream_to_coefficients_proof param_14 param_13).
   auto => /> &hr hle hmod hinit hxo hvalid hbf hoff.
   have hx4 : to_uint (xof_offset{hr} + W64.of_int 4) = to_uint xof_offset{hr} + 4.
   + by rewrite W64.to_uintD_small W64.of_uintK /= /#.
-  move=> r0 hv0 r1 h1 h2 h3 h4 h5.
+  move=> r0 hv0; split.
+  + by rewrite /SLH64.protect_64 W8u8.to_uint_zeroextu64; smt(to_uint_W8_lt256).
+  move=> _ r1 h1 h2 h3 h4 h5.
   rewrite WE64.sge0_orw !WE64.sge0_sub //= ?hx4 1,2:/#.
   rewrite W64.uleE WE64.umod_eq0 /= h4 /=.
   by smt(W64.to_uint_cmp).
@@ -3344,10 +3385,13 @@ by auto => /> *.
 qed.
 
 lemma error_4x____sample_polynomials_proof _rho_prime _b_rho_prime _starting_domain_separator :
-  error_4x____sample_polynomials_spec _rho_prime _b_rho_prime _starting_domain_separator.
+  error_4x____sample_polynomials_spec _rho_prime _b_rho_prime _starting_domain_separator 4.
 proof.
 hint +safety.
 rewrite /error_4x____sample_polynomials_spec; proc.
+(* the four polynomials are sampled *)
+rcondf 221; 1: by conseq (: _ ==> true) => />.
+rcondt 217; 1: by conseq (: _ ==> true) => />.
 have h01 : W64.zero <> W64.one by rewrite W64.to_uint_eq.
 (* a polynomial is complete once its count of coefficients reaches 256 *)
 have hfull : forall (b : BArray1024.t) (f : W64.t),
@@ -3367,12 +3411,13 @@ while (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_ar
     /\ filled2 \ule W64.of_int 256
     /\ BArray1024.is_init b_polynomial3 0 (to_uint (W64.of_int 4 * filled3))
     /\ filled3 \ule W64.of_int 256
+    /\ polynomials = 4 /\ b_filled3
     /\ (stop_sampling = W64.zero \/ stop_sampling = W64.one)
     /\ (stop_sampling = W64.one =>
           !(filled0 \ult W64.of_int 256) /\ !(filled1 \ult W64.of_int 256)
           /\ !(filled2 \ult W64.of_int 256) /\ !(filled3 \ult W64.of_int 256))
     /\ valid trace_error_4x____sample_polynomials).
-+ seq 32 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
++ seq 2 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
       /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
       /\ BArray1024.is_init b_polynomial0 0 (to_uint (W64.of_int 4 * filled0))
       /\ filled0 \ule W64.of_int 256
@@ -3382,8 +3427,10 @@ while (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_ar
       /\ filled2 \ule W64.of_int 256
       /\ BArray1024.is_init b_polynomial3 0 (to_uint (W64.of_int 4 * filled3))
       /\ filled3 \ule W64.of_int 256
+      /\ polynomials = 4 /\ b_filled3
       /\ valid trace_error_4x____sample_polynomials).
-  + auto; ecall (shake256_squeezeblock4x_proof param_19 (BArray800.init_arr (W8.of_int 255))
+  + rcondt 1; 1: by auto.
+    auto; ecall (shake256_squeezeblock4x_proof param_19 (BArray800.init_arr (W8.of_int 255))
                    param_18 b_param_10 param_17 b_param_9 param_16 b_param_8 param_15 b_param_7).
     by auto => /> *; smt().
   seq 1 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
@@ -3396,9 +3443,10 @@ while (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_ar
       /\ filled2 \ule W64.of_int 256
       /\ BArray1024.is_init b_polynomial3 0 (to_uint (W64.of_int 4 * filled3))
       /\ filled3 \ule W64.of_int 256
+      /\ polynomials = 4 /\ b_filled3
       /\ valid trace_error_4x____sample_polynomials).
   + if; last by auto.
-    auto; ecall (error_4x__rejection_sample_one_block_proof param_22 b_param_6 param_21 param_20 b_param_5).
+    auto; ecall (error_4x__rejection_sample_one_block_proof param_27 b_param_6 param_26 param_25 b_param_5).
     by auto => /> *; rewrite SBI272_136.get_sub_init_arr //=; smt().
   seq 1 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
       /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
@@ -3410,9 +3458,10 @@ while (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_ar
       /\ filled2 \ule W64.of_int 256
       /\ BArray1024.is_init b_polynomial3 0 (to_uint (W64.of_int 4 * filled3))
       /\ filled3 \ule W64.of_int 256
+      /\ polynomials = 4 /\ b_filled3
       /\ valid trace_error_4x____sample_polynomials).
   + if; last by auto.
-    auto; ecall (error_4x__rejection_sample_one_block_proof param_25 b_param_4 param_24 param_23 b_param_3).
+    auto; ecall (error_4x__rejection_sample_one_block_proof param_30 b_param_4 param_29 param_28 b_param_3).
     by auto => /> *; rewrite SBI272_136.get_sub_init_arr //=; smt().
   seq 1 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
       /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
@@ -3424,9 +3473,10 @@ while (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_ar
       /\ filled2 \ule W64.of_int 256
       /\ BArray1024.is_init b_polynomial3 0 (to_uint (W64.of_int 4 * filled3))
       /\ filled3 \ule W64.of_int 256
+      /\ polynomials = 4 /\ b_filled3
       /\ valid trace_error_4x____sample_polynomials).
   + if; last by auto.
-    auto; ecall (error_4x__rejection_sample_one_block_proof param_28 b_param_2 param_27 param_26 b_param_1).
+    auto; ecall (error_4x__rejection_sample_one_block_proof param_33 b_param_2 param_32 param_31 b_param_1).
     by auto => /> *; rewrite SBI272_136.get_sub_init_arr //=; smt().
   seq 1 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
       /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
@@ -3438,24 +3488,146 @@ while (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_ar
       /\ filled2 \ule W64.of_int 256
       /\ BArray1024.is_init b_polynomial3 0 (to_uint (W64.of_int 4 * filled3))
       /\ filled3 \ule W64.of_int 256
+      /\ polynomials = 4 /\ b_filled3
       /\ valid trace_error_4x____sample_polynomials).
-  + if; last by auto.
-    auto; ecall (error_4x__rejection_sample_one_block_proof param_31 b_param_0 param_30 param_29 b_param).
+  + rcondt 1; 1: by auto.
+    sp 1; if; last by auto.
+    auto; ecall (error_4x__rejection_sample_one_block_proof param_36 b_param_0 param_35 param_34 b_param).
     by auto => /> *; rewrite SBI272_136.get_sub_init_arr //=; smt().
   by auto => /> *; smt().
 (* the first blocks are squeezed four at a time and consumed in full *)
-auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_14 b_param_11 param_13
+auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_14 b_param_15 param_13
                (BArray272.init_arr (W8.of_int 255))).
-auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_12 b_param_12 param_11
+auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_12 b_param_16 param_11
                (BArray272.init_arr (W8.of_int 255))).
-auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_10 b_param_13 param_9
+auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_10 b_param_17 param_9
                (BArray272.init_arr (W8.of_int 255))).
-auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_8 b_param_14 param_7
+auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_8 b_param_18 param_7
                (BArray272.init_arr (W8.of_int 255))).
 auto; ecall (error_4x____shake256_squeeze_multiple_blocks_4x_proof param_6
-               (BArray800.init_arr (W8.of_int 255)) param_5 b_param_18 param_4 b_param_17
-               param_3 b_param_16 param_2 b_param_15).
-auto; ecall (shake256_absorb_66_4x_proof param_1 b_param_19 param_0
+               (BArray800.init_arr (W8.of_int 255)) param_5 b_param_22 param_4 b_param_21
+               param_3 b_param_20 param_2 b_param_19).
+auto; ecall (shake256_absorb_66_4x_proof param_1 b_param_23 param_0
+               (BArray64.init_arr (W8.of_int 255)) param).
+by auto => /> *; smt().
+qed.
+
+(* the last call samples three polynomials only: the fourth result, a
+   copy of the third, is discarded by the caller *)
+lemma error_4x____sample_polynomials3_proof _rho_prime _b_rho_prime _starting_domain_separator :
+  hoare [M.error_4x____sample_polynomials :
+     (3 = polynomials /\ _starting_domain_separator = starting_domain_separator
+      /\ _b_rho_prime = b_rho_prime /\ _rho_prime = rho_prime)
+  /\ BArray64.is_init _b_rho_prime 0 64
+  ==> (BArray1024.is_init res.`8 0 1024 /\ BArray1024.is_init res.`6 0 1024
+       /\ BArray1024.is_init res.`4 0 1024 /\ BArray1024.is_init res.`2 0 1024)
+   /\ valid res.`9].
+proof.
+hint +safety.
+proc.
+(* the fourth polynomial is a copy of the third *)
+rcondt 221; 1: by conseq (: _ ==> true) => />.
+rcondf 217; 1: by conseq (: _ ==> true) => />.
+wp.
+have h01 : W64.zero <> W64.one by rewrite W64.to_uint_eq.
+(* a polynomial is complete once its count of coefficients reaches 256 *)
+have hfull : forall (b : BArray1024.t) (f : W64.t),
+    BArray1024.is_init b 0 (to_uint (W64.of_int 4 * f)) => f \ule W64.of_int 256 =>
+    !(f \ult W64.of_int 256) => BArray1024.is_init b 0 1024.
++ move=> b f hb; rewrite W64.uleE W64.ultE /= => hle hlt.
+  by move: hb; rewrite to_uint_mul4 1:/# => hb; smt().
+(* the loop squeezes one more block per polynomial and extends the
+   incomplete ones; it stops when the three are complete *)
+while (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
+    /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
+    /\ BArray1024.is_init b_polynomial0 0 (to_uint (W64.of_int 4 * filled0))
+    /\ filled0 \ule W64.of_int 256
+    /\ BArray1024.is_init b_polynomial1 0 (to_uint (W64.of_int 4 * filled1))
+    /\ filled1 \ule W64.of_int 256
+    /\ BArray1024.is_init b_polynomial2 0 (to_uint (W64.of_int 4 * filled2))
+    /\ filled2 \ule W64.of_int 256
+    /\ polynomials = 3
+    /\ (stop_sampling = W64.zero \/ stop_sampling = W64.one)
+    /\ (stop_sampling = W64.one =>
+          !(filled0 \ult W64.of_int 256) /\ !(filled1 \ult W64.of_int 256)
+          /\ !(filled2 \ult W64.of_int 256))
+    /\ valid trace_error_4x____sample_polynomials).
++ seq 2 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
+      /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
+      /\ BArray1024.is_init b_polynomial0 0 (to_uint (W64.of_int 4 * filled0))
+      /\ filled0 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial1 0 (to_uint (W64.of_int 4 * filled1))
+      /\ filled1 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial2 0 (to_uint (W64.of_int 4 * filled2))
+      /\ filled2 \ule W64.of_int 256
+      /\ polynomials = 3
+      /\ valid trace_error_4x____sample_polynomials).
+  + rcondf 1; 1: by auto.
+    auto; ecall (shake256_squeezeblock4x_proof param_24 (BArray800.init_arr (W8.of_int 255))
+                   param_23 b_param_14 param_22 b_param_13 param_21 b_param_12 param_20 b_param_11).
+    by auto => /> *; smt().
+  seq 1 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
+      /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
+      /\ BArray1024.is_init b_polynomial0 0 (to_uint (W64.of_int 4 * filled0))
+      /\ filled0 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial1 0 (to_uint (W64.of_int 4 * filled1))
+      /\ filled1 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial2 0 (to_uint (W64.of_int 4 * filled2))
+      /\ filled2 \ule W64.of_int 256
+      /\ polynomials = 3
+      /\ valid trace_error_4x____sample_polynomials).
+  + if; last by auto.
+    auto; ecall (error_4x__rejection_sample_one_block_proof param_27 b_param_6 param_26 param_25 b_param_5).
+    by auto => /> *; rewrite SBI272_136.get_sub_init_arr //=; smt().
+  seq 1 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
+      /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
+      /\ BArray1024.is_init b_polynomial0 0 (to_uint (W64.of_int 4 * filled0))
+      /\ filled0 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial1 0 (to_uint (W64.of_int 4 * filled1))
+      /\ filled1 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial2 0 (to_uint (W64.of_int 4 * filled2))
+      /\ filled2 \ule W64.of_int 256
+      /\ polynomials = 3
+      /\ valid trace_error_4x____sample_polynomials).
+  + if; last by auto.
+    auto; ecall (error_4x__rejection_sample_one_block_proof param_30 b_param_4 param_29 param_28 b_param_3).
+    by auto => /> *; rewrite SBI272_136.get_sub_init_arr //=; smt().
+  seq 1 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
+      /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
+      /\ BArray1024.is_init b_polynomial0 0 (to_uint (W64.of_int 4 * filled0))
+      /\ filled0 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial1 0 (to_uint (W64.of_int 4 * filled1))
+      /\ filled1 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial2 0 (to_uint (W64.of_int 4 * filled2))
+      /\ filled2 \ule W64.of_int 256
+      /\ polynomials = 3
+      /\ valid trace_error_4x____sample_polynomials).
+  + if; last by auto.
+    auto; ecall (error_4x__rejection_sample_one_block_proof param_33 b_param_2 param_32 param_31 b_param_1).
+    by auto => /> *; rewrite SBI272_136.get_sub_init_arr //=; smt().
+  seq 1 : (b_buf0 = BArray272.init_arr (W8.of_int 255) /\ b_buf1 = BArray272.init_arr (W8.of_int 255)
+      /\ b_buf2 = BArray272.init_arr (W8.of_int 255) /\ b_buf3 = BArray272.init_arr (W8.of_int 255)
+      /\ BArray1024.is_init b_polynomial0 0 (to_uint (W64.of_int 4 * filled0))
+      /\ filled0 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial1 0 (to_uint (W64.of_int 4 * filled1))
+      /\ filled1 \ule W64.of_int 256
+      /\ BArray1024.is_init b_polynomial2 0 (to_uint (W64.of_int 4 * filled2))
+      /\ filled2 \ule W64.of_int 256
+      /\ polynomials = 3
+      /\ valid trace_error_4x____sample_polynomials).
+  + by rcondf 1; auto.
+  by auto => /> *; smt().
+(* the first blocks are squeezed four at a time and consumed in full *)
+auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_12 b_param_16 param_11
+               (BArray272.init_arr (W8.of_int 255))).
+auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_10 b_param_17 param_9
+               (BArray272.init_arr (W8.of_int 255))).
+auto; ecall (error_4x__rejection_sample_multiple_blocks_proof param_8 b_param_18 param_7
+               (BArray272.init_arr (W8.of_int 255))).
+auto; ecall (error_4x____shake256_squeeze_multiple_blocks_4x_proof param_6
+               (BArray800.init_arr (W8.of_int 255)) param_5 b_param_22 param_4 b_param_21
+               param_3 b_param_20 param_2 b_param_19).
+auto; ecall (shake256_absorb_66_4x_proof param_1 b_param_23 param_0
                (BArray64.init_arr (W8.of_int 255)) param).
 by auto => /> *; smt().
 qed.
@@ -3472,9 +3644,9 @@ conseq (_ :
    /\ valid trace_sample____error_vectors).
 + by move=> &hr />; rewrite -!(BI64.is_init_full _ 64) //.
 + by move=> />.
+auto; ecall (error_4x____sample_polynomials3_proof param_7 ((BArray64.init_arr (W8.of_int 255))) param_6).
 auto; ecall (error_4x____sample_polynomials_proof param_4 ((BArray64.init_arr (W8.of_int 255))) param_3).
-auto; ecall (error_4x____sample_polynomials_proof param_2 ((BArray64.init_arr (W8.of_int 255))) param_1).
-auto; ecall (error_4x____sample_polynomials_proof param_0 ((BArray64.init_arr (W8.of_int 255))) param).
+auto; ecall (error_4x____sample_polynomials_proof param_1 ((BArray64.init_arr (W8.of_int 255))) param_0).
 by auto => /> *.
 qed.
 
