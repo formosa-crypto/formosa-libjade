@@ -17,6 +17,9 @@ bug-reports: "https://github.com/formosa-crypto/formosa-libjade/issues"
 #
 build: []
 
+# The jasmin release compiles the assembly. The EasyCrypt models are
+# extracted by the jasmin2ec of Jasmin main, and the proofs need its
+# EasyCrypt library (eclib): flake.nix pins that commit (input jasmin-main).
 depends: [
   "jasmin" {= "2026.09.0"}
 

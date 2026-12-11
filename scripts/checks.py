@@ -139,7 +139,7 @@ def ct(out):
 
 def extraction(out):
     tool(out, "jasmin", ["jasminc", "-version"])
-    tool(out, "jasmin2ec", ["jasmin2ec", "--version"])
+    tool(out, "jasmin2ec-main", ["jasmin2ec-main", "--version"])
     tool(out, "jasmin2ec-safety", ["jasmin2ec-safety", "--version"])
     rc = 0
     for k in ("correctness", "safety"):
