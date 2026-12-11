@@ -71,15 +71,20 @@ COMMON     := -I Common=$(SRC)/mldsa/avx2/sct/common
 MLDSA_SETS := 44 65 87
 MLKEM_SETS := 512 768 1024
 
+# The array theories of arrays/ come from the correctness extraction, except
+# the byte arrays (BArray, SBArray) of the barray model, which only the safety
+# extraction uses: it writes its theories to SAFETY_ARRAYS, and only those are
+# copied to arrays/.
+SAFETY_ARRAYS := .safety-arrays
 CORRECTNESS := $(JASMIN2EC) --array-model=old --output-array=arrays
-SAFETY      := $(JASMIN2EC_SAFETY) -m safety --array-model=barray --output-array=arrays
+SAFETY      := $(JASMIN2EC_SAFETY) -m safety --array-model=barray --output-array=$(SAFETY_ARRAYS)
 
 .PHONY: extract extract-correctness extract-safety check-extraction extraction-unchanged
 
 extract: extract-correctness extract-safety
 
 # ML-DSA and ML-KEM: the internal entry points (the exported functions only
-# add the misspeculation-flag initialisation and the context-length check)
+# add the misspeculation-flag initialisation and the context-length check).
 extract-correctness:
 	$(CORRECTNESS) $(KECCAK) fips202/extracted/toEC_keccak1600.jazz \
 	  -o fips202/extracted/Keccak1600_Jazz.ec
@@ -104,6 +109,7 @@ extract-correctness:
 # ML-DSA and ML-KEM: the exported functions, whose contracts are the
 # `#[safety = ...]` annotations of the sources
 extract-safety:
+	rm -rf $(SAFETY_ARRAYS) && mkdir $(SAFETY_ARRAYS)
 	$(SAFETY) $(KECCAK) safety/fips202/extracted/toEC_keccak1600.jazz \
 	  -o safety/fips202/extracted/Keccak1600_Jazz_safety.ec
 	$(SAFETY) $(KECCAK) safety/fips202/extracted/toEC_keccak1600_ASIZE.jazz \
@@ -121,6 +127,8 @@ extract-safety:
 	    -f $${p}_keypair_derand -f $${p}_enc_derand -f $${p}_dec \
 	    -f $${p}_check_pk -f $${p}_check_sk || exit 1; \
 	done
+	cp $(SAFETY_ARRAYS)/BArray*.ec $(SAFETY_ARRAYS)/SBArray*.ec arrays/
+	rm -rf $(SAFETY_ARRAYS)
 
 check-extraction: extract
 	@$(MAKE) --no-print-directory extraction-unchanged

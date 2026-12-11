@@ -162,7 +162,7 @@ proof.
 have hz : forall (w : W256.t), to_uint w = 0 <=> w = W256.zero.
 + by move=> w; rewrite W256.to_uint_eq.
 proc => /=; sp.
-wp; while (0 <= i <= ct_bytes %/ 32 /\ inc = ct_bytes %/ 32 /\ ct = _ct /\ ctpc = _ct1 /\
+wp; while (0 <= i <= ct_bytes %/ 32 /\ ct = _ct /\ ctpc = _ct1 /\
   (to_uint h = 0 <=> forall k, 0 <= k < i * 32 => ct.[k] = ctpc.[k])); last first.
 + auto => />; rewrite ct_bytesE /=; split; 1: smt(ct_bytes32 ge0_ct_bytes).
   move=> h i ilt i0 ii [hl hr]; have {ilt i0 ii} hi : i * 32 = ct_bytes by smt(ct_bytes32).
@@ -179,7 +179,7 @@ qed.
 
 lemma verify_ll : islossless M.__verify.
 proof.
-proc; wp; while (0 <= i <= inc) (inc - i); auto => />; smt(ct_bytes32 ge0_ct_bytes ct_bytesE).
+proc; wp; while (0 <= i <= ct_bytes %/ 32) (ct_bytes %/ 32 - i); auto => />; smt(ct_bytes32 ge0_ct_bytes ct_bytesE).
 qed.
 
 lemma verify_correct _ct _ct1 :
@@ -269,19 +269,19 @@ seq 1 1 : (coins{2}.`2 = Array32.init (fun i => randomnessp{1}.[32 + i]) /\
   by case: rr => -[t rho] s /=.
 
 (* the public key, after the secret key of the inner PKE *)
-seq 6 0 : (#pre /\
+seq 5 0 : (#pre /\
   (forall k, 0 <= k < polyvec_bytes => sk{1}.[k] = skcpa{1}.[k]) /\
   (forall k, 0 <= k < pk_bytes => sk{1}.[polyvec_bytes + k] = pk{1}.[k])).
 + have hi8 : (kvec * 384 + 32) %/ 8 * 8 = pk_bytes.
   + by rewrite (: kvec * 384 + 32 = (kvec * 48 + 4) * 8) 1:#ring mulzK // hpkb /polyvec_bytes; ring.
-  sp 5 0; while {1} (coins{2}.`2 = Array32.init (fun i => randomnessp{1}.[32 + i]) /\
+  sp 4 0; while {1} (coins{2}.`2 = Array32.init (fun i => randomnessp{1}.[32 + i]) /\
     s_randomnessp{1} = randomnessp{1} /\ z{2} = coins{2}.`2 /\
     sk{2} = BytesPKVec.init (fun i => skcpa{1}.[i]) /\
     pk{2}.`1 = BytesPKVec.init (fun i => pk{1}.[i]) /\
     pk{2}.`2 = Array32.init (fun i => pk{1}.[polyvec_bytes + i]) /\
-    inc{1} = (kvec * 384 + 32) %/ 8 /\ 0 <= i{1} <= inc{1} /\
+    0 <= i{1} <= (kvec * 384 + 32) %/ 8 /\
     (forall k, 0 <= k < polyvec_bytes => sk{1}.[k] = skcpa{1}.[k]) /\
-    (forall k, 0 <= k < 8 * i{1} => sk{1}.[polyvec_bytes + k] = pk{1}.[k])) (inc{1} - i{1}).
+    (forall k, 0 <= k < 8 * i{1} => sk{1}.[polyvec_bytes + k] = pk{1}.[k])) ((kvec * 384 + 32) %/ 8 - i{1}).
   + move=> &m z0; auto => /> &hr _ _ _ i0 ii hlo hhi ilt.
     rewrite (addzC (kvec * 384 %/ 8)) pk_seed_offset; do split; 1,2,5: smt().
     + move=> k k0 kn; rewrite Array_sk_bytes.initiE 1:/# /=.
@@ -317,7 +317,7 @@ have hz8 : forall i, ((kvec * 384 + (kvec * 384 + 32) + 32) %/ 8 + i) * 8 =
   2 * polyvec_bytes + 64 + 8 * i.
 + move=> i; rewrite (: kvec * 384 + (kvec * 384 + 32) + 32 = (kvec * 96 + 8) * 8) 1:#ring.
   by rewrite mulzK // -hpb; ring.
-sp 2 0; while {1} (coins{2}.`2 = Array32.init (fun i => randomnessp{1}.[32 + i]) /\
+sp 1 0; while {1} (coins{2}.`2 = Array32.init (fun i => randomnessp{1}.[32 + i]) /\
     z{2} = coins{2}.`2 /\
     sk{2} = BytesPKVec.init (fun i => skcpa{1}.[i]) /\
     pk{2}.`1 = BytesPKVec.init (fun i => pk{1}.[i]) /\
@@ -325,7 +325,7 @@ sp 2 0; while {1} (coins{2}.`2 = Array32.init (fun i => randomnessp{1}.[32 + i])
     (forall k, 0 <= k < polyvec_bytes => sk{1}.[k] = skcpa{1}.[k]) /\
     (forall k, 0 <= k < pk_bytes => sk{1}.[polyvec_bytes + k] = pk{1}.[k]) /\
     (forall k, 0 <= k < 32 => sk{1}.[2 * polyvec_bytes + 32 + k] = hpk{2}.[k]) /\
-    inc{1} = 4 /\ 0 <= i{1} <= 4 /\
+    0 <= i{1} <= 4 /\
     (forall k, 0 <= k < 8 * i{1} =>
        sk{1}.[2 * polyvec_bytes + 64 + k] = randomnessp{1}.[32 + k]))
   (4 - i{1}).
@@ -379,7 +379,7 @@ lemma mlkem_kem_correct_enc :
     k = res{1}.`2].
 proof.
 proc => /=.
-seq 7 3 : (#pre /\
+seq 8 3 : (#pre /\
   Array32.init (fun i => kr{1}.[i]) = _K{2} /\
   Array32.init (fun i => kr{1}.[32 + i]) = r{2} /\
   Array32.init (fun i => buf{1}.[i]) = m{2}).
@@ -427,7 +427,7 @@ proof.
 have hpb : kvec * 384 = polyvec_bytes by rewrite /polyvec_bytes mulzC.
 have hskb : sk_bytes = 2 * polyvec_bytes + 96 by done.
 proc => /=.
-seq 8 1 : (#pre /\ skp{2} = sk{2}.`1 /\ pk{2} = sk{2}.`2 /\ hpk{2} = sk{2}.`3 /\
+seq 9 1 : (#pre /\ skp{2} = sk{2}.`1 /\ pk{2} = sk{2}.`2 /\ hpk{2} = sk{2}.`3 /\
   z{2} = sk{2}.`4 /\ skp{1} = Array_polyvec_bytes.init (fun i => sk{1}.[i]) /\
   (forall k, 0 <= k < 32 => zp_ct{1}.[k] = sk{1}.[2 * polyvec_bytes + 64 + k])).
 + auto => /> &1 &2 5? hc k0 k00 k0n; rewrite hpb.
@@ -511,8 +511,8 @@ seq 2 0 : (#pre /\ (c{2} = cph{2} => cnd{1} = W64.of_int 0) /\
 (* the implicit-rejection key, and the selection *)
 ecall {1} (cmov_correct shk{1} (Array32.init (fun i => kr{1}.[0 + i])) cnd{1}).
 wp; ecall {1} (shake256_A32_AZCT_ph zp_ct{1}).
-while {1} (#pre /\ inc{1} = ct_bytes %/ 32 /\ 0 <= j{1} <= inc{1} /\
-  (forall k, 0 <= k < 32 * j{1} => zp_ct{1}.[32 + k] = ct{1}.[k])) (inc{1} - j{1}).
+while {1} (#pre /\ 0 <= j{1} <= ct_bytes %/ 32 /\
+  (forall k, 0 <= k < 32 * j{1} => zp_ct{1}.[32 + k] = ct{1}.[k])) (ct_bytes %/ 32 - j{1}).
 + move=> &m z0; auto => /> &hr.
   move=> 6? hz _ _ _ _ j0 jn hj jlt.
   have hzb : zct_bytes = 32 + ct_bytes by done.
@@ -531,7 +531,7 @@ while {1} (#pre /\ inc{1} = ct_bytes %/ 32 /\ 0 <= j{1} <= inc{1} /\
 auto => /> &1 &2 h1 h2 h3 h4 h5 hc hz hc1 hc2 hcq hcn; rewrite ct_bytesE.
 split; 1: smt(ct_bytes32 ge0_ct_bytes).
 move=> j zp; split; 1: smt().
-move=> jn hz' _ j0 jle hj; have hj32 : 32 * j = ct_bytes by smt(ct_bytes32).
+move=> jn hz' j0 jle hj; have hj32 : 32 * j = ct_bytes by smt(ct_bytes32).
 have hcph : cph{2} = (BytesCtVec.init (fun i => ct{1}.[i]),
                       BytesPoly.init (fun i => ct{1}.[i + polyvecc_bytes])).
 + by move: hc; case: (cph{2}) => x1 x2 /= [-> ->].
@@ -605,8 +605,8 @@ pose E := Array_polyvec_bytes.of_list W8.zero (ByteEncode 12 (Array_vecn.to_list
   (Array_vecn.map Zq.asint (Array_vecn.init (fun kk =>
      Zq.incoeff (decode12_vec (BytesPKVec.init (fun i => _pk.[i]))).[kk]))))).
 proc => /=.
-wp; while (0 <= i <= inc /\ inc = polyvec_bytes %/ 32 /\ pk = _pk /\ pkb = E /\
-  (to_uint h = 0 <=> forall k, 0 <= k < i * 32 => pkb.[k] = pk.[k])) (inc - i).
+wp; while (0 <= i <= polyvec_bytes %/ 32 /\ pk = _pk /\ pkb = E /\
+  (to_uint h = 0 <=> forall k, 0 <= k < i * 32 => pkb.[k] = pk.[k])) (polyvec_bytes %/ 32 - i).
 + move=> z; auto => /> &hr i0 _ hh ilt.
   have [hb0 hb1] : 0 <= 32 * i{hr} /\ 32 * i{hr} + 32 <= polyvec_bytes by smt().
   rewrite !hz !orw_eq0 !get256_pk_xor0 // -!hz !hh; smt().
@@ -617,9 +617,9 @@ have hE : lift_arrayvecn (nttpackv rr) = Array_vecn.init (fun kk =>
   Zq.incoeff (decode12_vec (BytesPKVec.init (fun i => _pk.[i]))).[kk]).
 + by rewrite -nttpackv_lift hrr unpackvK (frombytes12_decode_bridge ("_.[_]" _pk)).
 rewrite hE /= -/E.
-split; 1: by do split; [smt(gt0_k) | rewrite hpb | smt()].
+split; 1: by do split; [smt(gt0_k) | smt()].
 move=> h0 i0; split; 1: smt().
-move=> hni i0p i0le hinc _ hh.
+move=> hni i0p i0le _ hh.
 have hi : i0 * 32 = polyvec_bytes by smt().
 move: hh; rewrite hi => hh.
 have /= -> := check_ek_reencode _pk.
@@ -696,8 +696,8 @@ sp 1 1; if {2}.
 + rcondt {1} 1; 1: by move=> &2; auto => />; smt().
   by wp; call mlkem_kem_correct_enc; auto => /> &1 &2 hp1 hp2 hc [cl kl] [c k] /=; smt().
 rcondf {1} 1; 1: by move=> &2; auto => />; smt().
-wp; while {1} (inc{1} = ct_bytes %/ 32 /\ 0 <= i{1} <= inc{1} /\ z{1} = W256.zero /\
-  forall k, 0 <= k < 32 * i{1} => ct{1}.[k] = W8.zero) (inc{1} - i{1}).
+wp; while {1} (0 <= i{1} <= ct_bytes %/ 32 /\ z{1} = W256.zero /\
+  forall k, 0 <= k < 32 * i{1} => ct{1}.[k] = W8.zero) (ct_bytes %/ 32 - i{1}).
 + move=> &m z0; auto => /> &hr i0 ilt hz ii.
   split; 2: smt().
   split; 1: smt().
@@ -710,7 +710,7 @@ wp; while {1} (inc{1} = ct_bytes %/ 32 /\ 0 <= i{1} <= inc{1} /\ z{1} = W256.zer
 auto => /> &1 &2 hp1 hp2 hc; rewrite ct_bytesE.
 split; 1: smt(ct_bytes32 ge0_ct_bytes).
 move=> ct0 i0; split; 1: smt().
-move=> hi _ i00 ile hz.
+move=> hi i00 ile hz.
 have hpv : polyvecc_bytes = kvec * (32 * du) by done.
 have hct : ct_bytes = polyvecc_bytes + 32 * dv by rewrite -ct_bytesE hpv; smt().
 have hz' : forall k, 0 <= k < ct_bytes => ct0.[k] = W8.zero by smt(ct_bytes32).
