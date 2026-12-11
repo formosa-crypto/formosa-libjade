@@ -328,7 +328,7 @@ proc change ^while.5 : {
 + auto => /> &2; case: (0 <= 32 * i{2} * 8 <= 32 * 256 - 256) => h; 2: by rewrite ifF.
   by rewrite ifT // BSWAS_256u32_256_slicesetE.
 (* the offsets are constants once the loop is unrolled *)
-cfold ^inc<-; unroll for ^while; wp -2.
+unroll for ^while; wp -1.
 
 conseq (_: encoded = _a /\
     List.all (fun i => (W4.init (fun j => encoded.[(4*i+j) %/ 8].[(4*i+j) %% 8])) \ule W4.of_int 8) (iotared 0 256)
@@ -372,7 +372,7 @@ lemma error_polynomial_decode_ll : islossless M.error_polynomial__decode.
 proof.
 proc; rcondf 1; 1: by auto.
 inline *; wp.
-by while true (inc - i); auto => /> /#.
+by while true (256 %/ 8 - i); auto => /> /#.
 qed.
 
 (* -------------------------------------------------------------------- *)

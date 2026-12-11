@@ -285,12 +285,12 @@ proc change ^while.5 : {
            (WArray1024.init32 (fun i_0 => polynomial.[i_0])) (32 * i) coefficients)); }.
 + auto => /> &2; case: (0 <= 32 * i{2} * 8 <= 32 * 256 - 256) => h; 2: by rewrite ifF.
   by rewrite ifT // BSWAS_256u32_256_slicesetE.
-proc change 12 : { coefficients <- VPBROADCAST_8u32 (BSWAS_96u8_32.sliceget encoded 736); }.
+proc change 11 : { coefficients <- VPBROADCAST_8u32 (BSWAS_96u8_32.sliceget encoded 736); }.
 + by auto => /> &2 _; rewrite -(BSWAS_96u8_32_slicegetE 92).
-proc change 16 : { polynomial <- BSWAS_256u32_256.sliceset polynomial 7936 coefficients; }.
+proc change 15 : { polynomial <- BSWAS_256u32_256.sliceset polynomial 7936 coefficients; }.
 + by auto => /> &2 _; rewrite (BSWAS_256u32_256_slicesetE _ 992).
 (* the offsets are constants once the loop is unrolled *)
-cfold ^inc<-; unroll for ^while; wp -1; kill ^i<-; 1: by auto.
+unroll for ^while; wp -1; kill ^i<-; 1: by auto.
 conseq (: encoded = _a /\
   List.all (fun i => W3.init (fun j => encoded.[(3 * i + j) %/ 8].[(3 * i + j) %% 8])
                        \ule W3.of_int 4) (iotared 0 256) ==> _); last by circuit.
@@ -342,7 +342,7 @@ lemma error_polynomial_decode_ll : islossless M.error_polynomial__decode.
 proof.
 proc; rcondt 1; 1: by auto.
 inline *; wp.
-by while true (inc - i); auto => /> /#.
+by while true (256 %/ 8 - 1 - i); auto => /> /#.
 qed.
 
 (* -------------------------------------------------------------------- *)
