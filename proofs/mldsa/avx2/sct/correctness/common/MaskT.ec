@@ -62,8 +62,7 @@ lemma shake256_squeeze_multiple_blocks_4xP (data : W8.t list Array4.t)
 proof.
 proc.
 sp.
-while (inc = 5
-    /\ 0 <= i <= 5
+while (0 <= i <= 5
     /\ state \sha3for Array4.map (mk_read (136 * i)) data
     /\ Array680.sub b0 0 (136 * i) = shake256_slice data.[0] 0 (136 * i)
     /\ Array680.sub b1 0 (136 * i) = shake256_slice data.[1] 0 (136 * i)
@@ -71,7 +70,7 @@ while (inc = 5
     /\ Array680.sub b3 0 (136 * i) = shake256_slice data.[3] 0 (136 * i)).
 - exlim i => i_.
   wp; ecall (shake256_squeezeblock4xP data i_).
-  skip => &hr |> hi0 _ hst hs0 hs1 hs2 hs3 hlt r hres hblk /=.
+  skip => &hr |> hi0 _ hst hs0 hs1 hs2 hs3; rewrite mask_blocks => hlt r hres hblk /=.
   move: (hblk 0 _) (hblk 1 _) (hblk 2 _) (hblk 3 _) => //= hb0 hb1 hb2 hb3.
   do! split; 1,2: smt().
   - by rewrite sub_window_catE 1:/# hs0
@@ -84,9 +83,9 @@ while (inc = 5
      (shake256_slice_cat_block data.[3] i{hr} r.`5 hi0 hb3).
 (* entry: nothing is read yet; exit: the five windows cover 680 bytes *)
 skip => &hr |> hst; split.
-- by rewrite mask_blocks; do! split; smt(size_shake256_slice size_eq0).
+- by do! split; smt(size_shake256_slice size_eq0).
 rewrite mask_blocks.
-move=> b00 b10 b20 b30 i0 state0 hge5 _ hi0 hi5 hrel h0 h1 h2 h3.
+move=> b00 b10 b20 b30 i0 state0 hge5 hi0 hi5 hrel h0 h1 h2 h3.
 have ->>: i0 = 5 by smt().
 split; first by exact hrel.
 move=> j hj0 hj4.
@@ -208,23 +207,23 @@ proof.
 proc.
 pose n := to_list rho_ ++ W2u8.to_list ds_.
 (* absorb, and set up the block counter *)
-seq 5 : (lanes_of state \sha3one mk_read 0 n /\ inc = 5 /\ i = 0).
-- by wp; ecall (shake256_absorb_66P rho_ ds_); auto => /> *; rewrite mask_blocks.
+seq 6 : (lanes_of state \sha3one mk_read 0 n /\ i = 0).
+- by wp; ecall (shake256_absorb_66P rho_ ds_); auto => /> *.
 (* the loop permutes, then squeezes block i into its 136-byte window *)
 seq 1 : (Array680.sub mask_encoded 0 680 = shake256_slice n 0 680).
-- while (inc = 5 /\ 0 <= i <= 5
+- while (0 <= i <= 5
       /\ lanes_of state \sha3one mk_read (136 * i) n
       /\ Array680.sub mask_encoded 0 (136 * i)
          = shake256_slice n 0 (136 * i)).
   + exlim i => i_.
     wp; ecall (shake256_squeezeblockP n i_).
-    skip => &hr |> hi0 _ hst hsub hlt [aux aux0] /= _ haux.
+    skip => &hr |> hi0 _ hst hsub; rewrite mask_blocks => hlt [aux aux0] /= _ haux.
     split; 1: smt().
     by rewrite sub_window_catE 1:/# hsub
        (shake256_slice_cat_block n i{hr} aux0 hi0 haux).
   (* entry: nothing squeezed yet; exit: five windows cover 680 bytes *)
   skip => &hr |> hst; split; 1: by smt(size_shake256_slice size_eq0).
-  move=> i0 me0 st0 hge5 hi0 hi5 hst0 hsub.
+  move=> i0 me0 st0; rewrite mask_blocks => hge5 hi0 hi5 hst0 hsub.
   by rewrite (: 680 = 136 * i0) 1:/# hsub.
 (* the decoder reads the first gamma1_enc bytes of the stream *)
 ecall (gamma1_decode_to_polynomial
@@ -275,7 +274,7 @@ proof.
 have hl : lvec = 4 \/ lvec = 5 \/ lvec = 7 by smt(param_sets).
 proc.
 (* the first batch fills windows 0-3 and advances the separator to ds0+4 *)
-seq 8 : (rho_prime = rho_ /\ domain_separator = ds0 + W16.of_int 4
+seq 11 : (rho_prime = rho_ /\ domain_separator = ds0 + W16.of_int 4
   /\ mask_ok rho_ ds0 mask 4).
 - wp; ecall (sample_mask_polynomial_4xP rho_ ds0).
   wp; skip => &hr [h1 h2]; split => // _ r hall.
@@ -350,14 +349,14 @@ hint solve 0 lossless : store_shake256_state_ll.
 lemma shake256_squeeze_multiple_blocks_4x_ll :
   islossless M.shake256_squeeze_multiple_blocks_4x.
 proof.
-proc; while true (inc - i); 2: by auto => /#.
+proc; while true (5 - i); 2: by auto; smt(mask_blocks).
 by move=> z; wp; call (: true); [islossless | auto => /#].
 qed.
 hint solve 0 lossless : shake256_squeeze_multiple_blocks_4x_ll.
 
 lemma sample_mask_polynomial_1x_ll : islossless M.__sample_mask_polynomial_1x.
 proof.
-proc; islossless; while true (inc - i); 2: by auto => /#.
+proc; islossless; while true (5 - i); 2: by auto; smt(mask_blocks).
 by move=> z; wp; call (: true); [islossless | auto => /#].
 qed.
 hint solve 0 lossless : sample_mask_polynomial_1x_ll.

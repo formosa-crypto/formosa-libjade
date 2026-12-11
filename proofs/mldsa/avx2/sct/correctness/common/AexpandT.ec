@@ -1429,15 +1429,15 @@ lemma sample____matrix_A_P (rho_ : rho) :
 ].
 proof.
 move=> hok; proc.
-seq  5 : #pre  ; first by auto.
+seq  7 : #pre  ; first by auto.
 seq  2 : (rho = rho_ /\ seed = rho).
 - auto => &hr |>; apply Array32.tP => i hi; rewrite initiE //= hi /=.
   rewrite WArray32.WArray32.get256E pack32bE 1:/# W32u8.Pack.initiE 1:/# /=.
   by rewrite /init8 WArray32.WArray32.initiE 1:/#.
 (* the chunks of four polynomials *)
-seq 3 : (rho = rho_ /\ seed = rho /\ A_valid_up_to rho matrix_A (4 * (kvec * lvec %/ 4))).
-- while (rho = rho_ /\ seed = rho /\ inc = kvec * lvec %/ 4
-    /\ 0 <= chunk <= inc
+seq 2 : (rho = rho_ /\ seed = rho /\ A_valid_up_to rho matrix_A (4 * (kvec * lvec %/ 4))).
+- while (rho = rho_ /\ seed = rho
+    /\ 0 <= chunk <= kvec * lvec %/ 4
     /\ A_valid_up_to rho matrix_A (4 * chunk)
   ); last by auto=> &hr |>; smt(gt0_k gt0_l).
   wp -1 => /=; cfold 1; kill -1; first by auto.
@@ -1540,11 +1540,11 @@ lemma sample____matrix_A_ll :
   islossless M.sample____matrix_A.
 proof.
 move=> hok; have hll := matrix_A____sample_4_polynomials_ll hok.
-proc; seq 10 : true => //; last first.
+proc; seq 11 : true => //; last first.
 + if; last by auto.
   wp; call hll.
   by while true (2 - lane); [move=> z; auto=> /# | auto => /#].
-wp; while true (inc - chunk).
+wp; while true (kvec * lvec %/ 4 - chunk).
 - move=> z; wp; call hll.
   by while true (4 - lane); [move=> z'; auto=> /# | auto=> /#].
 by auto=> /#.

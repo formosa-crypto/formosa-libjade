@@ -142,11 +142,11 @@ seq 0 3 : (#pre /\ decoded_offset{2} = 256*encoded_offset{2});
   1: by auto => /> &1 &2 ???????;rewrite /(`<<`) /= /#.
 
 (* Set Zero: 32 stores of eight zero coefficients *)
-seq 1 4 : (#pre /\
+seq 1 3 : (#pre /\
       (liftu_wpolykvec (kvec_unflatten256 hints{2})).[i{1}] = h{1}.[i{1}] /\
       wpoly_urng 2 (kvec_unflatten256 hints{2}).[i{1}]).
  + wp; conseq />;1:smt().
-   while {2} (0 <= k{2} <= 32 /\ inc{2} = 32 /\ zeros{2} = set0_256 /\
+   while {2} (0 <= k{2} <= 32 /\ zeros{2} = set0_256 /\
       0 <= encoded_offset{2} < kvec /\ decoded_offset{2} = encoded_offset{2} * n /\
      (forall (r : int),
         0 <= r < encoded_offset{2} =>
@@ -454,7 +454,7 @@ proc => /=.
 have hs := sig_encE; have h0 := ge0_hint_off.
 have hhb : 0 < hint_bytes by smt(gt0_k param_sets).
 (* Clear the hint area: 8 bytes at a time, then byte by byte *)
-seq 3 12 : (
+seq 3 10 : (
      wpolykvec_urng (kvec_unflatten256 hint_0{2}) 2
   /\ count_nonzero_coeffs_kvec _hint <= w_hint
   /\ h{1} = _hint
@@ -465,17 +465,17 @@ seq 3 12 : (
   /\ index{1} = 0 /\ hints_written{2} = 0 /\ i{1} = 0 /\ i{2} = 0
   /\ condition_row{2} = (i{2} < kvec)).
 + wp.
-  while {2} (8 * (hint_bytes %/ 8) <= k{2} <= hint_bytes /\ inc{2} = hint_bytes
+  while {2} (8 * (hint_bytes %/ 8) <= k{2} <= hint_bytes
     /\ (forall q, 0 <= q < k{2} => signature{2}.[hint_off + q] = W8.zero)
-    /\ touch_hint _signature signature{2}) (inc{2} - k{2}).
+    /\ touch_hint _signature signature{2}) (hint_bytes - k{2}).
   + move=> _ z; auto => /> &hr; rewrite hint_offE => h1 h2 H Ht hlt.
     do split; 1,2,5: smt().
     + move=> q q0 q1; rewrite get_setE 1:/#.
       by case (q = k{hr}) => [-> /= | hne]; [| rewrite ifF 1:/# H /#].
     by move=> k hk; rewrite get_setE 1:/# ifF 1:/# Ht.
-  wp; while {2} (0 <= k{2} <= inc{2} /\ inc{2} = hint_bytes %/ 8 /\ zero{2} = W64.zero
+  wp; while {2} (0 <= k{2} <= hint_bytes %/ 8 /\ zero{2} = W64.zero
     /\ (forall q, 0 <= q < 8 * k{2} => signature{2}.[hint_off + q] = W8.zero)
-    /\ touch_hint _signature signature{2}) (inc{2} - k{2}).
+    /\ touch_hint _signature signature{2}) (hint_bytes %/ 8 - k{2}).
   + move=> _ z; auto => /> &hr; rewrite hint_offE => h1 h2 H Ht hlt.
     do split; 1,2,5: smt().
     + move=> q q0 q1; rewrite initiE 1:/# /= WArray_sig_enc.get8_set64_directE 1,2:/#.
@@ -634,8 +634,8 @@ while (0 <= i <= kvec /\ condition_row = (i < kvec)) (kvec - i).
     wp; call __lane_signs_ll.
     by auto => />; smt(W64.to_uint_eq W64.to_uint0 W64.to_uint_cmp).
   by auto => /> /#.
-wp; while true (inc - k); 1: by move=> z; auto => /#.
-wp; while true (inc - k); 1: by move=> z; auto => /#.
+wp; while true (hint_bytes - k); 1: by move=> z; auto => /#.
+wp; while true (hint_bytes %/ 8 - k); 1: by move=> z; auto => /#.
 by auto => />; smt(gt0_k).
 qed.
 
@@ -689,10 +689,10 @@ proc => /=.
 wp.
 
 (* Copy commitment hash to beginning of signature *)
-seq 1 2 : (#pre /\ sigbytes{1} = to_list ct{1} /\
+seq 1 3 : (#pre /\ sigbytes{1} = to_list ct{1} /\
       forall k, 0<=k<ctilde => nth witness sigbytes{1} k =
             signature{2}.[k]).
-+ sp 1 0;while {2} (#pre /\ 0 <= i{2} <= ctilde /\ i{2} %% 16 = 0 /\
++ sp 1 1;while {2} (#pre /\ 0 <= i{2} <= ctilde /\ i{2} %% 16 = 0 /\
          forall k, 0<=k<i{2} => nth witness sigbytes{1} k =
             signature{2}.[k]).
   + have hc16 := ctilde16; have hsig := ctilde_sig.
