@@ -960,6 +960,92 @@ qed.
    
 (*************** End ExpandS CORRECTNESS BRIDGE ****************)
 
+(*************** Begin ExpandS LEAKAGE ****************)
+
+(* Leakage of RejBoundedPoly: the acceptance bit of every half-byte
+   candidate read on the stream, in order (the low half of a byte, then its
+   high half when a coefficient is still missing), up to the 256th
+   accepted one. The bits are a function of the stream only; the
+   implementation declassifies them, not the candidates. *)
+op accept_leak (bs : bool list) : leakage = [List (map (fun b => Int (b2i b)) bs)].
+
+(* RejBoundedPoly with its leakage *)
+module RejBoundedPolyL(XOF : XOF_RejBPoly) = {
+  proc sample(rho : Bytes66.t) : poly * leakage = {
+    var j,z,z0,z1,bs;
+    var a : poly;
+    a <- witness;
+    bs <- [];
+    XOF.init(rho);
+    j <- 0;
+    while (j < 256) {
+      z <@ XOF.next();
+      z0 <- CoeffFromHalfByte (to_uint z %% 16);
+      z1 <- CoeffFromHalfByte (to_uint z %/ 16);
+      bs <- rcons bs (z0 <> None);
+      if (z0 <> None) { a.[j] <- incoeff (oget z0); j <- j + 1; }
+      if (j < 256) { bs <- rcons bs (z1 <> None); }
+      if ((z1 <> None) && (j < 256)) { a.[j] <- incoeff (oget z1); j <- j + 1; }
+    }
+    return (a, accept_leak bs);
+  }
+}.
+
+(* ExpandS with its leakage: the leakages of the lvec + kvec polynomials,
+   in the order of the nonces *)
+module ExpandSL(XOF : XOF_RejBPoly) = {
+   proc sample(rho : Bytes64.t) : (polylvec * polykvec) * leakage = {
+      var si,r,rhop,l;
+      var s1 : polylvec;
+      var s2 : polykvec;
+      var sl : leakage;
+      s1 <- witness;
+      s2 <- witness;
+      sl <- Empty;
+      r <- 0;
+      while (r < lvec) {
+         rhop <- Bytes66.of_list (Bytes64.to_list rho ++ (IntegerToBytes r 2));
+         (si, l) <@ RejBoundedPolyL(XOF).sample(rhop);
+         s1 <- s1.[r <- si];
+         sl <- lcat sl l;
+         r <- r + 1;
+      }
+      r <- 0;
+      while (r < kvec) {
+         rhop <- Bytes66.of_list (Bytes64.to_list rho ++ (IntegerToBytes (r+lvec) 2));
+         (si, l) <@ RejBoundedPolyL(XOF).sample(rhop);
+         s2 <- s2.[r <- si];
+         sl <- lcat sl l;
+         r <- r + 1;
+      }
+      return ((s1,s2), sl);
+   }
+}.
+
+(* Forgetting the leakage gives RejBoundedPoly and ExpandS *)
+equiv RejBoundedPolyL_eq (XOF <: XOF_RejBPoly) :
+  RejBoundedPolyL(XOF).sample ~ RejBoundedPoly(XOF).sample :
+  ={rho, glob XOF} ==> res{1}.`1 = res{2} /\ ={glob XOF}.
+proof.
+proc; while (={j, a, glob XOF}).
+- by wp; call (: true); auto.
+by wp; call (: true); auto.
+qed.
+
+equiv ExpandSL_eq (XOF <: XOF_RejBPoly) :
+  ExpandSL(XOF).sample ~ ExpandS(XOF).sample :
+  ={rho, glob XOF} ==> res{1}.`1 = res{2} /\ ={glob XOF}.
+proof.
+proc.
+while (={r, rho, s1, s2, glob XOF}).
+- by wp; call (RejBoundedPolyL_eq XOF); auto.
+wp; while (={r, rho, s1, s2, glob XOF}).
+- by wp; call (RejBoundedPolyL_eq XOF); auto.
+by auto.
+qed.
+
+(*************** End ExpandS LEAKAGE ****************)
+
 
 module ExpandMask = {
    proc sample(rho : Bytes64.t, mu : int) : polylvec = {

@@ -1,6 +1,6 @@
 require import AllCore.
 from Spec require Spec87.
-require Mldsa87I BaseT PreludeT ErrorSamplerT KeygenT SignT VerifyT.
+require Mldsa87I BaseT PreludeT KeygenT SignT VerifyT.
 require Eta2T Gamma1Bits20T W1Bits4T.
 
 (* The generic theories of key generation, signing and verification, at
@@ -29,18 +29,11 @@ clone W1Bits4T.W1Bits4T as W1Bits4_87 with
   theory PR <- Prelude87
 proof *.
 
-(* the four-lane core of the error-vector sampler *)
-clone ErrorSamplerT.ErrorSamplerT as ErrorSampler87 with
-  theory B <- Base87,
-  theory PR <- Prelude87
-proof *.
-
 (* -------------------------------------------------------------------- *)
 clone KeygenT.KeygenT as Keygen87 with
   theory B <- Base87,
   theory PR <- Prelude87,
-  theory EP <- Eta2_87.EP,
-  theory EV <- ErrorSampler87.EV
+  theory EP <- Eta2_87.EP
 proof *.
 
 clone SignT.SignT as Sign87 with

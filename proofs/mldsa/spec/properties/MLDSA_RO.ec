@@ -180,6 +180,28 @@ module MLDSA_RO(H : BlockOracle, G : Oracle) = {
      return (sk,pk);
   }
 
+  (* keygen_derand with its leakage, as MLDSA.keygen_derand_leak *)
+  proc keygen_derand_leak(eps : Bytes32.t) : (BytesSK.t * BytesPK.t) * leakage = {
+     var sk,rho,rhop,_K,_A,al,s1,s2,ss,sl,t,t1,t0,pk,tr,epsp,bs,leakage;
+     epsp <- Bytes34.of_list (Bytes32.to_list eps ++ [W8.of_int kvec;W8.of_int lvec]);
+     bs <@ Squeeze(H).squeeze(Bytes34.to_list epsp, 128);
+     (rho,rhop,_K) <- ( Bytes32.of_list (take 32 bs)
+                      , Bytes64.of_list (take 64 (drop 32 bs))
+                      , Bytes32.of_list (drop 96 bs) );
+     leakage <- rho_leak rho;
+     (_A,al) <@ ExpandA(XOFA_O(G)).sample(rho);
+     (ss,sl) <@ ExpandSL(XOFS_O(H)).sample(rhop);
+     (s1,s2) <- ss;
+     leakage <- lcat leakage sl;
+     t <- invnttv (ntt_mulmxv _A (nttv s1)) + s2;
+     (t1,t0) <- Power2Round t;
+     pk <@ PkEncDec.pkEncode(rho,t1);
+     bs <@ Squeeze(H).squeeze(BytesPK.to_list pk, 64);
+     tr <- Bytes64.of_list bs;
+     sk <@ SkEncDec.skEncode(rho,_K,tr,s1,s2,t0);
+     return ((sk,pk), leakage);
+  }
+
   proc sign_derand(sk : BytesSK.t, m : W8.t list, coins : rnd_) : BytesSig.t option * leakage= {
      var rho,_K,tr,s1,s2,t0,s1h,s2h,t0h,_A,al,mu,rhopp,kappa,y,w,w1,ctl,ct,c,ch,cs1,
          cs2,z,r0,ct0,h,leakage,sigma,bct0,bs;
@@ -370,6 +392,28 @@ wp; while (={r, rho, s1, s2}); 1: by wp; call RejBoundedPoly_equiv; auto.
 by auto.
 qed.
 
+equiv RejBoundedPolyL_equiv :
+  RejBoundedPolyL(MLDSA_XOFS).sample ~ RejBoundedPolyL(XOFS_O(SHAKE256_O)).sample :
+  ={rho} ==> ={res}.
+proof.
+proc.
+while (={j, a, bs} /\ XOFS_state.seed{1} = Bytes66.to_list XOFS_O.seed{2}
+       /\ XOFS_state.pos{1} = XOFS_O.pos{2} /\ 0 <= XOFS_state.pos{1}).
++ inline *; auto => /> &2 *.
+  by rewrite SHAKE256_byte //= /#.
+by inline *; auto.
+qed.
+
+equiv ExpandSL_equiv :
+  ExpandSL(MLDSA_XOFS).sample ~ ExpandSL(XOFS_O(SHAKE256_O)).sample :
+  ={rho} ==> ={res}.
+proof.
+proc.
+while (={r, rho, s1, s2, sl}); 1: by wp; call RejBoundedPolyL_equiv; auto.
+wp; while (={r, rho, s1, s2, sl}); 1: by wp; call RejBoundedPolyL_equiv; auto.
+by auto.
+qed.
+
 equiv ExpandMask_equiv :
   ExpandMask.sample ~ ExpandMask_O(SHAKE256_O).sample :
   ={rho, mu} ==> ={res}.
@@ -419,6 +463,36 @@ wp; ecall{2} (Squeeze_SHAKE256_ph (BytesPK.to_list pk{2}) 64).
 wp; call (: true); 1: by sim.
 wp; call ExpandS_equiv; call ExpandA_equiv.
 wp; ecall{2} (Squeeze_SHAKE256_ph (Bytes34.to_list epsp{2}) 128).
+by auto.
+qed.
+
+lemma keygen_derand_leak_equiv :
+  equiv [ MLDSA(MLDSA_XOFA, MLDSA_XOFS, MLDSA_XOF_SIB, SIB_RO).keygen_derand_leak ~
+          MLDSA_RO(SHAKE256_O, SHAKE128_O).keygen_derand_leak :
+          ={eps} ==> ={res} ].
+proof.
+proc.
+wp; call (: true); 1: by sim.
+wp; ecall{2} (Squeeze_SHAKE256_ph (BytesPK.to_list pk{2}) 64).
+wp; call (: true); 1: by sim.
+wp; call ExpandSL_equiv; wp; call ExpandA_equiv.
+wp; ecall{2} (Squeeze_SHAKE256_ph (Bytes34.to_list epsp{2}) 128).
+by auto.
+qed.
+
+(* Forgetting the leakage gives keygen_derand *)
+equiv keygen_derand_leak_RO_eq (H <: BlockOracle {-XOFA_O, -XOFS_O}) (G <: Oracle {-XOFA_O, -XOFS_O, -H}) :
+  MLDSA_RO(H, G).keygen_derand_leak ~ MLDSA_RO(H, G).keygen_derand :
+  ={eps, glob H, glob G, glob XOFA_O, glob XOFS_O} ==>
+  res{1}.`1 = res{2} /\ ={glob H, glob G, glob XOFA_O, glob XOFS_O}.
+proof.
+proc.
+wp; call (: true); 1: by sim.
+wp; call (: ={glob H}); 1: by sim.
+wp; call (: true); 1: by sim.
+wp; call (ExpandSL_eq (XOFS_O(H))); wp.
+call (: ={glob G, glob XOFA_O}); 1: by sim.
+wp; call (: ={glob H}); 1: by sim.
 by auto.
 qed.
 

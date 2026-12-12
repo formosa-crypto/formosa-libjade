@@ -74,7 +74,7 @@ proc change ^while.2: { ti <- if (0 <= (10*i+8)*8 <= 160*8-16) then BSWAS_160u8_
 cfold 5.
 unroll for ^while.
 cfold ^i<-.
-wp -2.
+wp -1.
 
 conseq (: _ ==> rp = BSWA_256u16.init (fun i =>
      decompress5_circuit (W5.init (fun (j : int) => _a.[(i*5 + j) %/ 8].[(i*5 + j) %% 8])))); last
@@ -160,7 +160,7 @@ proc change ^while{2}.19 : { rp <- if (0 <= (20*i+16)*8 <= 8*160-32) then BSWAS_
 cfold 13.
 do 2!(unroll for ^while).
 cfold ^i0<-.
-wp -3.
+wp -2.
 
 conseq (: a = _aw /\
    Array256.all (fun bv => W16.zero \sle bv /\ bv \slt (of_int (2 * 3329))) a
@@ -199,7 +199,7 @@ abbrev encode11_vec (a : ipolyvec) : W8.t Array1408.t = Array1408.of_list W8.zer
 
 lemma polyvec_decompress_du11_ll :
    islossless Jkem_avx2.M.__i_polyvec_decompress_du11.
-by proc;inline *;unroll for ^while; do 4!(cfold ^inc<-; unroll for ^while);auto.
+by proc;inline *;unroll for ^while; do 4!(unroll for ^while);auto.
 qed.
 (********** BEGIN BDEP PROOF OF DECOMPRESS **************)
 
@@ -230,10 +230,9 @@ proc change ^while.^while.10 : {r <- if (0 <= (32*(16*k+i))*8 <= 16*1024-256) th
 1: by auto; move => &1 &2 [#] -> -> -> ->; case (0 <= (32*(16*k{2}+i{2}))*8 <= 16*1024-256); [ move
   => ?; rewrite BSWAS_1024u16_256_slicesetE // | by auto ].
 unroll for ^while.
-cfold ^inc<-.
 do 4!(unroll for ^while).
 cfold ^i<-.
-wp -3.
+wp -2.
 
 conseq (: rp = BSWA_1568u8.init (fun i => if i < 1408 then _aw.[i] else rp.[i])
         ==>
@@ -274,7 +273,6 @@ lemma polyvec_decompress_du11_corr (_aw : W8.t Array1408.t):
 
 module AuxCompress11 = {
  proc __i_polyvec_compress(rp : W8.t Array1410.t, a : W16.t Array1024.t) : W8.t Array1410.t = {
-    var inc : int;
     var v : W256.t;
     var v8 : W256.t;
     var off : W256.t;
@@ -301,9 +299,8 @@ module AuxCompress11 = {
     sllvdidx <- VPBROADCAST_4u64 pvc_sllvdidx_s_du11;
     srlvqidx <- get256 (WArray32.init64 (fun (i_0 : int) => pvc_srlvqidx_du11.[i_0])) 0;
     shufbidx <- get256 (WArray32.init8 (fun (i_0 : int) => pvc_shufbidx_s_du11.[i_0])) 0;
-    inc <- 4 * 256 %/ 16;
     i <- 0;
-    while (i < inc){
+    while (i < 4 * 256 %/ 16){
       f0 <- get256 (WArray2048.init16 (fun (i_0 : int) => a.[i_0])) i;
       f1 <- VPMULL_16u16 f0 v8;
       f2 <- VPADD_16u16 f0 off;
@@ -370,15 +367,15 @@ proc change ^while.^while.9: { rp0 <- if (0 <= (32*i1)*8 <= 256*16-256) then
   rewrite BSWAS_256u16_256_slicesetE // | by auto ].
 proc change ^while.6: { r <- BSWA_1024u16.init (fun (i_0 : int) => if 256 * i0 <= i_0 < 256 * i0 +
   256 then aux.[i_0 - 256 * i0] else r.[i_0]);};1: by auto.
-proc change 5: {v <- BSWAS_16u16_256.sliceget jvx16 0;}; 1: by auto; move => &1 &2 ?; rewrite
+proc change 6: {v <- BSWAS_16u16_256.sliceget jvx16 0;}; 1: by auto; move => &1 &2 ?; rewrite
   BSWAS_16u16_256_slicegetE /#.
 proc change ^while{2}.1: {f0 <- if (0 <= (32*i)*8 <= 16*1024-256) then BSWAS_1024u16_256.sliceget a
   ((32*i)*8) else get256_direct (WArray2048.init16 (fun (i_0 : int) => a.[i_0])) (32*i) ;};
 1: by auto; move => &1 &2 [#] -> ->; case (0 <= (32*i{2})*8 <= 16*1024-256); [ move => ?; rewrite
   BSWAS_1024u16_256_slicegetE /# | by auto ].
-proc change 12: { srlvqidx <- BSWAS_4u64_256.sliceget pvc_srlvqidx_du11 0; }; 1: by auto; move => &1
+proc change 13: { srlvqidx <- BSWAS_4u64_256.sliceget pvc_srlvqidx_du11 0; }; 1: by auto; move => &1
   &2 ?; rewrite BSWAS_4u64_256_slicegetE /#.
-proc change 13: { shufbidx <- BSWAS_32u8_256.sliceget pvc_shufbidx_s_du11 0;}; 1: by auto; move =>
+proc change 14: { shufbidx <- BSWAS_32u8_256.sliceget pvc_shufbidx_s_du11 0;}; 1: by auto; move =>
   &1 &2 ?; rewrite BSWAS_32u8_256_slicegetE /#.
 proc change ^while{2}.27 : {rp <- if (0 <= 22*i*8 <= 8*1410-128) then BSWAS_1410u8_128.sliceset rp
   (22*i*8) t0 else Array1410.init (WArray1410.get8 (WArray1410.set128_direct (WArray1410.init8 (fun
@@ -393,11 +390,10 @@ proc change ^while{2}.28 : {rp <- if (0 <= (22*i+16)*8 <= 8*1410-64) then BSWAS_
   
 unroll for ^while.
 do 4!(unroll for ^while).
-cfold ^inc<-.
 unroll for ^while.
 cfold ^i0<-. 
 cfold ^i1<-. 
-wp -4. 
+wp -3.
 
 conseq (: a = _aw /\
    Array1024.all (fun bv => W16.zero \sle bv /\ bv \sle (of_int (2 * 3329))) a
@@ -474,8 +470,6 @@ seq 1 1 : (={rp,a} /\ pos_boundvecn_cxq a{1} 0 1024 1).
   move : Hrr12i; rewrite -Hrr22i -eq_incoeff.  
   by rewrite !modz_small ?qE /= 1,2:/# to_uint_eq /#.
 
-cfold {1} ^inc<-. 
-cfold {2} ^inc<-. 
 sp 9 9.
 wp;while (#pre /\ ={i} /\ 0 <= i{1} <=64); last by auto.
 wp -1 -1; conseq (: _ ==> ={rp}); 1: by auto => /#.

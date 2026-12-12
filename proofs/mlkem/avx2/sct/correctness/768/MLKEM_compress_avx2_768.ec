@@ -64,7 +64,7 @@ proc change ^while.8 : { rp <- if (0 <= (32*i)*8 <= 256*16-256) then BSWAS_256u1
 cfold 9.
 unroll for ^while.
 cfold ^i<-.
-wp -2.
+wp -1.
 conseq (: _ ==> rp = BSWA_256u16.init (fun i =>
      decompress4_circuit (W4.init (fun (j : int) => _a.[i %/ 2].[i %% 2 * 4 + j])))); last  by
        circuit.
@@ -154,7 +154,7 @@ proc change ^while{2}.23 : { rp <- if (0 <= 32*i*8 <= 8*128-256) then BSWAS_128u
 cfold 13.
 do 2!(unroll for ^while).
 cfold ^i0<-.
-wp -3.
+wp -2.
 
 conseq (: a = _aw /\
    Array256.all (fun bv => W16.zero \sle bv /\ bv \slt (of_int (2 * 3329))) a
@@ -192,7 +192,7 @@ abbrev encode10_vec (a : ipolyvec) : W8.t Array960.t = Array960.of_list W8.zero 
 
 lemma polyvec_decompress_du10_ll :
    islossless Jkem_avx2.M.__i_polyvec_decompress_du10.
-by proc;inline *;unroll for ^while; do 3!(cfold ^inc<-; unroll for ^while);auto.
+by proc;inline *;unroll for ^while; do 3!(unroll for ^while);auto.
 qed.
 (********** BEGIN BDEP PROOF OF DECOMPRESS **************)
 
@@ -215,10 +215,9 @@ proc change ^while.^while.8 : {r <- if (0 <= (32*(16*k+i))*8 <= 16*768-256) then
 1: by auto; move => &1 &2 [#] -> -> -> ->; case (0 <= (32*(16*k{2}+i{2}))*8 <= 16*768-256); [ move
   => ?; rewrite BSWAS_768u16_256_slicesetE // | by auto ].
 unroll for ^while.
-cfold ^inc<-.
 do 3!(unroll for ^while).
 cfold ^i<-.
-wp -3.
+wp -2.
 
 conseq (: rp = BSWA_1088u8.init (fun i => if i < 960 then _aw.[i] else rp.[i])
         ==>
@@ -260,7 +259,6 @@ lemma polyvec_decompress_du10_corr (_aw : W8.t Array960.t):
 module AuxCompress10 = {
 
 proc __i_polyvec_compress(rp : W8.t Array960.t, a : W16.t Array768.t) : W8.t Array960.t = {
-    var inc : int;
     var x16p : W16.t Array16.t;
     var v : W256.t;
     var v8 : W256.t;
@@ -287,9 +285,8 @@ proc __i_polyvec_compress(rp : W8.t Array960.t, a : W16.t Array768.t) : W8.t Arr
     shift2 <- VPBROADCAST_4u64 pvc_shift2_s_du10;
     sllvdidx <- VPBROADCAST_4u64 pvc_sllvdidx_s_du10;
     shufbidx <- get256 (WArray32.init8 (fun (i_0 : int) => pvc_shufbidx_s_du10.[i_0])) 0;
-    inc <- 3 * 256 %/ 16;
     i <- 0;
-    while (i < inc){
+    while (i < 3 * 256 %/ 16){
       f0 <- get256 (WArray1536.init16 (fun (i_0 : int) => a.[i_0])) i;
       f1 <- VPMULL_16u16 f0 v8;
       f2 <- VPADD_16u16 f0 off;
@@ -325,7 +322,7 @@ proc __i_polyvec_compress(rp : W8.t Array960.t, a : W16.t Array768.t) : W8.t Arr
 }.
 
 lemma auxcompress10_ll : islossless AuxCompress10.__i_polyvec_compress.
-proc. cfold 12. unroll for ^while; wp => /=. 
+proc. unroll for ^while; wp => /=.
 inline *;unroll for ^while; do 3!(unroll for ^while);auto.
 qed.
 
@@ -350,13 +347,13 @@ proc change ^while.^while.9: { rp0 <- if (0 <= (32*i1)*8 <= 256*16-256) then
   rewrite BSWAS_256u16_256_slicesetE // | by auto ].
 proc change ^while.6: { r <- BSWA_768u16.init (fun (i_0 : int) => if 256 * i0 <= i_0 < 256 * i0 +
   256 then aux.[i_0 - 256 * i0] else r.[i_0]);};1: by auto.
-proc change 7: { v <- BSWAS_16u16_256.sliceget x16p 0;}; 1: by auto; move => &1 &2 ?; rewrite
+proc change 8: { v <- BSWAS_16u16_256.sliceget x16p 0;}; 1: by auto; move => &1 &2 ?; rewrite
   BSWAS_16u16_256_slicegetE /#.
 proc change ^while{2}.1: {f0 <- if (0 <= (32*i)*8 <= 768*16-256) then BSWAS_768u16_256.sliceget a
   ((32*i)*8) else get256_direct (WArray1536.init16 (fun (i_0 : int) => a.[i_0])) (32*i) ;};
 1: by auto; move => &1 &2 [#] -> ->; case (0 <= (32*i{2})*8 <= 768*16-256); [ move => ?; rewrite
   BSWAS_768u16_256_slicegetE /# | by auto ].
-proc change 14: { shufbidx <- BSWAS_32u8_256.sliceget pvc_shufbidx_s_du10 0;}; 1: by auto; move =>
+proc change 15: { shufbidx <- BSWAS_32u8_256.sliceget pvc_shufbidx_s_du10 0;}; 1: by auto; move =>
   &1 &2 ?; rewrite BSWAS_32u8_256_slicegetE /#.
 proc change ^while{2}.19 : { rp <- if (0 <= 20*i*8 <= 8*960-128) then BSWAS_960u8_128.sliceset rp
   (20*i*8) t0 else Array960.init (WArray960.get8 (WArray960.set128_direct (WArray960.init8 (fun (i_0
@@ -371,11 +368,10 @@ proc change ^while{2}.20 : { rp <- if (0 <= (20*i+16)*8 <= 8*960-32) then BSWAS_
   rewrite /VPEXTR_32 /truncateu32 to_uint_eq /= bits32_div // ] | by auto ].
 unroll for ^while.
 do 3!(unroll for ^while).
-cfold ^inc<-.
 unroll for ^while.
 cfold ^i0<-. 
 cfold ^i1<-. 
-wp -4.
+wp -3.
 
 conseq (: a = _aw /\
    Array768.all (fun bv => W16.zero \sle bv /\ bv \slt (of_int (2 * 3329))) a
@@ -409,7 +405,7 @@ lemma auxcompress10_corr (_aw : W16.t Array768.t):
   by conseq auxcompress10_ll (auxcompress10_corr_h _aw).
 
 lemma polyvec_compress_du10_ll : islossless Jkem_avx2.M.__i_polyvec_compress_du10.
-proc. cfold 12. unroll for ^while; wp => /=. 
+proc. unroll for ^while; wp => /=.
 inline *;unroll for ^while; do 3!(unroll for ^while);auto.
 qed.
 
@@ -446,8 +442,6 @@ seq 2 2 : (={rp,a} /\ pos_boundvecn_cxq a{1} 0 768 1).
   move : Hrr12i; rewrite -Hrr22i -eq_incoeff.  
   by rewrite !modz_small ?qE /= 1,2:/# to_uint_eq /#.
 
-cfold {1} ^inc<-. 
-cfold {2} ^inc<-. 
 sp 9 9.
 wp;while (#pre /\ ={i} /\ 0 <= i{1} <=64); last by auto.
 wp -1 -1; conseq (: _ ==> ={rp}); 1: by auto => /#.

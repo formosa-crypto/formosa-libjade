@@ -56,7 +56,8 @@ concurrency:
   cancel-in-progress: true
 
 # The bench shell has jasmin (jasminc, jasmin-ct), a pinned C toolchain and
-# Valgrind; the extraction shell adds the jasmin2ec of the safety models.
+# Valgrind; the extraction shell adds the jasmin2ec of Jasmin main (the
+# correctness models) and the one of the safety models.
 # --impure lets the flake's easycrypt pin-depends resolve (these jobs never
 # build it, but the solver sees it). A pull request is checked at its head
 # commit, the commit its record is for.

@@ -428,7 +428,7 @@ qed.
 
 lemma polynomial____double_16_ll : islossless M.polynomial____double_16.
 proof.
-proc; while (inc = 16) (inc - i); 1: by move=> z; auto => /#.
+proc; while true (16 - i); 1: by move=> z; auto => /#.
 by auto => /#.
 qed.
 
@@ -437,7 +437,7 @@ lemma polynomial____double_16_correct (_s : W32.t Array256.t) :
     polynomial = _s /\ wpoly_srng Eta Eta _s ==> doubled16_of res _s ].
 proof.
 proc.
-while (0 <= i <= 16 /\ inc = 16 /\ zeros = set0_256 /\ polynomial = _s
+while (0 <= i <= 16 /\ zeros = set0_256 /\ polynomial = _s
   /\ wpoly_srng Eta Eta _s
   /\ forall t, 0 <= t < 16 * i =>
           W16.to_sint (PW256.lane16 doubled t) = - W32.to_sint _s.[t]
@@ -478,7 +478,7 @@ proof. by conseq polynomial____double_16_ll (polynomial____double_16_correct _s)
 
 lemma polynomial____double_32_ll : islossless M.polynomial____double_32.
 proof.
-proc; while (inc = 32) (inc - i); 1: by move=> z; auto => /#.
+proc; while true (32 - i); 1: by move=> z; auto => /#.
 by auto => /#.
 qed.
 
@@ -487,7 +487,7 @@ lemma polynomial____double_32_correct (_s : W32.t Array256.t) :
     polynomial = _s /\ wpoly_srng 4095 4096 _s ==> doubled32_of res _s ].
 proof.
 proc.
-while (0 <= i <= 32 /\ inc = 32 /\ zeros = set0_256 /\ polynomial = _s
+while (0 <= i <= 32 /\ zeros = set0_256 /\ polynomial = _s
   /\ wpoly_srng 4095 4096 _s
   /\ forall t, 0 <= t < 8 * i =>
           W32.to_sint doubled.[t] = - W32.to_sint _s.[t]

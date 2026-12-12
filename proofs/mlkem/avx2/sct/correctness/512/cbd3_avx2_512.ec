@@ -47,7 +47,7 @@ proc change 11 : { shufbidx <- BSWAS_32u8_256.sliceget cbd_jshufbidx 0; }.
 + auto => &1 &2 _; have := BSWAS_32u8_256_slicegetE 0 cbd_jshufbidx _; 1: done.
   by move=> h; rewrite (: 0 = 0 * 8) // -h.
 cfold 12. unroll for ^while. cfold ^i<-.
-wp -2.
+wp -1.
 conseq (: _ ==> rp = BSWA_256u16.init (fun i =>
   cbd3_circuit (W6.init (fun j => buf.[(6 * i + j) %/ 8].[(6 * i + j) %% 8])))).
 + by move=> &hr /= -> r ->.
