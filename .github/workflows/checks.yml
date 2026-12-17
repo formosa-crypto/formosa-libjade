@@ -8,12 +8,16 @@ name: checks
 #  - extraction: the committed models are the jasmin2ec extraction of src/,
 #    the committed assembly (asm/) its jasminc compilation;
 #  - kat-memcheck: the known-answer tests of bench/vectors, then Valgrind's
-#    memcheck (x86-64 + AVX2 runners).
+#    memcheck (x86-64 with AVX2).
 # The results make one record per commit (checks.py merge), added
 # to the results repo by the publish job below, for main and for pull
 # requests. A commit whose tree a successful run already checked (a
 # rebase that changes no file, a rebase merge) reuses that run's record
 # instead, except in a manual run: the toolchain is the flake's, in the tree.
+#
+# The checks run on GitHub-hosted runners (ubuntu-latest), one job per
+# check. The toolchain of flake.nix is built once, by the toolchain job,
+# and passed to the other jobs as a cache of the Nix store.
 #
 # Security: a PR from this repo runs on every push, with its own version of
 # this workflow (pull_request): its author can write to the repo anyway. A
@@ -21,10 +25,12 @@ name: checks
 # when a maintainer, once the PR is reviewed, adds the label "safe to test",
 # and then at the commit it had when labelled; a push to the fork removes
 # the label (safe-to-test.yml). The pull_request runs of a fork's PR do
-# nothing; the fork can edit this workflow, but such a run has no secrets
-# and a read-only token, and the self-hosted machines refuse it
-# (.github/runner/job-started.sh). actions/checkout fetches a fork's code
-# only with allow-unsafe-pr-checkout, true in the runs of that label only.
+# nothing; the fork can edit this workflow, but such a run has no secrets,
+# a read-only token and a cache of its own, which no other run restores.
+# actions/checkout fetches a fork's code only with allow-unsafe-pr-checkout,
+# true in the runs of that label only. Such a run saves the Nix store it
+# builds in the cache of main, under the key of its own toolchain files:
+# the review before the label covers them as it covers the rest of the code.
 # The deploy key of the results repo is only used by the publish job, which
 # runs no checked code.
 
@@ -56,10 +62,10 @@ concurrency:
   cancel-in-progress: true
 
 # The bench shell has jasmin (jasminc, jasmin-ct), a pinned C toolchain and
-# Valgrind; the extraction shell adds the jasmin2ec of the safety models.
-# --impure lets the flake's easycrypt pin-depends resolve (these jobs never
-# build it, but the solver sees it). A pull request is checked at its head
-# commit, the commit its record is for.
+# Valgrind; the extraction shell has jasmin and the jasmin2ec of the safety
+# models. --impure lets the flake's easycrypt pin-depends resolve (these
+# jobs never build it, but the solver sees it). A pull request is checked at
+# its head commit, the commit its record is for.
 env:
   NIX_CONFIG: 'experimental-features = nix-command flakes'
   BENCHDEV: nix develop .#bench --impure --command
@@ -98,10 +104,62 @@ jobs:
           marker: checks-ok-{tree}
           lookup: ${{ github.event_name != 'workflow_dispatch' }}
 
-  ct:
+  # The toolchain of the bench and extraction shells, in the Nix store,
+  # cached under a key made of the files it is built from: the long job on
+  # a new key. A push to main runs this job even when it reuses the record
+  # of an earlier run: a PR restores the caches of main and its own only,
+  # and the run of a rebase merge would otherwise never save the toolchain
+  # where the PRs find it.
+  toolchain:
     needs: earlier
-    if: needs.earlier.result == 'success' && !needs.earlier.outputs.run
-    runs-on: [self-hosted, linux, proofs]
+    if: >-
+      needs.earlier.result == 'success' &&
+      (!needs.earlier.outputs.run || github.event_name == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ env.HEAD }}
+          allow-unsafe-pr-checkout: ${{ github.event.label.name == 'safe to test' }}
+          submodules: false
+          persist-credentials: false
+
+      - name: Cache key
+        id: key
+        env:
+          FILES: ${{ hashFiles('flake.nix', 'flake.lock', 'formosa-libjade.opam', '.ocaml-version') }}
+        run: echo "key=checks-toolchain-$RUNNER_OS-$FILES" >> "$GITHUB_OUTPUT"
+
+      # The build of the OCaml packages needs more than the free space of
+      # the runner's disk.
+      - name: Disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+
+      - uses: cachix/install-nix-action@v32.1.0
+
+      # Saved at the end of the job, after a garbage collection that keeps
+      # the closures of the two development shells only (the profiles below
+      # are roots).
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: ${{ steps.key.outputs.key }}
+          gc-max-store-size-linux: 0
+
+      - name: Toolchain
+        run: |
+          nix develop .#bench --impure --profile "$RUNNER_TEMP/bench-shell" --command true
+          nix develop .#extraction --impure --profile "$RUNNER_TEMP/extraction-shell" --command true
+
+  ct:
+    needs: [earlier, toolchain]
+    if: ${{ !needs.earlier.outputs.run }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -112,8 +170,13 @@ jobs:
           submodules: false
           persist-credentials: false
 
-      - name: Toolchain
-        run: $BENCHDEV true
+      - uses: cachix/install-nix-action@v32.1.0
+
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: ${{ needs.toolchain.outputs.key }}
+          fail-on: primary-key.miss
+          save: false
 
       - name: CT and SCT
         run: $BENCHDEV python3 -I scripts/checks.py ct checks/ct.jsonl
@@ -126,9 +189,9 @@ jobs:
           path: checks/ct.jsonl
 
   extraction:
-    needs: earlier
-    if: needs.earlier.result == 'success' && !needs.earlier.outputs.run
-    runs-on: [self-hosted, linux, proofs]
+    needs: [earlier, toolchain]
+    if: ${{ !needs.earlier.outputs.run }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -139,8 +202,13 @@ jobs:
           submodules: false
           persist-credentials: false
 
-      - name: Toolchain
-        run: $XDEV true
+      - uses: cachix/install-nix-action@v32.1.0
+
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: ${{ needs.toolchain.outputs.key }}
+          fail-on: primary-key.miss
+          save: false
 
       - name: Extracted models and assembly
         run: $XDEV python3 -I scripts/checks.py extraction checks/extraction.jsonl
@@ -153,9 +221,9 @@ jobs:
           path: checks/extraction.jsonl
 
   kat-memcheck:
-    needs: earlier
-    if: needs.earlier.result == 'success' && !needs.earlier.outputs.run
-    runs-on: [self-hosted, linux, x64]
+    needs: [earlier, toolchain]
+    if: ${{ !needs.earlier.outputs.run }}
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - name: Checkout
@@ -166,8 +234,13 @@ jobs:
           submodules: false
           persist-credentials: false
 
-      - name: Toolchain
-        run: $BENCHDEV true
+      - uses: cachix/install-nix-action@v32.1.0
+
+      - uses: nix-community/cache-nix-action@v7.0.2
+        with:
+          primary-key: ${{ needs.toolchain.outputs.key }}
+          fail-on: primary-key.miss
+          save: false
 
       - name: KAT and memcheck
         run: $BENCHDEV python3 -I scripts/checks.py kat-memcheck checks/kat-memcheck.jsonl
@@ -185,8 +258,10 @@ jobs:
   # which GitHub deletes after the retention period. Or the record of the
   # earlier run on the same tree, rewritten for this commit.
   record:
-    needs: [earlier, ct, extraction, kat-memcheck]
-    if: ${{ !cancelled() && needs.earlier.result == 'success' }}
+    needs: [earlier, toolchain, ct, extraction, kat-memcheck]
+    if: >-
+      !cancelled() && needs.earlier.result == 'success' &&
+      (needs.earlier.outputs.run || needs.toolchain.result == 'success')
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -234,7 +309,7 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
           JOB_LOGS: logs
         run: |
-          JOBS=$(printf '%s' "$NEEDS" | jq -c 'del(.earlier)') \
+          JOBS=$(printf '%s' "$NEEDS" | jq -c 'del(.earlier, .toolchain)') \
             python3 -I scripts/checks.py merge checks.json checks/*.jsonl
       - uses: actions/upload-artifact@v7
         with:
@@ -287,9 +362,9 @@ jobs:
 
   # Add the record to the results repo
   # (https://github.com/formosa-crypto/formosa-libjade-results): pushes to main
-  # go to main's history, runs of PRs to the PR's own space. A separate job on
-  # a GitHub-hosted runner: it only downloads the record, so the deploy key
-  # never reaches a self-hosted machine nor shares a job with the checks.
+  # go to main's history, runs of PRs to the PR's own space. A separate job:
+  # it only downloads the record, so the deploy key never shares a job with
+  # the checks.
   publish:
     needs: record
     if: >-

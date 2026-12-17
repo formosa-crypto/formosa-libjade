@@ -1,8 +1,8 @@
 name: safe-to-test
 
-# A fork's pull request runs on the self-hosted machines only once a maintainer
-# has reviewed it and added the label "safe to test" (bench.yml, checks.yml,
-# proofs.yml), at the commit it had then. A push to the fork removes the label,
+# A fork's pull request runs its code in the bench, checks and proofs
+# workflows only once a maintainer has reviewed it and added the label "safe
+# to test", at the commit it had then. A push to the fork removes the label,
 # so that new commits run only once reviewed and labelled again. This job runs
 # no code of the pull request.
 

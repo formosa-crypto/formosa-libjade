@@ -1,8 +1,9 @@
 name: bench
 
-# Runs the cycle benchmark on a self-hosted runner (label "bench") and publishes
-# the report to the workflow run's Job Summary. See .github/runner/README.md for runner
-# provisioning and the public-repo security model. A machine that already
+# Runs the cycle benchmark on the self-hosted bench machines (labels
+# bench-<microarchitecture>) and publishes the report to the workflow run's Job
+# Summary. See .github/runner/README.md for runner provisioning and the
+# public-repo security model. A machine that already
 # benchmarked the commit's tree in a successful run (a rebase that changes no
 # file, a rebase merge) reuses that run's report instead, except in a manual
 # run: the toolchain is the flake's, in the tree.
@@ -61,10 +62,10 @@ jobs:
   # label only.
   earlier:
     if: >-
-      github.event_name != 'pull_request_target' ||
-      (github.event.action != 'labeled' &&
+      !github.event.pull_request ||
+      (github.event_name == 'pull_request' &&
        github.event.pull_request.head.repo.full_name == github.repository) ||
-      (github.event.action == 'labeled' && github.event.label.name == 'safe to test' &&
+      (github.event_name == 'pull_request_target' && github.event.label.name == 'safe to test' &&
        github.event.pull_request.head.repo.full_name != github.repository)
     runs-on: ubuntu-latest
     permissions:

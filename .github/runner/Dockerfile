@@ -1,4 +1,4 @@
-# Containerized self-hosted GitHub Actions runner (bench and proofs workflows).
+# Containerized self-hosted GitHub Actions runner (bench workflow).
 #
 # The image carries only the runner agent and basic system tooling (git,
 # curl/jq for the entrypoint, taskset). The build toolchain is NOT in the
@@ -12,19 +12,18 @@ FROM ubuntu:22.04
 
 ENV DEBIAN_FRONTEND=noninteractive
 # git for actions/checkout (submodules), curl/jq for the entrypoint and the
-# agent download below, util-linux for taskset (bench core pinning),
-# openssh-client for git-over-ssh pushes (the proofs sunburst publish step).
+# agent download below, util-linux for taskset (bench core pinning).
 RUN apt-get update && apt-get install -y --no-install-recommends \
-        git curl jq ca-certificates util-linux openssh-client \
+        git curl jq ca-certificates util-linux \
     && rm -rf /var/lib/apt/lists/*
 
 # The runner agent must not run as root; use a dedicated unprivileged user.
 RUN useradd -m runner
 WORKDIR /home/runner
 
-# Fetch the latest runner agent for the build machine's architecture (x64 on
-# the bench hosts, arm64 in an Apple-silicon VM; it self-updates on connect
-# anyway), install its OS dependencies, then hand ownership to the runner user.
+# Fetch the latest runner agent for the build machine's architecture (it
+# self-updates on connect anyway), install its OS dependencies, then hand
+# ownership to the runner user.
 RUN set -eux; \
     case "$(uname -m)" in \
       x86_64)  arch=x64 ;; \
