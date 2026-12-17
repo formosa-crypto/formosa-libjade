@@ -5,6 +5,11 @@ name: safe-to-test
 # to test", at the commit it had then. A push to the fork removes the label,
 # so that new commits run only once reviewed and labelled again. This job runs
 # no code of the pull request.
+#
+# GitHub blocks pull_request_target by default in a public repository; the
+# repository's Actions policy "pull_request_target of the fork gate" allows
+# it for this workflow and the three above (see .github/runner/README.md,
+# "Security model").
 
 on:
   pull_request_target:
