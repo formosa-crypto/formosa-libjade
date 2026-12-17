@@ -203,18 +203,7 @@ qed.
 
 (* -------------------------------------------------------------------- *)
 (* Decoding the declassified values of the spec trace                   *)
-op decl_int (d : Leakage.decl) : int =
-  with d = Leakage.Int x => x
-  with d = Leakage.List _ => 0.
-
-op decl_list (d : Leakage.decl) : Leakage.decl list =
-  with d = Leakage.Int _ => []
-  with d = Leakage.List l => l.
-
-op bytes_of (d : Leakage.decl) : W8.t list =
-  map (fun x => W8.of_int (decl_int x)) (decl_list d).
-
-op pat_of (d : Leakage.decl) : bool list = map (fun x => decl_int x <> 0) (decl_list d).
+op pat_of (d : Leakage.decl) : bool list = map (fun x => Leakage.decl_to_int x <> 0) (Leakage.decl_list d).
 
 (* -------------------------------------------------------------------- *)
 (* The trace of the code as a function of the spec trace and output:    *)
@@ -250,12 +239,6 @@ qed.
 
 (* -------------------------------------------------------------------- *)
 (* The trace of the specification, decoded                              *)
-lemma bytes_ofE (l : W8.t list) : bytes_of (bytes_decl l) = l.
-proof.
-rewrite /bytes_of /bytes_decl /= -map_comp.
-by rewrite (eq_map _ idfun) ?map_id // => b; rewrite /(\o) /= W8.to_uintK.
-qed.
-
 lemma pat_ofE (p : bool list) :
   pat_of (Leakage.List (map (fun b => Leakage.Int (b2i b)) p)) = p.
 proof.

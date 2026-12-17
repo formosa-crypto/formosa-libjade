@@ -68,10 +68,6 @@ qed.
 
 (* -------------------------------------------------------------------- *)
 (* The trace of the batches                                             *)
-lemma map_iota_shift ['a] (g : int -> 'a) (k m : int) :
-  map (fun i => g (k + i)) (iota_ 0 m) = map g (iota_ k m).
-proof. by rewrite -{2}(addz0 k) (iota_addl k 0) -map_comp. qed.
-
 (* the batches of the parameter sets                                    *)
 lemma ev_leak8 (f : int -> bool list) :
   ev_leak (map f (iota_ 0 8)) = lanes_leak (map f (iota_ 0 4)) ++ lanes_leak (map f (iota_ 4 4)).
@@ -126,8 +122,8 @@ lemma lanes_mapE (rho_ : W8.t Array64.t) (ds0 n : int) :
   map (fun i => lpat (to_list rho_ ++ W2u8.to_list (W16.of_int ds0 + W16.of_int i))) (iota_ 0 n)
   = map (fun r => lpat (to_list rho_ ++ W2u8.to_list (W16.of_int r))) (iota_ ds0 n).
 proof.
-rewrite -(map_iota_shift (fun r => lpat (to_list rho_ ++ W2u8.to_list (W16.of_int r)))).
-by congr; apply fun_ext => i /=.
+have -> : iota_ ds0 n = map ((+) ds0) (iota_ 0 n) by rewrite -{1}(addz0 ds0) iota_addl.
+by rewrite -map_comp; apply eq_map => i; rewrite /(\o) /=.
 qed.
 
 (* -------------------------------------------------------------------- *)

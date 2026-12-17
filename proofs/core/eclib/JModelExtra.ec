@@ -208,6 +208,34 @@ op lane_signs (g : W64.t) : W64.t = g `&` W64.of_int 255.
 lemma lane_signs_ule (g : W64.t) : lane_signs g \ule W64.of_int 255.
 proof. by rewrite /lane_signs /=; circuit. qed.
 
+(* the PEXT mask of the matrix A sampler: bit 4k+3 for each of the 8 lanes *)
+lemma lane_signs_bit (i : int) :
+  (W64.of_int 2290649224).[i] = (0 <= i < 32 /\ i %% 4 = 3).
+proof.
+rewrite W64.of_intwE /int_bit; case: (0 <= i < 64) => hi /=; last by smt().
+have : i \in iota_ 0 64 by rewrite mem_iota /#.
+rewrite -iotaredE /=; do 63! (case=> [-> // |]).
+by move=> ->.
+qed.
+
+(* so PEXT with it gives a byte *)
+lemma pext_lane_signs_ule (x : W64.t) :
+  PEXT_64 x (W64.of_int 2290649224) \ule W64.of_int 255.
+proof.
+have hf : filter (fun i => (W64.of_int 2290649224).[i]) (iota_ 0 64)
+          = mkseq (fun k => 4 * k + 3) 8.
++ rewrite (eq_filter _ (fun i => 0 <= i < 32 /\ i %% 4 = 3)) => [i /=|].
+  + by rewrite lane_signs_bit.
+  by rewrite -iotaredE /mkseq -iotaredE.
+pose w := PEXT_64 x (W64.of_int 2290649224).
+rewrite (_ : w = lane_signs w) 2:lane_signs_ule //.
+apply W64.wordP => b hb.
+rewrite /lane_signs /w W64.andwE (_ : 255 = 2 ^ 8 - 1) // W64.of_int_powm1 // hb.
+rewrite /PEXT_64 /= hf.
+case: (b < 8) => //= hb8.
+by rewrite W64.get_bits2w // nth_default // size_map size_mkseq /#.
+qed.
+
 (* the signed saturation of VPACKSS_16u16 *)
 op sat8 (x : W16.t) : W8.t =
   if x \slt W16.of_int W8.min_sint then W8.of_int W8.min_sint

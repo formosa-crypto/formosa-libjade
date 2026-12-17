@@ -96,3 +96,9 @@ rewrite /cnz (size_ipos_or (fun k => 0 < W32.to_sint (BArray1024.get32 c k))
 + by move=> k /=; apply nz_sint.
 by move=> k /=; smt().
 qed.
+
+lemma shl1E (x : int) : x `<<` 1 = x * 2.
+proof. by rewrite /JUtils.(`<<`). qed.
+
+lemma shl2E (x : int) : x `<<` 2 = x * 4.
+proof. by rewrite /JUtils.(`<<`). qed.

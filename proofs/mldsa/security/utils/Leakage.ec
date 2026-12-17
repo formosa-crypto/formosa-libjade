@@ -4,6 +4,14 @@ export List.
 (* Declassified values *)
 type decl = [ Int of int | List of decl list ].
 
+op decl_to_int (d : decl) : int =
+  with d = Int n => n
+  with d = List _ => 0.
+
+op decl_list (d : decl) : decl list =
+  with d = Int _ => []
+  with d = List l => l.
+
 (* Constant-Time leakage model: the proof only produces flat traces of
    declassified values (no branch or loop conditions are leaked). *)
 type leakage = decl list.
@@ -32,6 +40,9 @@ proof. by rewrite /catFS /fs_leak. qed.
    first failing test): the index of the first failing test, or -1 when all
    tests pass. *)
 op oileak (oi : int option) : leakage = [Int (odflt (-1) oi)].
+
+(* The indices of the cascades are not negative, when they are leaked. *)
+op ge0o(o : int option) : bool = forall i, o = Some i => 0 <= i.
 
 (* Leakage of a rejection-sampling loop over a byte stream: the pairs
    (position in the stream after the read, byte read), declassified. *)

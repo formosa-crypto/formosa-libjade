@@ -1,4 +1,5 @@
-require import AllCore List.
+require import AllCore List IntDiv.
+require BitEncoding.
 
 (* move to list theory *)
 lemma in_map_id ['a] (f : 'a -> 'a) (s : 'a list) :
@@ -49,4 +50,14 @@ case: (m < size s1) => h; last first.
 rewrite take_cat size_drop //; case: (k < max 0 (size s1 - m)) => // hk'.
 have -> : k - max 0 (size s1 - m) = 0 by smt().
 by rewrite take0 cats0 take_oversize // size_drop //; smt().
+qed.
+
+lemma nth_flatten_map ['a 'b] (x0 : 'b) (f : 'a -> 'b list) (s : 'a list) (n i m : int) :
+     (forall x, size (f x) = n) => 0 <= i < size s => 0 <= m < n
+  => nth x0 (flatten (map f s)) (n * i + m) = nth x0 (f (nth witness s i)) m.
+proof.
+move=> hsz rgi rgm; rewrite (BitEncoding.BitChunking.nth_flatten x0 n).
+- by apply/List.allP => x /mapP [y [_ ->]]; apply hsz.
+rewrite (mulzC n) divzMDl 1:/# modzMDl pdiv_small // pmod_small //=.
+by rewrite (nth_map witness).
 qed.

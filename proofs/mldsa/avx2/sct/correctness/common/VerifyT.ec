@@ -351,51 +351,24 @@ lemma gamma1_beta_bnd : 0 < gamma1 - Beta <= q %/ 2 by smt(gamma1_q2 beta_gamma1
 (* a function                                                           *)
 (* ==================================================================== *)
 
-(* the cumulated counts of the hint encoding y: entry w_hint + i        *)
-op hcnt (y : W8.t list) (i : int) : int = to_uint (nth witness y (w_hint + i)).
-
-(* the count before polynomial i                                        *)
-op hprev (y : W8.t list) (i : int) : int = if i = 0 then 0 else hcnt y (i - 1).
-
-(* the positions of polynomial i are those of y at lo..hi-1             *)
-op hpos (y : W8.t list) (lo hi : int) : poly =
-  Array256.init (fun j => if has (fun k => to_uint (nth witness y k) = j) (range lo hi)
-                          then Zq.one else Zq.zero).
-
 (* block i of y is well formed: counts in range, positions increasing   *)
 op hblock_ok (y : W8.t list) (i : int) : bool =
-     hprev y i <= hcnt y i <= w_hint
-  /\ forall k, hprev y i < k < hcnt y i =>
+     hd_prev y i <= hd_cnt y i <= w_hint
+  /\ forall k, hd_prev y i < k < hd_cnt y i =>
        to_uint (nth witness y (k - 1)) < to_uint (nth witness y k).
 
 op hint_ok (y : W8.t list) : bool =
      (forall i, 0 <= i < kvec => hblock_ok y i)
-  /\ (forall k, hprev y kvec <= k < w_hint => to_uint (nth witness y k) = 0).
-
-op hint_dec (y : W8.t list) : polykvec =
-  KArray.init (fun i => hpos y (hprev y i) (hcnt y i)).
-
-lemma hpos_nil (y : W8.t list) (lo : int) :
-  hpos y lo lo = Array256.init (fun _ => Zq.zero).
-proof. by rewrite /hpos range_geq. qed.
-
-lemma hpos_rcons (y : W8.t list) (lo hi : int) : lo <= hi =>
-  hpos y lo (hi + 1) = (hpos y lo hi).[to_uint (nth witness y hi) <- Zq.one].
-proof.
-move=> hle; apply Array256.tP => j hj.
-rewrite /hpos rangeSr // -cats1 Array256.get_setE ?W8.to_uint_cmp.
-rewrite !Array256.initiE //= has_cat /=.
-by case: (j = to_uint (nth witness y hi)) => [->|/#] /=.
-qed.
+  /\ (forall k, hd_prev y kvec <= k < w_hint => to_uint (nth witness y k) = 0).
 
 lemma hintBitUnpack_h (_y : W8.t list) :
   hoare [ HintPackUnpack.hintBitUnpack : arg = _y ==>
-            res = if hint_ok _y then Some (hint_dec _y) else None ].
+            res = if hint_ok _y then Some (hd_dec _y) else None ].
 proof.
 proc.
-while (y = _y /\ (!error => hprev _y kvec <= index
-          /\ (forall k, 0 <= k < kvec => hblock_ok _y k /\ h.[k] = hpos _y (hprev _y k) (hcnt _y k))
-          /\ forall k, hprev _y kvec <= k < index => to_uint (nth witness _y k) = 0)
+while (y = _y /\ (!error => hd_prev _y kvec <= index
+          /\ (forall k, 0 <= k < kvec => hblock_ok _y k /\ h.[k] = hd_pos _y (hd_prev _y k) (hd_cnt _y k))
+          /\ forall k, hd_prev _y kvec <= k < index => to_uint (nth witness _y k) = 0)
        /\ (error => !hint_ok _y)).
 - auto => &hr [[-> [h1 h2]] [hlt hne]].
   have [hp [hb hz]] := h1 hne; case: (to_uint (nth witness _y index{hr}) <> 0) => hnz.
@@ -404,8 +377,8 @@ while (y = _y /\ (!error => hprev _y kvec <= index
   rewrite /= hne /=; do 2! (split; 1: smt()).
   by move=> k hk; case: (k = index{hr}) => [->|?]; [smt() | apply hz; smt()].
 while (y = _y /\ 0 <= i <= kvec
-       /\ (!error => index = hprev _y i
-            /\ (forall k, 0 <= k < i => hblock_ok _y k /\ h.[k] = hpos _y (hprev _y k) (hcnt _y k)))
+       /\ (!error => index = hd_prev _y i
+            /\ (forall k, 0 <= k < i => hblock_ok _y k /\ h.[k] = hd_pos _y (hd_prev _y k) (hd_cnt _y k)))
        /\ (error => !hint_ok _y)); last first.
 - auto => &hr ->; split; 1: smt(gt0_k).
   move=> e h0 i0 idx hc [_ [hi [hne he]]]; split.
@@ -416,35 +389,35 @@ while (y = _y /\ 0 <= i <= kvec
   + by rewrite he1.
   have [hp [hb hz]] := hne1 _ => //; have hok : hint_ok _y.
   + split => [k hk | k hk]; [by have := hb k hk | apply hz; smt()].
-  rewrite hok /=; apply KArray.tP => k hk; rewrite /hint_dec KArray.initiE //=; by have := hb k hk.
-seq 1 : (y = _y /\ 0 <= i < kvec /\ !error /\ index = hprev _y i
-         /\ (forall k, 0 <= k < i => hblock_ok _y k /\ h.[k] = hpos _y (hprev _y k) (hcnt _y k))
-         /\ h.[i] = hpos _y index index).
+  rewrite hok /=; apply KArray.tP => k hk; rewrite /hd_dec KArray.initiE //=; by have := hb k hk.
+seq 1 : (y = _y /\ 0 <= i < kvec /\ !error /\ index = hd_prev _y i
+         /\ (forall k, 0 <= k < i => hblock_ok _y k /\ h.[k] = hd_pos _y (hd_prev _y k) (hd_cnt _y k))
+         /\ h.[i] = hd_pos _y index index).
 - auto => &hr [[-> [hi [hne _]]] [hlt he]]; have [hidx hk] := hne he.
-  rewrite /= hpos_nil KArray.set_eqiE 1,2:/# /=; split; 1: smt().
+  rewrite /= hd_pos_nil KArray.set_eqiE 1,2:/# /=; split; 1: smt().
   split => //; split => // k hk1.
   by rewrite KArray.set_neqiE 1,2:/#; apply hk.
 if.
 - auto => &hr [[-> [hi [hne [hidx [hk _]]]]] hc] /=; split; 1: smt().
   rewrite /hint_ok negb_and; left; rewrite negb_forall /=; exists i{hr}.
   by rewrite /hblock_ok -hidx; smt().
-wp; while (y = _y /\ 0 <= i < kvec /\ _first = hprev _y i /\ hprev _y i <= index <= hcnt _y i <= w_hint
-  /\ (forall k, 0 <= k < i => hblock_ok _y k /\ h.[k] = hpos _y (hprev _y k) (hcnt _y k))
-  /\ (!error => (forall k, hprev _y i < k < index =>
+wp; while (y = _y /\ 0 <= i < kvec /\ _first = hd_prev _y i /\ hd_prev _y i <= index <= hd_cnt _y i <= w_hint
+  /\ (forall k, 0 <= k < i => hblock_ok _y k /\ h.[k] = hd_pos _y (hd_prev _y k) (hd_cnt _y k))
+  /\ (!error => (forall k, hd_prev _y i < k < index =>
                    to_uint (nth witness _y (k - 1)) < to_uint (nth witness _y k))
-               /\ h.[i] = hpos _y (hprev _y i) index)
+               /\ h.[i] = hd_pos _y (hd_prev _y i) index)
   /\ (error => !hint_ok _y)); last first.
 - auto => &hr [[-> [hi [hne [hidx [hk hh]]]]] hc] /=.
-  have hc' : hprev _y i{hr} <= hcnt _y i{hr} <= w_hint by rewrite /hcnt -hidx; smt().
+  have hc' : hd_prev _y i{hr} <= hd_cnt _y i{hr} <= w_hint by rewrite /hd_cnt -hidx; smt().
   split.
   + rewrite -hidx hh /=; do ! split => //; smt().
   move=> e h0 idx hc2 [_ [_ [hb [hk' [hne' he']]]]].
   case: e hc2 hne' he' => hc2 hne' he' /=.
   + by split; [smt() | apply he'].
   have [hinc hhi] := hne' _ => //.
-  have hidx' : idx = hcnt _y i{hr} by move: hc2; rewrite /hcnt /=; smt().
+  have hidx' : idx = hd_cnt _y i{hr} by move: hc2; rewrite /hd_cnt /=; smt().
   split; 1: smt(); split => //.
-  + by rewrite /hprev hidx' ifF 1:/#.
+  + by rewrite /hd_prev hidx' ifF 1:/#.
   move=> k hk1; case: (k = i{hr}) => [->|hki]; last by apply hk'; smt().
   by rewrite hhi -hidx'; split => //; rewrite /hblock_ok -hidx'; smt().
 if.
@@ -455,12 +428,12 @@ if.
   right; rewrite negb_forall /=; exists index{hr}; smt().
 auto => &hr [[[-> [hi [-> [hb [hk [hne _]]]]]] [hlt he]] hc] /=.
 have [hinc hh] := hne he; rewrite he /=.
-split => //; split; 1: by move: hlt hb; rewrite /hcnt; smt().
+split => //; split; 1: by move: hlt hb; rewrite /hd_cnt; smt().
 split.
 - by move=> k hk1; rewrite KArray.set_neqiE 1,2:/#; apply hk.
 split.
 - by move=> k hk1; case: (k = index{hr}) => [->|?]; [smt() | apply hinc; smt()].
-by rewrite KArray.set_eqiE 1,2:/# hh hpos_rcons //; smt().
+by rewrite KArray.set_eqiE 1,2:/# hh hd_pos_rcons //; smt().
 qed.
 
 lemma hintBitUnpack_ll : islossless HintPackUnpack.hintBitUnpack.
@@ -473,11 +446,11 @@ wp; while true (2 * (kvec - i) + b2i (!error)).
 by auto => /#.
 qed.
 
-(* the hint decoding of the code, against [hint_ok] and [hint_dec]     *)
+(* the hint decoding of the code, against [hint_ok] and [hd_dec]       *)
 op decode_hint_post (y : W8.t list) (r : W32.t Array_kpolys.t * W64.t) : bool =
      (!hint_ok y => r.`2 = -W64.one)
   /\ (hint_ok y => r.`2 = W64.zero
-      /\ liftu_wpolykvec (kvec_unflatten256 r.`1) = hint_dec y
+      /\ liftu_wpolykvec (kvec_unflatten256 r.`1) = hd_dec y
       /\ wpolykvec_urng (kvec_unflatten256 r.`1) 2).
 
 lemma decode_hint_ph (_he : W8.t Array_hint_enc.t) :
@@ -487,12 +460,12 @@ proof.
 bypr => &m hpre.
 have h1 : Pr[HintPackUnpack.hintBitUnpack(Array_hint_enc.to_list _he) @ &m :
              res = if hint_ok (Array_hint_enc.to_list _he)
-                   then Some (hint_dec (Array_hint_enc.to_list _he)) else None] = 1%r.
+                   then Some (hd_dec (Array_hint_enc.to_list _he)) else None] = 1%r.
 - byphoare (: arg = Array_hint_enc.to_list _he ==> _) => //.
   by conseq hintBitUnpack_ll (hintBitUnpack_h (Array_hint_enc.to_list _he)).
 have h2 : Pr[HintPackUnpack.hintBitUnpack(Array_hint_enc.to_list _he) @ &m :
              res = if hint_ok (Array_hint_enc.to_list _he)
-                   then Some (hint_dec (Array_hint_enc.to_list _he)) else None]
+                   then Some (hd_dec (Array_hint_enc.to_list _he)) else None]
        <= Pr[M.signature____decode_hint(hints{m}, hint_encoded{m}) @ &m :
                decode_hint_post (Array_hint_enc.to_list _he) res].
 - byequiv SG.decode_hint => //; 1: by rewrite hpre.
@@ -541,7 +514,7 @@ op ver_hash (vk : W8.t Array_pk_enc.t) (sg : W8.t Array_sig_enc.t) (ctx msg : W8
   let c = (sampleInBall (BytesCT.of_list (Array_ctilde.to_list (sig_ct sg)))).`1 in
   let wapprox = invnttv (ntt_mulmxv (expandA (vk_rho vk)) (nttv (sig_z sg))
                          - ntt_smul (ntt c) (nttv (smul t1 (incoeff (2^d))))) in
-  let w1 = UseHint (hint_dec (sig_hint sg)) wapprox in
+  let w1 = UseHint (hd_dec (sig_hint sg)) wapprox in
   Array_ctilde.of_list witness (BytesCT.to_list (H_ct mu (w1Encode w1))).
 
 (* the mask declassified by the comparison of the hashes l and r: byte  *)

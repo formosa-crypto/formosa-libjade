@@ -305,17 +305,6 @@ have -> : w2bits (W32.bits2w (map accept cs)) = map accept cs ++ nseq 24 false.
 by rewrite bs2int_cat bs2int_nseq_false.
 qed.
 
-(* the lane mask: PEXT keeps bit 4k+3 of the byte mask, the msb of the  *)
-(* dword lane k                                                         *)
-lemma lane_signs_bit (i : int) :
-  (W64.of_int 2290649224).[i] = (0 <= i < 32 /\ i %% 4 = 3).
-proof.
-rewrite W64.of_intwE /int_bit; case: (0 <= i < 64) => hi /=; last by smt().
-have : i \in iota_ 0 64 by rewrite mem_iota /#.
-rewrite -iotaredE /=; do 63! (case=> [-> // |]).
-by move=> ->.
-qed.
-
 lemma pext_lane_signs (c : W256.t) :
   PEXT_64 (zeroextu64 (MOVEMASK_32u8 c)) (W64.of_int 2290649224)
   = zeroextu64 (MOVEMASK_8u32 c).

@@ -7,7 +7,7 @@ require import MldsaConstants Agree Avx2red Compaction Prefixarray Rejstream War
 require import CircuitBindings Bindings JWordExtra JModelExtra.
 from JazzEC require import Array4 Array25 Array64 Array136 Array256 Array272 Array2048.
 from JazzEC require import WArray272 WArray1024 WArray2048.
-require BaseT PreludeT Sha3x4.
+require BaseT PreludeT Sha3x4 Periodic.
 
 (* -------------------------------------------------------------------- *)
 (* The four-lane core of the sampler of s1 and s2: each lane is the     *)
@@ -25,8 +25,6 @@ import S R MLDSAParams.
 clone PreludeT.PreludeT as PR with theory B <- B.
 clone import Sha3x4.Sha3x4T as SX with theory P <- S, theory R <- R.
 import Shake256x4.
-
-lemma Eta_cases : Eta = 2 \/ Eta = 4 by smt(param_sets).
 
 lemma rej_boundE : rej_bound = if Eta = 2 then 15 else 9 by done.
 
@@ -271,14 +269,14 @@ op cbyte (z : W8.t) : W8.t = W8.of_int Eta - (z \umod W8.of_int (2 * Eta + 1)).
 
 lemma cbyteE (z : W8.t) : saccept z => cbyte z = W8.of_int Eta - sred z.
 proof.
-rewrite /saccept /cbyte /sred rej_boundE; have [->|->] /= := Eta_cases => // hz.
+rewrite /saccept /cbyte /sred rej_boundE; have [->|->] /= := eta_cases => // hz.
 have -> // : z \umod W8.of_int 9 = z.
 by apply W8.to_uint_eq; rewrite WE8.to_uintUM /= pmod_small; smt(W8.to_uint_cmp).
 qed.
 
 lemma movsx_cbyteE (z : W8.t) : saccept z => MOVSX_u32s8 (cbyte z) = scoeff z.
 proof.
-move=> hz; rewrite cbyteE // /scoeff MOVSX_u32s8_subE //; 1: smt(Eta_cases).
+move=> hz; rewrite cbyteE // /scoeff MOVSX_u32s8_subE //; 1: smt(eta_cases).
 rewrite /sred; case: (Eta = 2) => _; last by smt(W8.to_uint_cmp).
 by rewrite WE8.to_uintUM /=; smt(W8.to_uint_cmp).
 qed.
@@ -319,7 +317,7 @@ qed.
 lemma ctable_lookup (k : int) : k \in iota_ 0 16 =>
   VPSHUFB_128_B (W16u8.pack16 ctable) (W8.of_int k) = cbyte (W8.of_int k).
 proof.
-rewrite /ctable /cbyte /ctable2 /ctable4; have [->|->] /= := Eta_cases.
+rewrite /ctable /cbyte /ctable2 /ctable4; have [->|->] /= := eta_cases.
 - rewrite -iotaredE /=.
   by move=> [|[|[|[|[|[|[|[|[|[|[|[|[|[|[|]]]]]]]]]]]]]]] ->; rewrite /(\umod) /ulift2 /=.
 rewrite -iotaredE /=.
@@ -433,7 +431,7 @@ hint simplify b2i0, b2i1.
 
 (* --- acceptance bit of each nibble comparison byte --- *)
 lemma rej_bound_rng : 0 <= rej_bound <= 16.
-proof. by rewrite rej_boundE; smt(Eta_cases). qed.
+proof. by rewrite rej_boundE; smt(eta_cases). qed.
 
 lemma msb_loE (b : W8.t) :
   W8.msb ((b `&` W8.of_int 15) - W8.of_int rej_bound) = saccept (b `&` W8.of_int 15).
@@ -1093,14 +1091,6 @@ by elim/natind: n hn => [n hn /#|n hn ih _]; rewrite iterS //; case: (n <= 0) =>
   [rewrite iter0 | rewrite ih].
 qed.
 
-lemma iter_add ['a] (f : 'a -> 'a) (x : 'a) (a b : int) :
-  0 <= a => 0 <= b => iter (a + b) f x = iter a f (iter b f x).
-proof.
-move=> ha hb; elim/natind: a ha => [a ha0 ha|a ha ih _].
-- by rewrite (_ : a = 0) 1:/# /= (iter0 0).
-by rewrite (_ : a + 1 + b = (a + b) + 1) 1:/# !iterS 1,2:/# ih.
-qed.
-
 lemma csz_ge0 (bs : bool list) (o : int) : 0 <= csz bs o.
 proof. by rewrite /csz /#. qed.
 
@@ -1108,7 +1098,7 @@ proof. by rewrite /csz /#. qed.
 lemma mb_leakE (bs : bool list) (n o : int) (l : leakages) :
   0 <= n <= 544 => iter n (mstep bs) (0, []) = (o, l) => csz bs o = 0 => mb_leak bs = l.
 proof.
-move=> hn hit h0; rewrite /mb_leak (_ : 544 = (544 - n) + n) 1:/# iter_add 1,2:/# hit.
+move=> hn hit h0; rewrite /mb_leak (_ : 544 = (544 - n) + n) 1:/# Periodic.iterD 1,2:/# hit.
 by rewrite iter_fix // /mstep /= h0.
 qed.
 
@@ -1712,13 +1702,13 @@ proof. by rewrite /sred; case: (Eta = 2) => //= _; rewrite WE8.to_uintUM. qed.
 lemma sred_rng (c : W8.t) : saccept c => 0 <= to_uint (sred c) <= 2 * Eta.
 proof.
 rewrite /saccept rej_boundE sredE; have := W8.to_uint_cmp c.
-by have [] -> /= := Eta_cases; smt().
+by have [] -> /= := eta_cases; smt().
 qed.
 
 lemma to_sint_scoeff (c : W8.t) : saccept c => to_sint (scoeff c) = Eta - to_uint (sred c).
 proof.
 move=> /sred_rng h; rewrite /scoeff /zeroextu32.
-by rewrite -W32.of_intN -W32.of_intD W32.to_sintK_small //; smt(Eta_cases).
+by rewrite -W32.of_intN -W32.of_intD W32.to_sintK_small //; smt(eta_cases).
 qed.
 
 (* a code candidate is the spec's CoeffFromHalfByte                     *)
@@ -1729,8 +1719,8 @@ proof.
 move=> hc; rewrite /CoeffFromHalfByte.
 case: (saccept c) => hacc /=.
 - rewrite to_sint_scoeff // sredE; move: hacc; rewrite /saccept rej_boundE.
-  by have [] -> /= := Eta_cases => -> /=.
-by move: hacc; rewrite /saccept rej_boundE; have [] -> /= := Eta_cases => -> /=.
+  by have [] -> /= := eta_cases => -> /=.
+by move: hacc; rewrite /saccept rej_boundE; have [] -> /= := eta_cases => -> /=.
 qed.
 
 (* one byte, low nibble first, as Alg. 31 reads it                      *)
@@ -2865,7 +2855,7 @@ lemma saccept_specE (c : W8.t) : to_uint c < 16 =>
   saccept c = (CoeffFromHalfByte (to_uint c) <> None).
 proof.
 move=> hc; rewrite /saccept rej_boundE /CoeffFromHalfByte.
-by have [] -> /= := Eta_cases; smt().
+by have [] -> /= := eta_cases; smt().
 qed.
 
 lemma sbits_byte_specE (z : W8.t) :

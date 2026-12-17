@@ -13,8 +13,6 @@ clone MLDSA.MLDSAT as Spec.
 import Spec.
 import Round ZModQ Zq MLDSAParams Bigreal.
 
-lemma eta_cases : Eta = 2 \/ Eta = 4 by smt(param_sets).
-
 (* -------------------------------------------------------------------- *)
 (* RejBoundedPoly's loop as a transformer of its state (j, a): a        *)
 (* half-byte appends a coefficient when accepted and 0 <= j < 256, a    *)
@@ -835,18 +833,14 @@ move=> [hg0 ha] hg; exists ((g + 1) :: gs).
 by rewrite /= gaps2pat_cons nseqS 1:/# /= -hg gaps2pat_cons; smt().
 qed.
 
-lemma prod_nseq_false g : 0 <= g => BRM.big predT wbit (nseq g false) = wbit false ^ g.
-proof.
-elim: g => [|g hg ih]; 1: by rewrite nseq0 BRM.big_nil RField.expr0.
-by rewrite nseqS // BRM.big_consT ih RField.exprS.
-qed.
-
 lemma prod_gaps2pat gs : all (fun g => 0 <= g) gs =>
   BRM.big predT wbit (gaps2pat gs) = BRM.big predT (fun g => wbit true * wbit false ^ g) gs.
 proof.
 elim: gs => [|g gs ih] /=; 1: by rewrite BRM.big_nil.
 move=> [hg ha]; rewrite gaps2pat_cons BRM.big_cat BRM.big_consT BRM.big_consT ih //.
-by rewrite prod_nseq_false //=; ring.
+rewrite BRM.big_nseq -RField.MulMonoid.iteropE /=.
+have -> : iterop g Real.( * ) (wbit false) 1%r = wbit false ^ g by rewrite /RField.exp ltzNge hg.
+by ring.
 qed.
 
 lemma mu1_dpat p : mu1 dpat p = pat_pot p [].
@@ -935,9 +929,6 @@ op rbpl_nib (st : rbpl_state) (n : int) : rbpl_state =
 
 op rbpl_byte : rbpl_state -> W8.t -> rbpl_state = byte_of rbpl_nib.
 
-lemma ntrue_ge0 bs : 0 <= ntrue bs.
-proof. exact count_ge0. qed.
-
 lemma foldl_rbpl_done l (st : rbpl_state) : 256 <= ntrue st.`2 => foldl rbpl_byte st l = st.
 proof.
 move=> h; have hn : !(ntrue st.`2 < 256) by smt().
@@ -1022,7 +1013,7 @@ pose h := fun (o : int option) =>
 have -> : (fun n => rbpl_pot t p (rbpl_nib (a, bs) n)) = (fun n => h (CoeffFromHalfByte n)).
 - apply fun_ext => n; rewrite /rbpl_nib /= hj /h /rbpl_pot /=.
   by case: (CoeffFromHalfByte n) => /= [|c]; rewrite ntrue_rcons.
-rewrite nib_sum /h /= -BRA.mulr_suml rbp_pot_coeffs; 1: smt(ntrue_ge0).
+rewrite nib_sum /h /= -BRA.mulr_suml rbp_pot_coeffs; 1: smt(count_ge0).
 rewrite /rbpl_pot /=.
 have -> : 16%r * (rbp_pot t (ntrue bs, a) * pat_pot p bs)
           = rbp_pot t (ntrue bs, a) * (16%r * pat_pot p bs) by ring.

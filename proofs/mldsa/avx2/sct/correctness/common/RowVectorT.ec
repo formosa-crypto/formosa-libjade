@@ -6,7 +6,7 @@ from JazzEC require import Array2 Array32 Array48 Array64 Array256 WArray48 WArr
 require import BitEncoding.
 require import JWordList StdBigop.
 (*---*) import Bigint.
-require BaseT PreludeT PolynomialT CommonNttT CommonModularT.
+require BaseT PreludeT PolynomialT CommonNttT CommonModularT SparseT.
 
 abstract theory RowVectorT.
 
@@ -179,29 +179,6 @@ case (result{hr} = W64.zero) => HH.
   by smt(W64.to_uint_eq W64.of_uintK W64.to_uintK W64.to_uint_cmp pow2_64).
 move => ?; move : HH.
 by smt(or64_ne0).
-qed.
-
-(* the coefficient c of a polynomial after a 256-bit store at the byte
-   offset o of its byte view *)
-lemma wpoly_set256_lane (p : W32.t Array256.t) (o : int) (w : W256.t) (c : int) :
-  0 <= o => o + 32 <= 1024 => o %% 4 = 0 => 0 <= c < 256 =>
-  (Array256.init (fun i => WArray1024.get32
-     (WArray1024.set256_direct (WArray1024.init32 (fun j => p.[j])) o w) i)).[c]
-  = if o %/ 4 <= c < o %/ 4 + 8 then w \bits32 (c - o %/ 4) else p.[c].
-proof.
-move => Ho0 Ho1 Hom Hc; rewrite Array256.initiE 1:// /=.
-rewrite /WArray1024.get32_direct /=.
-apply W32.wordP => k kb.
-rewrite /W4u8.pack4_t W32.initiE 1:/# /= W4u8.Pack.initiE 1:/# /=.
-rewrite /WArray1024.set256_direct WArray1024.initiE 1:/# /=.
-case (o %/ 4 <= c < o %/ 4 + 8) => Hi_region.
-+ rewrite (_: o <= 4 * c + k %/ 8 < o + 32) 1:/# /=.
-  rewrite /W8u32.(\bits32) /W32u8.(\bits8) W32.initiE 1:/# /= W8.initiE 1:/# /=.
-  congr; smt().
-rewrite (_: !(o <= 4 * c + k %/ 8 < o + 32)) 1:/# /=.
-rewrite /WArray1024.init32 WArray1024.initiE 1:/# /=.
-rewrite (_: (4 * c + k %/ 8) %/ 4 = c) 1:/# (_: (4 * c + k %/ 8) %% 4 = k %/ 8) 1:/#.
-by rewrite W4u8.get_bits8 1:/# /#.
 qed.
 
 (* ================================================================== *)
@@ -427,7 +404,7 @@ while (lhs = _lhs /\ rhs = _rhs /\ 0 <= offset <= 1024 /\ offset %% 32 = 0 /\
   rewrite dot_reduceE Hal Hah /dot_acc /=.
   split; 1: smt().
   split; 1: smt().
-  move=> c [hc0 hc1]; rewrite wpoly_set256_lane // 1..3:/#.
+  move=> c [hc0 hc1]; rewrite SparseT.PW256.store_get // 1..3:/#.
   case: (offset{hr} %/ 4 <= c < offset{hr} %/ 4 + 8) => hc; last by apply Hout; smt().
   have : c - offset{hr} %/ 4 = 0 \/ c - offset{hr} %/ 4 = 1 \/ c - offset{hr} %/ 4 = 2 \/
          c - offset{hr} %/ 4 = 3 \/ c - offset{hr} %/ 4 = 4 \/ c - offset{hr} %/ 4 = 5 \/

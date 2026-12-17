@@ -6,7 +6,7 @@
   and the locality of the levels, which lets the per-block or
   per-column calls of the NTTs compose.
 *)
-require import AllCore CoreUtils List Ring IntDiv BitEncoding.
+require import AllCore CoreUtils List Ring IntDiv BitEncoding ListExtra.
 require import StdRing StdOrder.
 from Jasmin require import JWord JArray JModel_x86.
 require import MldsaConstants.
@@ -15,6 +15,7 @@ from JazzEC require import Array2 Array4 Array8 Array16 Array256.
 require import XArray256.
 require import Nttzetas Nttspec.
 require import Avx2red Listred.
+require import JWordList.
 
 import BitChunking.
 
@@ -104,10 +105,6 @@ qed.
 (* ==================================================================== *)
 (* Twiddle tables                                                       *)
 (* ==================================================================== *)
-lemma nth_chunkE ['a] (x0 : 'a list) (r i : int) (s : 'a list) :
-  0 <= i < size s %/ r => nth x0 (chunk r s) i = take r (drop (r * i) s).
-proof. by move=> rgi; rewrite /chunk nth_mkseq. qed.
-
 lemma zetas5E (i : int) : 0 <= i < 4 =>
   lAYER_5_ZETAS.[i] = W8u32.pack8 (nseq 8 (zj 5 i)).
 proof.
@@ -136,7 +133,8 @@ proof.
 move=> rgi -> ->; rewrite zeta_L2_AVX2 Array16.get_of_list 1://.
 rewrite (nth_map witness) /=; 1: by rewrite size_map size_chunk.
 rewrite (nth_map witness) /=; 1: by rewrite size_chunk.
-rewrite nth_chunkE 1:/# /topair /= !nth_take // !nth_drop 1..4:/#.
+rewrite (nth_change_dfl []) /=; 1: by rewrite size_chunk.
+rewrite nth_chunk 1..3:/# /topair /= !nth_take // !nth_drop 1..4:/#.
 by rewrite !zjE 1..4:/#.
 qed.
 
@@ -148,7 +146,8 @@ proof.
 move=> rgi -> ->; rewrite zeta_L1_AVX2 Array16.get_of_list 1://.
 rewrite (nth_map witness) /=; 1: by rewrite size_map size_chunk.
 rewrite (nth_map witness) /=; 1: by rewrite size_chunk.
-rewrite nth_chunkE 1:/# /perm1L /= !nth_take // !nth_drop 1..8:/#.
+rewrite (nth_change_dfl []) /=; 1: by rewrite size_chunk.
+rewrite nth_chunk 1..3:/# /perm1L /= !nth_take // !nth_drop 1..8:/#.
 by rewrite !zjE 1..8:/# addz0.
 qed.
 
@@ -160,7 +159,8 @@ proof.
 move=> rgi -> ->; rewrite zeta_L0_AVX2 Array16.get_of_list 1://.
 rewrite (nth_map witness) /=; 1: by rewrite size_map size_chunk.
 rewrite (nth_map witness) /=; 1: by rewrite size_chunk.
-rewrite nth_chunkE 1:/# /perm0L /= !nth_take // !nth_drop 1..16:/#.
+rewrite (nth_change_dfl []) /=; 1: by rewrite size_chunk.
+rewrite nth_chunk 1..3:/# /perm0L /= !nth_take // !nth_drop 1..16:/#.
 by rewrite !zjE 1..16:/# addz0.
 qed.
 
@@ -441,16 +441,6 @@ lemma izetas6E (i : int) : 0 <= i < 2 => zETAS_TO_INVERT_LAYER_6.[i] = izj 6 i.
 proof.
 move=> rgi; rewrite -izjE // /izetasL.
 by do 6! rewrite ifF //; rewrite ifT // Array2.get_to_list.
-qed.
-
-lemma nth_flatten_map ['a 'b] (x0 : 'b) (f : 'a -> 'b list) (s : 'a list) (n i m : int) :
-     (forall x, size (f x) = n) => 0 <= i < size s => 0 <= m < n
-  => nth x0 (flatten (map f s)) (n * i + m) = nth x0 (f (nth witness s i)) m.
-proof.
-move=> hsz rgi rgm; rewrite (BitChunking.nth_flatten x0 n).
-- by apply/List.allP => x /mapP [y [_ ->]]; apply hsz.
-rewrite (mulzC n) divzMDl 1:/# modzMDl pdiv_small // pmod_small //=.
-by rewrite (nth_map witness).
 qed.
 
 (* the tables of levels 2 to 0, read through an abstract table so that

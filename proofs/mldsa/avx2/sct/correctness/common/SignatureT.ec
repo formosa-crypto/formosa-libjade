@@ -322,6 +322,33 @@ do split; 1:smt().
     
 qed.
 
+(* the cumulated counts of the hint encoding y: entry w_hint + i        *)
+op hd_cnt (y : W8.t list) (i : int) : int = to_uint (nth witness y (w_hint + i)).
+
+(* the count before polynomial i                                        *)
+op hd_prev (y : W8.t list) (i : int) : int = if i = 0 then 0 else hd_cnt y (i - 1).
+
+(* the positions of polynomial i are those of y at lo..hi-1             *)
+op hd_pos (y : W8.t list) (lo hi : int) : poly =
+  Array256.init (fun j => if has (fun k => to_uint (nth witness y k) = j) (range lo hi)
+                          then Zq.one else Zq.zero).
+
+op hd_dec (y : W8.t list) : polykvec =
+  KArray.init (fun i => hd_pos y (hd_prev y i) (hd_cnt y i)).
+
+lemma hd_pos_nil (y : W8.t list) (lo : int) :
+  hd_pos y lo lo = Array256.init (fun _ => Zq.zero).
+proof. by rewrite /hd_pos range_geq. qed.
+
+lemma hd_pos_rcons (y : W8.t list) (lo hi : int) : lo <= hi =>
+  hd_pos y lo (hi + 1) = (hd_pos y lo hi).[to_uint (nth witness y hi) <- Zq.one].
+proof.
+move=> hle; apply Array256.tP => j hj.
+rewrite /hd_pos rangeSr // -cats1 Array256.get_setE ?W8.to_uint_cmp.
+rewrite !Array256.initiE //= has_cat /=.
+by case: (j = to_uint (nth witness y hi)) => [->|/#] /=.
+qed.
+
 op count_nonzero_coeffs(p : poly) = count (fun c => c = Zq.one) (to_list p).
 
 import Bigint BIA. 

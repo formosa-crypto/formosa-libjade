@@ -25,6 +25,15 @@ type sib_leakage = leakage.
 (* Declassification of a list of bytes *)
 op bytes_decl (bs : W8.t list) : decl = List (map (fun (b : W8.t) => Int (W8.to_uint b)) bs).
 
+op bytes_of (d : decl) : W8.t list =
+  map (fun x => W8.of_int (decl_to_int x)) (decl_list d).
+
+lemma bytes_ofE (l : W8.t list) : bytes_of (bytes_decl l) = l.
+proof.
+rewrite /bytes_of /bytes_decl /= -map_comp.
+by rewrite (eq_map _ idfun) ?map_id // => b; rewrite /(\o) /= W8.to_uintK.
+qed.
+
 (* Leakage of the sign bytes of SampleInBall *)
 op signs_leak (s : Bytes8.t) : leakage = [bytes_decl (Bytes8.to_list s)].
 

@@ -3,8 +3,8 @@ from Jasmin require import JModel_x86 JLeakage.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep Symmetric.
 from JazzEC require import Array2 Array32 Array64 Array128 Array256 Array416.
 require import XWord4.
-require import BitEncoding JWordList.
-require Leakage.
+require import BitEncoding JWordList ListExtra.
+require Leakage Avx2red.
 require BaseT PreludeT PolynomialT CommonNttT CommonModularT CommonInvertNttT.
 require CommonRoundingT RoundingT ErrorPolynomialT RowVectorT ColumnVectorT.
 require SignatureT SignNormChecksT MatrixAT MaskT ChallengeT CommitmentT S1T S2T T0T HashingT.
@@ -182,17 +182,6 @@ qed.
 (* trace is a function of the signature.                                *)
 (* -------------------------------------------------------------------- *)
 import Round ZModQ Zq VecMat PolyKVec.
-
-op hd_cnt (y : W8.t list) (i : int) : int = to_uint (nth witness y (w_hint + i)).
-
-op hd_prev (y : W8.t list) (i : int) : int = if i = 0 then 0 else hd_cnt y (i - 1).
-
-op hd_pos (y : W8.t list) (lo hi : int) : poly =
-  Array256.init (fun j => if has (fun k => to_uint (nth witness y k) = j) (range lo hi)
-                          then Zq.one else Zq.zero).
-
-op hd_dec (y : W8.t list) : polykvec =
-  KArray.init (fun i => hd_pos y (hd_prev y i) (hd_cnt y i)).
 
 (* the positions of the ones of polynomial i, and those of the first i  *)
 (* polynomials, in the order of the encoding                            *)
@@ -409,24 +398,6 @@ op sig_hb (sg : W8.t Array_sig_enc.t) : W8.t list =
 op sig_dec_h (sg : W8.t Array_sig_enc.t) : W32.t Array_kpolys.t =
   Array_kpolys.init (fun k => W32.of_int (asint (hd_dec (sig_hb sg)).[k %/ 256].[k %% 256])).
 
-lemma w32_of_sint (w : W32.t) : W32.of_int (W32.to_sint w) = w.
-proof.
-apply W32.to_uint_eq; rewrite W32.of_uintK /W32.to_sint /W32.smod /=.
-have /= ? := W32.to_uint_cmp w.
-case: (2147483648 <= to_uint w) => hw; last by rewrite pmod_small.
-by rewrite (_ : to_uint w - 4294967296 = to_uint w + (-1) * 4294967296) 1:#ring modzMDr pmod_small.
-qed.
-
-lemma nth_flatten_mapE ['a 'b] (x0 : 'b) (f : 'a -> 'b list) (s : 'a list) (n i m : int) :
-     (forall x, size (f x) = n) => 0 <= i < size s => 0 <= m < n
-  => nth x0 (flatten (map f s)) (n * i + m) = nth x0 (f (nth witness s i)) m.
-proof.
-move=> hsz rgi rgm; rewrite (BitChunking.nth_flatten x0 n).
-- by apply/List.allP => x /mapP [y [_ ->]]; apply hsz.
-rewrite (mulzC n) divzMDl 1:/# modzMDl pdiv_small // pmod_small //=.
-by rewrite (nth_map witness).
-qed.
-
 lemma lifts_crepr (z : W32.t Array_lpolys.t) (i j : int) :
   0 <= i < lvec => 0 <= j < n => wpolylvec_srng (lvec_unflatten256 z) (gamma1 - 1) gamma1 =>
      -(gamma1 - 1) <= crepr (lifts_wpolylvec (lvec_unflatten256 z)).[i].[j] <= gamma1
@@ -436,7 +407,7 @@ proof.
 move=> hi hj; rewrite /wpolylvec_srng /wpoly_srng => /LArray.allP /(_ i hi) /Array256.allP /(_ j hj) /= hr.
 rewrite /lifts_wpolylvec LArray.mapiE //= /lifts_wpoly Array256.mapiE //=.
 rewrite incoeffK_centered; 1,2: smt(gamma1_cases).
-by rewrite w32_of_sint /#.
+by rewrite Avx2red.of_int_to_sint32 /#.
 qed.
 
 lemma liftu_asint (h : W32.t Array_kpolys.t) (i j : int) :
@@ -491,7 +462,7 @@ rewrite nth_cat size_ct ifF 1:/# nth_cat size_sig_zbytes ifT.
 + have : gamma1_enc * (i + 1) <= gamma1_enc * lvec by apply StdOrder.IntOrder.ler_wpmul2l; smt().
   rewrite /z_enc; smt().
 rewrite (_ : ctilde + gamma1_enc * i + k - ctilde = gamma1_enc * i + k) 1:#ring.
-rewrite /sig_zbytes (nth_flatten_mapE witness _ _ gamma1_enc) //.
+rewrite /sig_zbytes (nth_flatten_map witness _ _ gamma1_enc) //.
 + by move=> x; rewrite size_BitPack_g1.
 + by rewrite size_iota; smt().
 by rewrite nth_iota.
@@ -625,22 +596,11 @@ qed.
 
 (* -------------------------------------------------------------------- *)
 (* Decoding the declassified values of the spec trace                   *)
-op decl_int (d : Leakage.decl) : int =
-  with d = Leakage.Int x => x
-  with d = Leakage.List _ => 0.
-
-op decl_list (d : Leakage.decl) : Leakage.decl list =
-  with d = Leakage.Int _ => []
-  with d = Leakage.List l => l.
-
-op bytes_of (d : Leakage.decl) : W8.t list =
-  map (fun x => W8.of_int (decl_int x)) (decl_list d).
-
 op poly_of (d : Leakage.decl) : poly =
-  Array256.of_list witness (map (fun x => incoeff (decl_int x)) (decl_list d)).
+  Array256.of_list witness (map (fun x => incoeff (Leakage.decl_to_int x)) (Leakage.decl_list d)).
 
 op kvec_of (d : Leakage.decl) : polykvec =
-  KArray.of_list witness (map poly_of (decl_list d)).
+  KArray.of_list witness (map poly_of (Leakage.decl_list d)).
 
 (* -------------------------------------------------------------------- *)
 (* The flags of an iteration                                            *)
@@ -717,11 +677,8 @@ op spec_iter (it : iter_t) : Leakage.leakage =
 op impl_iter (t0h : polykvec) (it : iter_t) : leakages =
   iter_leak t0h (BytesCT.to_list it.`1) it.`2 it.`3 it.`4 it.`5.
 
-(* the indices of the cascades are not negative, when they are leaked   *)
-op ge0o (o : int option) : bool = forall i, o = Some i => 0 <= i.
-
 op iter_wf (it : iter_t) : bool =
-  ge0o it.`3 /\ (it.`3 = None => ge0o it.`4 /\ (it.`4 = None => ge0o it.`5)).
+  Leakage.ge0o it.`3 /\ (it.`3 = None => Leakage.ge0o it.`4 /\ (it.`4 = None => Leakage.ge0o it.`5)).
 
 op spre (rho : Bytes32.t) (t0h : polykvec) : Leakage.leakage =
   rho_leak rho ++ expandA_leak rho ++ kvec_leak t0h.
@@ -729,12 +686,6 @@ op spre (rho : Bytes32.t) (t0h : polykvec) : Leakage.leakage =
 op ipre (rho : Bytes32.t) : leakages = [Leak_arrW8 (Bytes32.to_list rho)].
 
 (* -------------------------------------------------------------------- *)
-lemma bytes_ofE (l : W8.t list) : bytes_of (bytes_decl l) = l.
-proof.
-rewrite /bytes_of /bytes_decl /= -map_comp.
-by rewrite (eq_map _ idfun) ?map_id // => b; rewrite /(\o) /= W8.to_uintK.
-qed.
-
 lemma poly_ofE (p : poly) : poly_of (poly_decl p) = p.
 proof.
 rewrite /poly_of /poly_decl /= -map_comp.
@@ -765,13 +716,13 @@ rewrite bytes_ofE /poly_leak /= poly_ofE /spec_trace.
 case: zf hz hzr => [|i] hz hzr /=; last first.
 - have hi := hz i _ => //.
   rewrite /Leakage.oileak /= (_ : i <> -1) 1:/# /=.
-  by rewrite /iter_leak /code_trace_ct0 /flag_out /flags_leak /hint_in /= !one_neq0.
+  by rewrite /iter_leak /code_trace_ct0 /flag_out /flags_leak /hint_in /= !W64.WRingA.oner_neq0.
 have [hr hrh] := hzr _ => //.
 rewrite /Leakage.oileak /=.
 case: rf hr hrh hzr => [|j] hr hrh hzr /=; last first.
 - have hj := hr j _ => //.
   rewrite (_ : j <> -1) 1:/# /=.
-  by rewrite /iter_leak /code_trace_ct0 /flag_out /flags_leak /hint_in /= !one_neq0.
+  by rewrite /iter_leak /code_trace_ct0 /flag_out /flags_leak /hint_in /= !W64.WRingA.oner_neq0.
 have hh := hrh _ => //.
 case: hf hh hrh hzr => [|k] hh hrh hzr //=.
 have hk := hh k _ => //.
@@ -836,13 +787,13 @@ lemma flags_leak_ne0 (f : W64.t) (o : int option) (k : int) :
 proof. by rewrite /flags_leak => ->. qed.
 
 lemma flag_out1 (o : int option) : flag_out W64.one o = W64.one.
-proof. by apply/flag_out_ne0/one_neq0. qed.
+proof. by apply/flag_out_ne0/W64.WRingA.oner_neq0. qed.
 
 lemma flags_leak1 (o : int option) (k : int) : flags_leak W64.one o k = [Leak_W64 W64.one].
-proof. by apply/flags_leak_ne0/one_neq0. qed.
+proof. by apply/flags_leak_ne0/W64.WRingA.oner_neq0. qed.
 
 lemma hint_in1 (b : bool) : hint_in W64.one b = W64.one.
-proof. by rewrite /hint_in one_neq0. qed.
+proof. by rewrite /hint_in W64.WRingA.oner_neq0. qed.
 
 lemma flag_out_some (i : int) : flag_out W64.zero (Some i) = W64.one.
 proof. by rewrite /flag_out. qed.
@@ -856,7 +807,7 @@ lemma flag_outE (f fin : W64.t) (o : int option) :
   (f = W64.zero <=> fin = W64.zero /\ o = None) =>
   f = flag_out fin o.
 proof.
-have h1 := one_neq0.
+have h1 := W64.WRingA.oner_neq0.
 rewrite /flag_out => hf hfin he.
 case: (fin = W64.zero) => hz /=; last by smt().
 by case: (o = None) => ho /=; smt().
@@ -875,7 +826,7 @@ lemma code_trace_ct0E (zf rf rf' hf hf' : int option) (b : bool) :
   [Leak_W64 (flag_out (hint_in (flag_out (flag_out W64.zero zf) rf') b) hf')] =
   code_trace_ct0 zf rf b hf.
 proof.
-have h1 := one_neq0.
+have h1 := W64.WRingA.oner_neq0.
 rewrite /code_trace_ct0 /=.
 case: zf => [|i] /=; last by rewrite flag_out_some ?flag_out1 ?hint_in1 ?flag_out1 ?flags_leak1.
 move=> -> /=; rewrite flag_out_none.
@@ -908,13 +859,13 @@ move=> i; rewrite BytesCT.size_to_list => hi.
 by rewrite BytesCT.get_to_list BytesCT.initiE 1:/# /=.
 qed.
 
-lemma ge0o_zfail (z : polylvec) : ge0o (zfail_idx z).
+lemma ge0o_zfail (z : polylvec) : Leakage.ge0o (zfail_idx z).
 proof. by rewrite zfail_idxE => i /first_fail_ge0. qed.
 
-lemma ge0o_r0fail (r : polykvec) : ge0o (r0fail_idx r).
+lemma ge0o_r0fail (r : polykvec) : Leakage.ge0o (r0fail_idx r).
 proof. by rewrite r0fail_idxE => i /first_fail_ge0. qed.
 
-lemma ge0o_hintfail (h : polykvec) : ge0o (hintfail_idx h).
+lemma ge0o_hintfail (h : polykvec) : Leakage.ge0o (hintfail_idx h).
 proof. by rewrite hintfail_idxE => i /first_fail_ge0. qed.
 
 (* -------------------------------------------------------------------- *)
@@ -925,7 +876,7 @@ lemma final_leak rho t0h ls0 li0 (ct : BytesCT.t) (cth : W8.t Array_ctilde.t)
   leak_inv rho t0h ls0 li0 =>
   BytesCT.to_list ct = Array_ctilde.to_list cth =>
   b = ct0_ok t0h ch =>
-  ge0o zfi => (zfi = None => ge0o rfi) => (zfi = None => rfi = None => ge0o hfi) =>
+  Leakage.ge0o zfi => (zfi = None => Leakage.ge0o rfi) => (zfi = None => rfi = None => Leakage.ge0o hfi) =>
   L = ls0 ++ spec_iter (ct, ch, zfi, rfi, hfi) =>
   LI = li0 ++ [Leak_arrW8 (Array_ctilde.to_list cth)] ++
        flags_leak W64.zero zfi lvec ++ flags_leak (flag_out W64.zero zfi) rfi kvec ++

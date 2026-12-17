@@ -491,15 +491,4 @@ proof. by rewrite /MP.T.ct_leak /ctilde_leak. qed.
 lemma rho_leakE (rho : Bytes32.t) : MP.T.rho_leak rho = rho_leak rho.
 proof. by rewrite /MP.T.rho_leak /rho_leak /bytes_decl /seed_enc -map_comp. qed.
 
-(* The leakage of the candidates of one entry of A is the same in the
-   target and in the specification *)
-lemma cands_leakE (vs : int list) : MP.T.cands_leak vs = rej_leak vs.
-proof. by rewrite /MP.T.cands_leak /rej_leak. qed.
-
-(* The leakage of the sign bytes of the SampleInBall of the target is the
-   one of the specification *)
-lemma bytes_leakE (s : Bytes8.t) :
-  MP.T.SIB.bytes_leak (Bytes8.to_list s) = signs_leak s.
-proof. by rewrite /MP.T.SIB.bytes_leak /signs_leak /bytes_decl /to_int. qed.
-
 end MLDSATargetFIPS.

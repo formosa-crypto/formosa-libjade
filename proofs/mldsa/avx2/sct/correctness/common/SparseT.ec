@@ -191,8 +191,6 @@ op doubled32_of (d : W32.t Array512.t) (s : W32.t Array256.t) =
 
 
 
-lemma eta_le4 : Eta <= 4 by smt(param_sets).
-
 lemma tau_eta : 0 < Eta /\ 0 < tau /\ tau * Eta <= 240 by smt(param_sets).
 
 
@@ -454,7 +452,7 @@ while (0 <= i <= 16 /\ zeros = set0_256 /\ polynomial = _s
   rewrite (_ : (512 + 32 * i{hr}) %/ 2 = 256 + 16 * i{hr}) 1:/#.
   rewrite (_ : 32 * i{hr} %/ 2 = 16 * i{hr}) 1:/#.
   have hsr : forall k, 0 <= k < 256 => -4 <= to_sint _s.[k] <= 4.
-  + by move=> k hk; move: hs; rewrite /wpoly_srng allP => /(_ k hk) /=; smt(eta_le4).
+  + by move=> k hk; move: hs; rewrite /wpoly_srng allP => /(_ k hk) /=; smt(eta_bound).
   case: (t < 16 * i{hr}) => ht.
   + by rewrite !ifF 1..4:/#; apply H.
   rewrite ifF 1:/# ifT 1:/# ifT 1:/# W16u16.map2bE 1:/# W16u16.get_zero !hl 1,2:/# /=.

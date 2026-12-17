@@ -632,10 +632,6 @@ qed.
 (* G1 -> G2: G1 is G2 up to [HctT.bad]                                  *)
 (* ==================================================================== *)
 
-(* [x] is a preimage of [c~] in the commitment hash part of the random
-   oracle of SimplifiedScheme *)
-local op hm (m : (SD.xin, SD.xout) fmap) x ct = m.[SD.XH x] = Some (SD.OH ct).
-
 (* The stream consumed by SampleInBall: [acc_i] is the index [i] of the
    rejection loop after reading the bytes following the 8 sign bytes; a
    complete stream is one after which SampleInBall stops, and only then. *)
@@ -1061,9 +1057,6 @@ local lemma rdof_l signs leak c b :
   rdof signs (rcons leak (c, to_int b)) = rcons (rdof signs leak) b.
 proof. by rewrite /rdof map_rcons /= tK rcons_cat. qed.
 
-local lemma acc_rcons bs b : acc_i (rcons bs b) = step_i (acc_i bs) b.
-proof. by rewrite /acc_i foldl_rcons. qed.
-
 (* Invariant of SampleInBall in the signer: [rd] is the stream read so far,
    on the point [x0] of [c~ = c0] *)
 local op [opaque] sbinv mct xm1 m2 lm ti (lt : (ctilde, byte list) fmap) x0 c0 (rd : byte list) =
@@ -1178,10 +1171,6 @@ apply (sb_step _ _ _ _ _ _ _ _ _ _ _ _ hinv (hold hin) hx) => //.
 by move=> hc; have := hlt hc; rewrite hv' => /someI ->.
 qed.
 
-local lemma drop8_rcons (rd : byte list) b :
-  8 <= size rd => drop 8 (rcons rd b) = rcons (drop 8 rd) b.
-proof. by move=> h; rewrite -!cats1 drop_cat_le h. qed.
-
 (* SampleInBall in the signer: on [c~ = c0] in G1, on its preimage [x0] in
    G2, in lockstep; the stream read is complete *)
 local lemma SB_eq x0 c0 :
@@ -1213,7 +1202,7 @@ while (={i, ctx, signs, challenge, leak, byte} /\ x{1} = c0 /\ x{2} = x0 /\
     have hacc := hj1 hij.
     split; 1: by split; [apply (sb_ltacc _ _ _ _ _ _ _ _ _ hinv) => // /# | rewrite hacc].
     move=> _ _ b m1 m2 hinv'; rewrite rdof_l size_rcons hinv' /=; split; 1: smt().
-    rewrite drop8_rcons // acc_rcons hacc /step_i.
+    rewrite -cats1 drop_cat_le h8 /= cats1 /acc_i foldl_rcons -/(acc_i _) hacc /step_i.
     by case: (i{2} < to_int b) => /#.
   auto => /> &1 &2 hinv h8 hle hlt; split; 1: smt().
   by move=> m1 m2 j leak' hj _ hinv' h8' hacc'; smt().

@@ -23,10 +23,6 @@ clone ReduceCheckT.ReduceCheckT as RC with theory B <- B, theory PL <- PL.
 clone import SparseT.SparseT as SP with theory B <- B.
 import CR.
 
-(* the bound on Eta the norm checks use *)
-lemma eta_bound : 0 < Eta <= 4.
-proof. smt(param_sets). qed.
-
 import PolyLVec PolyKVec.
 import Round ZModQ Zq.
 import Array_kpolys Array_lpolys Array_kpolys2.
@@ -165,9 +161,6 @@ op flags_leak (fin : W64.t) (oi : int option) (n : int) : leakages =
 (* the flag returned by a test                                          *)
 op flag_out (fin : W64.t) (oi : int option) : W64.t =
   if fin <> W64.zero then fin else if oi = None then W64.zero else W64.one.
-
-lemma one_neq0 : W64.one <> W64.zero.
-proof. by rewrite W64.to_uint_eq. qed.
 
 (* -------------------------------------------------------------------- *)
 (* first_fail                                                           *)
@@ -483,7 +476,7 @@ case: (wpoly_infnorm_lt (gamma1 - Beta) (Array256.init (fun i => signer_response
   rewrite -(lifts_wpolylvec_slice signer_response{hr} base{hr}) 1:/#; 1: smt(gt0_l).
   by smt().
 (* norm failed: the flag is one, propagate (!infnorm_lt) *)
-move: Hstep; rewrite (Hfail hw) one_neq0 /= => Hstep.
+move: Hstep; rewrite (Hfail hw) W64.WRingA.oner_neq0 /= => Hstep.
 have Hninfnorm : !infnorm_lt
     (lifts_wpoly (init (fun (i : int) => signer_response{hr}.[base{hr} + i])))
     (gamma1 - Beta).
@@ -1098,7 +1091,7 @@ case: (wpoly_infnorm_lt (gamma2 - Beta) (Array256.init (fun i => w0_minus_cs2{hr
   rewrite -H2 /lifts_wpolykvec mapiE 1:/#;congr;rewrite initiE 1:/# /= tP => j jb.
   by rewrite get_of_list 1:/# nth_sub 1:/# initiE 1:/# /= /#.
 (* norm failed: the flag is one, propagate (!infnorm_lt) *)
-move: Hstep; rewrite (Hf hw) one_neq0 /= => Hstep.
+move: Hstep; rewrite (Hf hw) W64.WRingA.oner_neq0 /= => Hstep.
 have Hninfnorm : !infnorm_lt
     (lifts_wpoly (init (fun (i : int) => w0_minus_cs2{hr}.[base{hr} + i])))
     (gamma2 - Beta).

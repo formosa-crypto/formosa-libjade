@@ -1,6 +1,7 @@
 require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings MldsaConstants.
+require import Vmov.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import XArray256.
 from JazzEC require import Array256 WArray1024.
@@ -127,7 +128,7 @@ proof.
 proc => /=.
 swap [1..2] 3.
 seq 3 : (lhs_pointer = _l /\ rhs_pointer = _r /\ threshold_vector = VPBROADCAST_8u32 tw).
-+ by auto => /> &hr; rewrite vmov_truncate.
++ by auto => /> &hr; rewrite truncateu32_VMOV_64E.
 proc change ^while.1 : {
   lhs <- if (0 <= offset*8 <= 32*256-256)
          then BSWAS_256u32_256.sliceget lhs_pointer (offset*8)
@@ -174,7 +175,7 @@ proof.
 proc => /=.
 swap [1..2] 3.
 seq 3 : (lhs_pointer = _l /\ rhs_pointer = _r /\ threshold_vector = VPBROADCAST_8u32 tw).
-+ by auto => /> &hr; rewrite vmov_truncate.
++ by auto => /> &hr; rewrite truncateu32_VMOV_64E.
 proc change ^while.1 : {
   lhs <- if (0 <= offset*8 <= 32*256-256)
          then BSWAS_256u32_256.sliceget lhs_pointer (offset*8)
@@ -314,7 +315,7 @@ proof.
 proc => /=.
 swap [2..3] 3.
 seq 4 : (lhs_pointer = _l /\ rhs_pointer = _r /\ threshold_vector = VPBROADCAST_8u32 tw).
-+ by auto => /> &hr; rewrite vmov_truncate.
++ by auto => /> &hr; rewrite truncateu32_VMOV_64E.
 proc change ^while.1 : {
   rhs <- if (0 <= offset*8 <= 32*256-256)
          then BSWAS_256u32_256.sliceget rhs_pointer (offset*8)

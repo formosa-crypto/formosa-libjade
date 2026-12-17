@@ -37,10 +37,6 @@ type challenge_ir = byte list * byte list.
 op rej_to_leakage (r : rej_ir) : leakage =
   [List (map (fun (l : int list) => List (map Int l)) r)].
 
-op decl_to_int (d : decl) : int =
-  with d = Int n => n
-  with d = List _ => 0.
-
 op decl_to_ints (d : decl) : int list =
   with d = Int _ => []
   with d = List l => map decl_to_int l.
@@ -143,10 +139,6 @@ op bytes_leak (bs : byte list) : leakage =
    order (see [leak_to_stream] and [SampleInBallEquiv.leak_to_streamK]). *)
 op sib_leak (ir : challenge_ir) (r : rej_ir) : leakage =
   lcat (bytes_leak ir.`1) (full_leak ir r).
-
-op decl_list (d : decl) : decl list =
-  with d = Int _ => []
-  with d = List l => l.
 
 (* Decoding of the leakage of [SampleInBall]: the byte stream it consumed
    (the sign bytes, then the second components of the pairs). *)
