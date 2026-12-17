@@ -8,6 +8,7 @@ require import CircuitBindings Bindings JWordExtra JModelExtra ListExtra.
 from JazzEC require import Array4 Array25 Array64 Array136 Array256 Array272 Array2048.
 from JazzEC require import WArray272 WArray1024 WArray2048.
 require BaseT PreludeT Sha3x4 Periodic JWordList.
+require import IntExtra.
 
 (* -------------------------------------------------------------------- *)
 (* The four-lane core of the sampler of s1 and s2: each lane is the     *)
@@ -935,11 +936,6 @@ qed.
 (* the acceptance bits of the candidates of a byte string               *)
 op sbits (bs : W8.t list) : bool list = map saccept (scands bs).
 
-(* the prefix of a bit stream up to its k-th accepted bit               *)
-op pref (k : int) (bs : bool list) : bool list =
-  with bs = [] => []
-  with bs = b :: bs' => if k <= 0 then [] else b :: pref (k - b2i b) bs'.
-
 (* the declassified acceptance bit of one candidate                     *)
 op w32b (b : bool) : JLeakage.leakage = Leak_W32 (W32.of_int (b2i b)).
 
@@ -996,77 +992,6 @@ op ev_leak (ps : bool list list) : leakages = flatten (map lanes_leak (JWordList
 (* Patterns                                                             *)
 (* ==================================================================== *)
 
-lemma pref_le0 (k : int) (bs : bool list) : k <= 0 => pref k bs = [].
-proof. by case: bs => //= b bs ->. qed.
-
-lemma pref_all (k : int) (bs : bool list) : ntrue bs < k => pref k bs = bs.
-proof. by elim: bs k => //= b bs ih k hk; rewrite ifF 1:#smt:(count_ge0) ih // /#. qed.
-
-lemma pref_cat_lt (k : int) (x y : bool list) :
-  ntrue x < k => pref k (x ++ y) = x ++ pref (k - ntrue x) y.
-proof.
-elim: x k => [|b x ih] k hk /=; 1: done.
-rewrite ifF 1:#smt:(count_ge0) ih 1:/#.
-by congr; congr; rewrite /b2i /idfun /=; smt().
-qed.
-
-lemma pref_cat_ge (k : int) (x y : bool list) :
-  k <= ntrue x => pref k (x ++ y) = pref k x.
-proof.
-elim: x k => [|b x ih] k hk /=; 1: by rewrite !pref_le0.
-case: (k <= 0) => // hk0; rewrite ih //.
-by move: hk; rewrite /b2i /idfun /=; smt().
-qed.
-
-lemma pref_take (k : int) (y z : bool list) :
-  take (size y) (pref k (y ++ z)) = pref k y.
-proof.
-elim: y k => [|b y ih] k /=; 1: by rewrite take0.
-case: (k <= 0) => // _ /=.
-by rewrite ifF 1:#smt:(size_ge0) /= ih.
-qed.
-
-lemma size_pref (k : int) (x : bool list) : size (pref k x) <= size x.
-proof. by elim: x k => [|b x ih] k //=; case: (k <= 0) => _ /=; smt(size_ge0). qed.
-
-lemma pref_prefix (k : int) (x : bool list) : pref k x = take (size (pref k x)) x.
-proof.
-elim: x k => [|b x ih] k //=; case: (k <= 0) => _ //=.
-by rewrite ifF 1:#smt:(size_ge0) /= -ih.
-qed.
-
-lemma count_pref (k : int) (x : bool list) :
-  0 <= k <= ntrue x => ntrue (pref k x) = k.
-proof.
-rewrite /ntrue; elim: x k => [|b x ih] k hk /=; 1: smt().
-case: (k <= 0) => hk0 /=; 1: smt().
-by rewrite ih; move: hk; rewrite /b2i /idfun /=; smt().
-qed.
-
-(* a read of s bits after a prefix holding at most k - s accepted ones  *)
-(* lies in the pattern                                                  *)
-lemma pref_read (k : int) (S : bool list) (o s : int) :
-  0 < s => ntrue (take o S) + s <= k => k <= ntrue S =>
-  o + s <= size (pref k S).
-proof.
-elim: S k o => [|b S ih] k o hs hk hkS.
-- by move: hk hkS => /=; smt().
-case: (o <= 0) => ho.
-- have hc := count_pref k (b :: S) _; 1: by move: hk; rewrite take_le0 //=; smt(count_ge0).
-  have := count_size idfun (pref k (b :: S)).
-  by move: hk; rewrite take_le0 //=; smt().
-move: hk; rewrite take_cons (ifT (0 < o)) 1:/# /= => hk.
-rewrite /= ifF 1:#smt:(count_ge0) /=.
-by have := ih (k - b2i b) (o - 1) hs _ _; move: hkS; rewrite /b2i /idfun /=; smt().
-qed.
-
-lemma pref_size_le (k : int) (S : bool list) (m : int) :
-  0 <= m => 0 <= k <= ntrue (take m S) => size (pref k S) <= m.
-proof.
-move=> hm hk; rewrite -(cat_take_drop m S) pref_cat_ge 1:/#.
-by have := size_pref k (take m S); have := size_take_le m S hm; smt().
-qed.
-
 (* -------------------------------------------------------------------- *)
 (* The acceptance bits of a byte string                                 *)
 lemma sbits_cat (x y : W8.t list) : sbits (x ++ y) = sbits x ++ sbits y.
@@ -1080,13 +1005,6 @@ proof. by rewrite /ntrue /sbits SRS.srejectE size_map size_filter count_map sdec
 
 (* -------------------------------------------------------------------- *)
 (* The trace of multiple_blocks                                         *)
-
-lemma iter_fix ['a] (f : 'a -> 'a) (x : 'a) (n : int) : f x = x => iter n f x = x.
-proof.
-move=> hf; case: (n <= 0) => hn; 1: by rewrite iter0.
-by elim/natind: n hn => [n hn /#|n hn ih _]; rewrite iterS //; case: (n <= 0) => h;
-  [rewrite iter0 | rewrite ih].
-qed.
 
 lemma csz_ge0 (bs : bool list) (o : int) : 0 <= csz bs o.
 proof. by rewrite /csz /#. qed.
@@ -1215,24 +1133,6 @@ case: hp => [hpq|hp].
 by have := ih hp; smt().
 qed.
 
-lemma flatten_map_nil ['a 'b] (f : 'a -> 'b list) (l : 'a list) :
-  (forall x, x \in l => f x = []) => flatten (map f l) = [].
-proof.
-elim: l => //= x l ih h; rewrite flatten_cons h // ih // => y hy.
-by apply h; right.
-qed.
-
-lemma flatten_range_nil ['a] (f : int -> 'a list) (m n : int) : m <= n =>
-  (forall k, m <= k < n => f k = []) =>
-  flatten (map f (range 2 n)) = flatten (map f (range 2 m)).
-proof.
-move=> hmn hf; case: (2 <= m) => h2.
-- rewrite (range_cat m 2 n) // map_cat flatten_cat.
-  by rewrite (flatten_map_nil f (range m n)) ?cats0 // => k /mem_range; apply hf.
-rewrite (range_geq 2 m) 1:/# /= flatten_map_nil // => k /mem_range hk.
-by apply hf; smt().
-qed.
-
 (* the rounds past the patterns are empty                               *)
 lemma lanes_leak_stable (ps : bool list list) (a : int) :
   (forall p, p \in ps => size p <= 272 * a) =>
@@ -1244,8 +1144,8 @@ have hnil : forall b k, (forall p, p \in ps => size p <= 272 * b) => b <= k =>
               flatten (map (segk k) ps) = [].
 - by move=> b k hb hk; apply flatten_map_nil => p hp; apply segk_nil; smt().
 case: (a <= nblocks ps) => h.
-- by rewrite (flatten_range_nil _ a (nblocks ps)) // => k hk /=; apply (hnil a) => /#.
-rewrite (flatten_range_nil _ (nblocks ps) a) 1:/# // => k hk /=.
+- by rewrite (flatten_range_nil _ 2 a (nblocks ps)) // => k hk /=; apply (hnil a) => /#.
+rewrite (flatten_range_nil _ 2 (nblocks ps) a) 1:/# // => k hk /=.
 by apply (hnil (nblocks ps)); [exact nblocksP | smt()].
 qed.
 
@@ -1817,13 +1717,6 @@ move=> hk; rewrite PA_272_136.sub_cat_136 // sbits_cat /=.
 by rewrite sub1E_136 sbits_byte.
 qed.
 
-lemma pref_byte (k : int) (x : bool list) (lo hi : bool) : ntrue x < k =>
-  pref k (x ++ [lo; hi]) = x ++ lo :: (if ntrue x + b2i lo < k then [hi] else []).
-proof.
-move=> hk; rewrite pref_cat_lt //= ifF 1:/# /=.
-by rewrite (_ : (k - count idfun x - b2i lo <= 0) = !(count idfun x + b2i lo < k)) 1:/#; smt().
-qed.
-
 (* the declassified acceptance bit of a candidate                       *)
 lemma leak_acceptE (z : W8.t) : to_uint z < 16 =>
   Leak_W32 ((zeroextu32 z - W32.of_int rej_bound) `>>` W8.of_int 31) = w32b (saccept z).
@@ -1865,12 +1758,6 @@ lemma sp_leak2 (l : int) (nonce : int -> W8.t list) :
   = flatten (map (fun i => mb_leak (sbits (shake256_slice (nonce i) 0 272))) (iota_ 0 l)).
 proof.
 by rewrite /sp_leak range_geq // cats0.
-qed.
-
-lemma flatten_iotaS ['a] (f : int -> 'a list) (j : int) : 0 <= j =>
-  flatten (map f (iota_ 0 (j + 1))) = flatten (map f (iota_ 0 j)) ++ f j.
-proof.
-by move=> hj; rewrite iotaSr // map_rcons flatten_rcons.
 qed.
 
 (* -------------------------------------------------------------------- *)

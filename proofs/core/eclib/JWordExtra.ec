@@ -403,6 +403,37 @@ rewrite W32_to_sint_pos 1:W32_msb_sar //.
 by rewrite W32_sar_pos // to_uint_shr /#.
 qed.
 
+(* -------------------------------------------------------------------- *)
+(* W32: truncation of an integer, words that are not zero               *)
+
+lemma truncateu32_of_int (x : int) : W2u32.truncateu32 (W64.of_int x) = W32.of_int x.
+proof.
+by rewrite /truncateu32 W64.of_uintK -W32.of_int_mod modz_dvd // W32.of_int_mod.
+qed.
+
+(* a non-zero word is positive or negative *)
+lemma nz_sint (w : W32.t) : w <> W32.zero <=> 0 < W32.to_sint w \/ W32.to_sint w < 0.
+proof.
+rewrite W32.to_sintE /W32.smod; have := W32.to_uint_cmp w.
+case: (w = W32.zero) => [-> /= | hw]; 1: by [].
+have : to_uint w <> 0 by move: hw; apply contra => h; apply W32.to_uint_eq; rewrite h.
+smt().
+qed.
+
+(* 1 - 2 * (the lowest bit of x), a sign, is never zero *)
+lemma sign_nz (x : W32.t) :
+  W32.of_int 1 - ((x `&` W32.of_int 1) `<<` W8.of_int 1) <> W32.zero.
+proof.
+have -> : x `&` W32.of_int 1 = if x.[0] then W32.one else W32.zero.
++ apply W32.wordP => k hk; rewrite W32.andwE.
+  case: x.[0] => h0 /=.
+  + rewrite W32.nth_one; case: (k = 0) => [-> | _] /=; 1: by rewrite h0.
+    done.
+  by rewrite W32.nth_one; case: (k = 0) => [-> | _] //=; rewrite h0.
+apply/negP => /W32.WRingA.subr_eq0 /(congr1 (fun (w : W32.t) => w.[0])) /=.
+by rewrite /(`<<`) /W32.(`<<<`) W32.nth_one W32.initiE.
+qed.
+
 (* ==================================================================== *)
 (* Circuit-bindings machinery (ported from mldsa JWordExtra.ec).        *)
 (* `WE` is the parametric word-extras theory consumed by CircuitBindings *)
@@ -757,8 +788,8 @@ clone WE as WE256 with
   theory W    <- W256 { rename "_XX" as "_256" } .
 
 (* -------------------------------------------------------------------- *)
-(* Scanning the set bits of a mask (TZCNT, then clearing the lowest set *)
-(* bit) for the indices satisfying P, in increasing order.               *)
+(* The indices below k satisfying P, in increasing order, and their      *)
+(* count.                                                                *)
 (* -------------------------------------------------------------------- *)
 op ipos (P : int -> bool) (k : int) : int list = filter P (iota_ 0 k).
 
@@ -813,6 +844,11 @@ move=> hR hPQ; rewrite /ipos !size_filter.
 elim: (iota_ 0 n) => //= x s ih; rewrite ih /b2i.
 by case: (P x) => hp; case: (Q x) => hq; smt().
 qed.
+
+(* -------------------------------------------------------------------- *)
+(* Scanning the set bits of a mask (TZCNT, then clearing the lowest set *)
+(* bit) for the indices satisfying P, in increasing order.               *)
+(* -------------------------------------------------------------------- *)
 
 (* one step on a mask whose set bits are the x in [t, 8) such that P (j + x):
    the lowest set bit p is the next index, and clearing it moves t to p + 1 *)
@@ -869,6 +905,8 @@ end DWord.
 clone DWord as DW8 with op size <- 8, theory W <- W8 { rename "_XX" as "_8" }
   proof gt0_size by done.
 
+(* -------------------------------------------------------------------- *)
+(* Lists of bytes                                                        *)
 lemma map_to_uintK (l : W8.t list) : map W8.of_int (map W8.to_uint l) = l.
 proof.
 by rewrite -map_comp (eq_map _ idfun) ?map_id // => b; rewrite /(\o) W8.to_uintK.

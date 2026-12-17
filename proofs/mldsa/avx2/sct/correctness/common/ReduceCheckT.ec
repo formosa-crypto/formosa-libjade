@@ -2,6 +2,7 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings MldsaConstants.
 require import Vmov.
+require JWordExtra.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import XArray256.
 from JazzEC require import Array256 WArray1024.
@@ -413,7 +414,7 @@ lemma polynomial____add_reduce32_check_infinity_norm_correct
     (!wpoly_infnorm_lt t res.`1 => res.`2 = W64.one) ].
 proof.
 conseq (ar32_circuit _l _r (W32.of_int (t - 1))).
-+ by move=> &hr [#] _ -> -> <- ht1 ht2 *; rewrite threshold_truncate.
++ by move=> &hr [#] _ -> -> <- ht1 ht2 *; rewrite JWordExtra.truncateu32_of_int.
 move=> &hr [#] _ _ _ _ ht1 ht2 HA HB Hab [s r] /= [-> ->].
 have /= [-> Hs] := add_reduce32E _l _r A B HA HB Hab.
 split; 1: reflexivity; split; 1: exact Hs.
@@ -455,7 +456,7 @@ lemma polynomial____subtract_reduce32_check_infinity_norm_correct
     (!wpoly_infnorm_lt t res.`1 => res.`2 = W64.one) ].
 proof.
 conseq (sr32_circuit _l _r (W32.of_int (t - 1))).
-+ by move=> &hr [#] _ -> -> <- ht1 ht2 *; rewrite threshold_truncate.
++ by move=> &hr [#] _ -> -> <- ht1 ht2 *; rewrite JWordExtra.truncateu32_of_int.
 move=> &hr [#] _ _ _ _ ht1 ht2 HA HB Hab [s r] /= [-> ->].
 have /= [-> Hs] := sub_reduce32E _l _r A B HA HB Hab.
 split; 1: reflexivity; split; 1: exact Hs.
@@ -517,7 +518,7 @@ have [Hl1 _] := Hsum 6283009 _ Hrr'; 1: smt().
 case: (t <= b) => htb.
 + conseq rhs_tested_eq (rhs_tested_circuit _l _r (W32.of_int (t - 1))).
   + move=> &1 [#] -> -> -> -> -> *.
-    by exists (_s, _l, _r, t); rewrite threshold_truncate.
+    by exists (_s, _l, _r, t); rewrite JWordExtra.truncateu32_of_int.
   move=> &1 &2 -> [H2 [H1 H3]] /=.
   rewrite H3 H2 H1 -/(reduce32_poly _r).
   split; 1: exact Hl1; split; 1: by move=> B hB HB; have [_ ?] := Hsum B hB HB.

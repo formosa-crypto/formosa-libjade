@@ -4,7 +4,7 @@ from Spec require import GFq Rq Parameters MLDSA_W32_Rep Symmetric.
 from CryptoSpecs require import Keccak1600_Spec.
 from JazzEC require import Array2 Array32 Array64 Array128 Array256 Array320 Array416 WArray32.
 require import Bindings.
-require import BitEncoding.
+require import BitEncoding ListExtra.
 require Leakage.
 require BaseT PreludeT PolynomialT CommonNttT CommonModularT ErrorPolynomialT.
 require RowVectorT ColumnVectorT MatrixAT ErrorVectorsT T0T T1T S1T S2T HashingT.

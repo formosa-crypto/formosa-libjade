@@ -2,6 +2,7 @@ require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings.
 require import Vmov.
+require JWordExtra.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import XArray256.
 from JazzEC require import Array256 WArray1024.
@@ -70,13 +71,6 @@ have h0 : W32.to_sint W32.zero = 0 by rewrite W32.to_sintE /smod.
 smt().
 qed.
 
-(* The threshold the tests broadcast, t - 1, as a 32-bit word. *)
-lemma threshold_truncate (t : int) :
-  1 <= t < 2147483648 => truncateu32 (W64.of_int (t - 1)) = W32.of_int (t - 1).
-proof.
-by move=> ht; rewrite /truncateu32 W64.of_uintK (pmod_small (t - 1)) //; smt(pow2_64).
-qed.
-
 (* The circuit-level test is the infinity-norm predicate on centred inputs. *)
 lemma check_inf_normE (_a : W32.t Array256.t) (t : int) :
   1 <= t < 2147483648 => wpoly_srng 6283009 6283008 _a =>
@@ -118,7 +112,7 @@ lemma polynomial____check_infinity_norm_correct (_a : W32.t Array256.t) (_thresh
    ].
 proof.
 conseq (cin_circuit _a (W32.of_int (_threshold - 1))).
-+ by move=> &hr [#] ht1 ht2 -> -> _ /=; rewrite threshold_truncate.
++ by move=> &hr [#] ht1 ht2 -> -> _ /=; rewrite JWordExtra.truncateu32_of_int.
 move=> &hr [#] ht1 ht2 _ _ hrng r ->.
 by apply (check_inf_norm_res _a _threshold).
 qed.

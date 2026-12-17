@@ -2,7 +2,7 @@ require import AllCore List IntDiv RealExp ListExtra.
 from Jasmin require import JModel_x86 JLeakage.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 from JazzEC require import Array256 Array512.
-require Leakage.
+require Leakage JModelExtra.
 require BaseT PreludeT PolynomialT CommonNttT CommonModularT CommonInvertNttT CommonRoundingT
         RowVectorT SignatureT ReduceCheckT SparseT.
 
@@ -1130,13 +1130,6 @@ op hspec (r w1 : W32.t Array_kpolys.t) : polykvec =
 op hfail (r w1 : W32.t Array_kpolys.t) (k : int) : bool =
   w_hint < hint_weight (hspec r w1) (k + 1).
 
-lemma setcc_flag (b : bool) :
-  W64.zero `|` zeroextu64 (SETcc b) = if b then W64.one else W64.zero.
-proof.
-by case: b => _; rewrite /SETcc /=; apply W64.to_uint_eq; rewrite to_uint_zeroextu64.
-
-qed.
-
 (* -------------------------------------------------------------------- *)
 (* __make_hint_vector                                                   *)
 lemma __make_hint_vector_correct
@@ -1297,7 +1290,7 @@ have Hhwn : hint_weight (hspec _r _w1) (base{hr} %/ 256 + 1) =
   by rewrite /hspec /PolyKVec.MakeHintImpl KArray.map2iE 1:/# /lifts_wpolykvec !KArray.mapiE 1,2:/#.
 have Hsc : forall b, infinity_norm_check_result{hr} `|` zeroextu64 (SETcc b) =
                      if b then W64.one else W64.zero
-  by move => b; rewrite Hf0 setcc_flag.
+  by move => b; rewrite Hf0 JModelExtra.setcc_flag.
 have Hstep := loop_inv_step (hfail _r _w1) kvec base{hr} leak{hr} _ _;
   [by rewrite -Hf0 | smt() | move: Hstep => /=].
 have Hfe : hfail _r _w1 (base{hr} %/ 256) =

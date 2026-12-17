@@ -1,5 +1,5 @@
 require import AllCore Distr List IntDiv FSet FMap Leakage Byte Finite.
-require import StdOrder.
+require import StdOrder FMapExtra.
 import RealOrder.
 require MLDSAProof_Collisions.
 
@@ -137,15 +137,14 @@ qed.
 (* On an output [c~] of [Hct], the simulated challenge XOF is the XOF of
    SimplifiedScheme on the preimage of [c~] *)
 
-local lemma fcoll_set (m : ('a, 'b) fmap) x y :
-  !fcoll idfun m => x \notin m => y \notin frng m => !fcoll idfun m.[x <- y].
-proof. rewrite !fcollPn mem_frng rngE /idfun /= => h hx hy a b; rewrite !mem_set !get_setE; smt(). qed.
-
 local op [opaque] inv_mu (m : (tr_t * M, mu_t) fmap) (bad : bool) = !bad => !fcoll idfun m.
 
 local lemma inv_mu_upd m bad x mu :
   inv_mu m bad => x \notin m => inv_mu m.[x <- mu] (bad \/ mu \in frng m).
-proof. by rewrite /inv_mu negb_or => h hx -[hb hmu]; apply fcoll_set => //; apply h. qed.
+proof.
+rewrite /inv_mu negb_or => h hx -[hb hmu]; apply fcoll_set => //; 1: by apply h.
+by move=> z hz; apply: contra hmu => @/idfun <-.
+qed.
 
 local lemma fresh_mu (mm : (tr_t * M, mu_t) fmap) bad tr qs m :
   inv_mu mm bad => !bad => (forall m', m' \in qs => (tr, m') \in mm) =>

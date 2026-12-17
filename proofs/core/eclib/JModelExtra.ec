@@ -123,6 +123,14 @@ lemma VPSUB_8u32_bits32 (a b : W256.t) (k : int) : 0 <= k < 8 =>
   VPSUB_8u32 a b \bits32 k = (a \bits32 k) - (b \bits32 k).
 proof. by move=> hk; rewrite /VPSUB_8u32 W8u32.map2bE. qed.
 
+lemma VPADD_4u64E (u w : W256.t) :
+    VPADD_4u64 u w
+  = W4u64.pack4 [
+      (u \bits64 0) + (w \bits64 0); (u \bits64 1) + (w \bits64 1);
+      (u \bits64 2) + (w \bits64 2); (u \bits64 3) + (w \bits64 3)
+    ].
+proof. by cbv delta. qed.
+
 (* -------------------------------------------------------------------- *)
 (* Comparisons and their masks (MOVEMASK)                               *)
 (* -------------------------------------------------------------------- *)
@@ -185,6 +193,16 @@ by case: (c \bits32 b = W32.zero) => _; rewrite /msb ?W32.to_uint_onew ?W32.to_u
 qed.
 
 (* -------------------------------------------------------------------- *)
+(* Flags (SETcc)                                                         *)
+(* -------------------------------------------------------------------- *)
+
+lemma setcc_flag (b : bool) :
+  W64.zero `|` zeroextu64 (SETcc b) = if b then W64.one else W64.zero.
+proof.
+by case: b => _; rewrite /SETcc /=; apply W64.to_uint_eq; rewrite to_uint_zeroextu64.
+qed.
+
+(* -------------------------------------------------------------------- *)
 (* The DOIT count of the hint bits of a block (MOVEMASK_32u8, product)  *)
 (* -------------------------------------------------------------------- *)
 
@@ -236,6 +254,10 @@ case: (b < 8) => //= hb8.
 by rewrite W64.get_bits2w // nth_default // size_map size_mkseq /#.
 qed.
 
+(* -------------------------------------------------------------------- *)
+(* Packing to bytes with signed saturation (VPACKSS_16u16)              *)
+(* -------------------------------------------------------------------- *)
+
 (* the signed saturation of VPACKSS_16u16 *)
 op sat8 (x : W16.t) : W8.t =
   if x \slt W16.of_int W8.min_sint then W8.of_int W8.min_sint
@@ -276,6 +298,10 @@ case: (k %% 16 < 8) => h.
 rewrite (_ : k %% 16 %/ 8 = 1) 1:/# /= packss_bits8 1:/# (bits16_128 w2) 1:/#.
 by congr; congr; smt().
 qed.
+
+(* -------------------------------------------------------------------- *)
+(* Signs through the saturations, and the byte mask (MOVEMASK_32u8)     *)
+(* -------------------------------------------------------------------- *)
 
 lemma msb_sat16 (x : W32.t) : msb (sat16 x) = msb x.
 proof.
@@ -325,6 +351,10 @@ rewrite msb_sat8 (_ : 8 * (b %/ 16) + b %% 8 = b) 1:/# packss_permq_bits16 1:/#.
 by rewrite (_ : b < 8) 1:/# /= msb_sat16 hb.
 qed.
 
+(* -------------------------------------------------------------------- *)
+(* The population count of the byte mask of a comparison (POPCNT)       *)
+(* -------------------------------------------------------------------- *)
+
 (* a lane of a comparison is all ones or all zeros *)
 lemma VPCMPGT_8u32_bitE (a b : W256.t) (i j : int) : 0 <= i < 8 => 0 <= j < 32 =>
   (VPCMPGT_8u32 a b \bits32 i).[j] = msb (VPCMPGT_8u32 a b \bits32 i).
@@ -371,6 +401,10 @@ rewrite count_ge0 count_movemask_8u32_le /=.
 rewrite /POPCNT_64 /flags_w /rflags_of_popcnt /= popcnt_movemask_cmp.
 by rewrite W64.to_uint_small /=; smt(count_ge0 count_movemask_8u32_le).
 qed.
+
+(* -------------------------------------------------------------------- *)
+(* Byte shuffles (VPSHUFB)                                               *)
+(* -------------------------------------------------------------------- *)
 
 (* a lane of a 256-bit word whose two lanes hold the same 16 bytes *)
 lemma pack32_dup_bits128 (l : W8.t list) (i : int) : size l = 16 => 0 <= i < 2 =>

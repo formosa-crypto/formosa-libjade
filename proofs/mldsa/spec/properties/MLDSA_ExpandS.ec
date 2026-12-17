@@ -599,25 +599,6 @@ op pat_pot (p bs : bool list) =
   b2r (pat_valid p /\ take (size bs) p = bs) *
   BRM.bigi predT (fun i => wbit (nth false p i)) (size bs) (size p).
 
-lemma take_rcons_eq (p bs : bool list) b :
-  take (size (rcons bs b)) p = rcons bs b <=>
-  take (size bs) p = bs /\ size bs < size p /\ nth false p (size bs) = b.
-proof.
-rewrite size_rcons; case: (size bs < size p) => hlt /=.
-- rewrite (take_nth false) 1:size_ge0 1://.
-  by split => [h | [-> ->] //]; rewrite (rconssI _ _ _ _ h) (rconsIs _ _ _ _ h).
-rewrite take_oversize 1:/#; apply/negP => h.
-by move: hlt; rewrite h size_rcons; smt().
-qed.
-
-lemma ntrue0_last x0 (r : bool list) : ntrue r = 0 => r <> [] => !last x0 r.
-proof.
-elim: r x0 => // x r ih x0 + _; rewrite /ntrue /= => h.
-have hx : !x by move: h; case: x => //=; smt(count_ge0).
-case: (r = []) => [->> // | hr].
-by apply ih => //; rewrite /ntrue; smt(count_ge0).
-qed.
-
 (* a prefix of a valid pattern with 256 bits set is the pattern *)
 lemma pat_end p bs :
   pat_valid p => take (size bs) p = bs => 256 <= ntrue bs => bs = p.
@@ -643,7 +624,7 @@ lemma pat_pot_bit p bs : ntrue bs < 256 =>
   (16 - nacc)%r * pat_pot p (rcons bs false) + nacc%r * pat_pot p (rcons bs true)
   = 16%r * pat_pot p bs.
 proof.
-move=> hbs; rewrite /pat_pot !take_rcons_eq !size_rcons.
+move=> hbs; rewrite /pat_pot !(take_rcons_eq false) !size_rcons.
 case: (pat_valid p /\ take (size bs) p = bs) => [[hv ht] | h] /=; last by smt().
 have hlt : size bs < size p.
 - rewrite ltzNge; apply/negP => hge; move: hbs; rewrite -ht take_oversize //.
@@ -759,8 +740,6 @@ proof. by rewrite /pat_pot take0. qed.
 (* SamplePat as a distribution: a pattern is given by its 256 gaps, the *)
 (* numbers of rejected half-bytes before each accepted one, which are   *)
 (* independent and geometric                                            *)
-op gaps2pat (gs : int list) : bool list = flatten (map (fun g => rcons (nseq g false) true) gs).
-
 op dgap : int distr = Geometric.geometric_failure (wbit true).
 
 op dpat : bool list distr = dmap (dlist dgap 256) gaps2pat.
@@ -783,50 +762,10 @@ qed.
 lemma supp_dgap g : g \in dgap => 0 <= g.
 proof. by rewrite /support mu1_dgap; case: (0 <= g). qed.
 
-lemma gaps2pat_cons g gs : gaps2pat (g :: gs) = nseq g false ++ true :: gaps2pat gs.
-proof. by rewrite /gaps2pat /= flatten_cons -cats1 -catA. qed.
-
-lemma ntrue_gaps2pat gs : ntrue (gaps2pat gs) = size gs.
-proof.
-elim: gs => [|g gs ih] //=; rewrite gaps2pat_cons /ntrue count_cat count_nseq /=.
-by rewrite -/(ntrue (gaps2pat gs)) ih /idfun /=; ring.
-qed.
-
-lemma last_gaps2pat gs : last true (gaps2pat gs).
-proof. by elim: gs => [|g gs ih] //=; rewrite gaps2pat_cons last_cat /=. qed.
-
 lemma valid_gaps2pat gs : size gs = 256 => pat_valid (gaps2pat gs).
 proof.
 move=> hs; rewrite /pat_valid ntrue_gaps2pat hs /=.
 by case: gs hs => [// | g gs _]; rewrite gaps2pat_cons last_cat /= last_gaps2pat.
-qed.
-
-lemma gaps2pat_inj gs1 gs2 : all (fun g => 0 <= g) gs1 => all (fun g => 0 <= g) gs2 =>
-  gaps2pat gs1 = gaps2pat gs2 => gs1 = gs2.
-proof.
-elim: gs1 gs2 => [|g1 gs1 ih] [|g2 gs2] //=; rewrite ?gaps2pat_cons.
-- by move=> _; rewrite /gaps2pat /= flatten_nil; case: (nseq g2 false).
-- by move=> _; rewrite /gaps2pat /= flatten_nil; case: (nseq g1 false).
-move=> [h1 a1] [h2 a2] heq.
-have := congr1 (find idfun) _ _ heq; rewrite !find_cat !has_nseq /idfun /= !size_nseq.
-move=> hm; have hg : g1 = g2 by smt().
-by move: heq; rewrite hg => /catsI /= heq; apply ih.
-qed.
-
-lemma pat2gaps p : (p = [] \/ last false p) =>
-  exists gs, all (fun g => 0 <= g) gs /\ gaps2pat gs = p.
-proof.
-elim: p => [_ | b p ih h]; 1: by exists [].
-case: (p = []) => [->> | hp].
-- by move: h => /= ->; exists [0]; rewrite gaps2pat_cons nseq0 /gaps2pat flatten_nil.
-have [gs [ha hg]] : exists gs, all (fun g => 0 <= g) gs /\ gaps2pat gs = p.
-- by apply ih; right; move: h => /=; case: p hp ih => //= b0 p0 _ _.
-case: b h => _.
-- by exists (0 :: gs); rewrite gaps2pat_cons nseq0 hg /=.
-move: ha hg; case: gs => [|g gs] /=.
-- by move=> hg; move: hp; rewrite -hg /gaps2pat flatten_nil.
-move=> [hg0 ha] hg; exists ((g + 1) :: gs).
-by rewrite /= gaps2pat_cons nseqS 1:/# /= -hg gaps2pat_cons; smt().
 qed.
 
 lemma prod_gaps2pat gs : all (fun g => 0 <= g) gs =>

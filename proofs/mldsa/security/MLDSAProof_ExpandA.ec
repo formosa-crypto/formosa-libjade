@@ -1,5 +1,5 @@
 require import AllCore Distr List IntDiv FSet FMap Leakage Byte Finite.
-require import StdOrder.
+require import StdOrder FMapExtra.
 import RealOrder.
 require MLDSAProof_Games.
 
@@ -460,21 +460,8 @@ local op pdone (m : ((seed * int * int) * int, byte) fmap) x (rv : Rq * int list
   (forall j', 0 <= j' < j => size (accs m x j') < n) /\
   (forall i, 0 <= i < 3 * j => (x, i) \in m).
 
-(* [m'] extends [m] *)
-local op ext (m m' : ((seed * int * int) * int, byte) fmap) =
-  forall z, z \in m => m'.[z] = m.[z].
-
-local lemma ext_mem m m' z : ext m m' => z \in m => z \in m'.
-proof. by move=> h hz; rewrite domE h // -domE. qed.
-
-local lemma ext_some m m' z b : ext m m' => m.[z] = Some b => m'.[z] = Some b.
-proof. by move=> h hz; rewrite h // domE hz. qed.
-
-local lemma ext_trans m1 m2 m3 : ext m1 m2 => ext m2 m3 => ext m1 m3.
-proof. by move=> h12 h23 z hz; rewrite h23 1:(ext_mem m1) // h12. qed.
-
 local lemma cands_ext m m' x j :
-  (forall i, 0 <= i < 3 * j => (x, i) \in m) => ext m m' =>
+  (forall i, 0 <= i < 3 * j => (x, i) \in m) => submap m m' =>
   cands m' x j = cands m x j.
 proof.
 move=> hin hext; apply eq_in_mkseq => t ht /=; rewrite /cand.
@@ -482,7 +469,7 @@ by rewrite !hext ?hin //; smt().
 qed.
 
 local lemma accs_ext m m' x j :
-  (forall i, 0 <= i < 3 * j => (x, i) \in m) => ext m m' =>
+  (forall i, 0 <= i < 3 * j => (x, i) \in m) => submap m m' =>
   accs m' x j = accs m x j.
 proof. by move=> hin hext; rewrite /accs (cands_ext m m'). qed.
 
@@ -495,7 +482,7 @@ local lemma accs_S m x j : 0 <= j =>
 proof. by move=> hj; rewrite /accs cands_S // filter_rcons. qed.
 
 local lemma XA_get_ext m0 y0 : hoare [XA.RO.get : XA.RO.m = m0 /\ x = y0 ==>
-  XA.RO.m.[y0] = Some res /\ ext m0 XA.RO.m].
+  XA.RO.m.[y0] = Some res /\ submap m0 XA.RO.m].
 proof.
 proc; auto => /> r _; case: (y0 \in m0) => hy /=.
 - by move: hy; rewrite domE; case: (m0.[y0]).
@@ -514,7 +501,7 @@ local lemma step_inv m m3 x0 (vs : int list) b0 b1 b2 :
   (forall j', 0 <= j' < size vs => size (accs m x0 j') < n) =>
   (forall i, 0 <= i < 3 * size vs => (x0, i) \in m) =>
   size (accs m x0 (size vs)) < n =>
-  ext m m3 =>
+  submap m m3 =>
   m3.[(x0, 3 * size vs)] = Some b0 => m3.[(x0, 3 * size vs + 1)] = Some b1 =>
   m3.[(x0, 3 * size vs + 2)] = Some b2 =>
   let v = to_int b0 + 256 * to_int b1 + 65536 * (to_int b2 %% 128) in
@@ -533,7 +520,7 @@ split; 1: by rewrite accs_S // (accs_ext m m3) // hc.
 split.
 - move=> j' hj'; case: (j' = size vs) => [->> | hne]; 1: by rewrite (accs_ext m).
   by rewrite (accs_ext m) 2:// 2:hlt; smt().
-move=> i hi; case: (i < 3 * size vs) => hlt3; 1: by apply (ext_mem m); [| apply hin; smt()].
+move=> i hi; case: (i < 3 * size vs) => hlt3; 1: by apply (submap_mem m); [| apply hin; smt()].
 by rewrite domE; smt().
 qed.
 
@@ -549,8 +536,8 @@ while (x = x0 /\ ctx = 3 * size vs /\ vs = cands XA.RO.m x0 (size vs) /\
   ecall (XA_get_ext XA.RO.m (x, ctx)).
   skip => &hr [#] -> -> hvs hcs hlt hin hn b0 m1 [h1 e1] b1 m2 [h2 e2] b2 m3 [h3 e3].
   have := step_inv XA.RO.m{hr} m3 x0 vs{hr} b0 b1 b2 hvs hlt hin _
-            (ext_trans _ _ _ (ext_trans _ _ _ e1 e2) e3)
-            (ext_some _ _ _ _ e3 (ext_some _ _ _ _ e2 h1)) (ext_some _ _ _ _ e3 h2) h3.
+            (submap_trans _ _ _ (submap_trans _ _ _ e1 e2) e3)
+            (submap_some _ _ _ _ e3 (submap_some _ _ _ _ e2 h1)) (submap_some _ _ _ _ e3 h2) h3.
   + by rewrite -hcs.
   move=> /= [H1 [H2 [H3 H4]]]; rewrite size_rcons /=.
   by case: (to_int b0 + 256 * to_int b1 + 65536 * (to_int b2 %% 128) < q) => hv;

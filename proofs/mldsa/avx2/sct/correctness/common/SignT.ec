@@ -193,7 +193,7 @@ op hint01 (hp : polykvec) : bool =
   forall i j, 0 <= i < kvec => 0 <= j < n => hp.[i].[j] = Zq.zero \/ hp.[i].[j] = Zq.one.
 
 lemma hpreS (hp : polykvec) (i : int) : 0 <= i => hpre hp (i + 1) = hpre hp i ++ hrow hp i.
-proof. by move=> hi; rewrite /hpre iotaSr // map_rcons flatten_rcons. qed.
+proof. by move=> hi; rewrite /hpre flatten_iotaS. qed.
 
 lemma hpre_le (hp : polykvec) (i j : int) : 0 <= i <= j =>
   exists l, hpre hp j = hpre hp i ++ l.
