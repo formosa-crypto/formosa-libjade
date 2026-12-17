@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Build the image and supervise a truly ephemeral runner instance: one fresh
 # container per job. One supervisor per runner instance (bench-skylake on
-# each bench machine, proofs on the proofs hosts, ...).
+# the Skylake bench machine, ...).
 # Each iteration runs `docker run --rm`, and the in-container agent
 # registers as `--ephemeral`, so it serves exactly one job and exits; the
 # container is then removed and the loop starts a brand-new one. Nothing

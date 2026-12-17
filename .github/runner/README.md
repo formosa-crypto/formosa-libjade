@@ -1,255 +1,303 @@
-# Self-hosted runners
+# Bench machines
 
-Host-side provisioning for the machines behind the self-hosted workflows:
+The cycle benchmarks of [`bench.yml`](../workflows/bench.yml) run on
+self-hosted machines, one job per machine. Each machine runs a GitHub Actions
+runner that advertises a `bench-<microarchitecture>` label, such as
+`bench-skylake`, and the workflow runs its benchmark on every machine of its
+list. This document is how to set one up and keep it running.
 
-- [`bench.yml`](../workflows/bench.yml) (cycle benchmarks): one **matrix job
-  per bench machine**, each machine's runner advertising a
-  `bench-<microarchitecture>` label (e.g. `bench-skylake`);
-- [`checks.yml`](../workflows/checks.yml) (constant-time, extraction, KAT
-  and memcheck): the first two on any runner advertising the `proofs`
-  label, including a Linux VM on a Mac (see
-  [macOS host](#macos-host-linux-vm)), the last on an x86-64 runner.
+The EasyCrypt proofs ([`proofs.yml`](../workflows/proofs.yml)) and the checks
+([`checks.yml`](../workflows/checks.yml): constant-time, extraction, KAT and
+memcheck) run on GitHub-hosted runners and need no machine.
 
-The EasyCrypt proofs ([`proofs.yml`](../workflows/proofs.yml)) are checked
-on GitHub-hosted runners.
+## How a machine runs its jobs
 
-Every runner instance uses the same image and supervisor, and runs one
-ephemeral container per job.
+This directory holds everything the machine runs:
 
-The workflows build their toolchain from the repo's `flake.nix` (derived
-from `formosa-libjade.opam` via opam-nix) with `nix develop`; nothing is cached
-on the GitHub side.
+- [`Dockerfile`](Dockerfile): a small image with the runner agent and basic
+  system tools (git, curl, jq, taskset). The build toolchain is not in it.
+- [`run-runner.sh`](run-runner.sh): the supervisor. It builds the image, then
+  loops: each iteration starts one container with `docker run --rm`, in which
+  the agent registers as ephemeral, serves exactly one job and exits. The
+  container is removed with its whole filesystem and the next job gets a new
+  one. Nothing a job did survives it, in `$HOME` or in `_work`.
+- [`entrypoint.sh`](entrypoint.sh): inside the container, mints a short-lived
+  registration token from the PAT, registers the agent and hands over to it.
+  The PAT itself never reaches the agent.
+- [`job-started.sh`](job-started.sh): a pre-job hook of the agent that refuses
+  every job of a fork's pull request but the one a maintainer started with the
+  label `safe to test` (see [Security model](#security-model)).
+- [`runner@.service`](runner@.service): a systemd user unit that keeps the
+  supervisor running across crashes and reboots.
 
-## Security model (designed for a public repo)
+The toolchain (jasminc and the pinned C compiler of `devShells.bench` in the
+repo's `flake.nix`) comes from `nix develop`, served by the host's Nix store
+shared read-only into the container (`MOUNT_NIX=1`). The store persists on the
+host, so a warm job gets its toolchain in seconds; a jasmin or compiler bump
+changes `flake.lock`, never the image. Nothing is cached on the GitHub side.
 
-A self-hosted runner executes job code on your machine, so on a **public**
-repo it is an RCE vector. The bench and checks workflows are built to
-contain that:
+## Installation
 
-- **No unreviewed fork code runs** (the primary defense). A PR from a branch
-  of this repo runs on every push, with its own version of the workflows
-  (`pull_request`, gated on `head.repo == this repo`): a change to the CI
-  tests itself, and its author, a collaborator, can push code to these
-  runners anyway. A fork's PR runs only when a maintainer, once the PR is
-  reviewed, adds the label `safe to test` (only members with triage or write
-  access can label): the `labeled` event runs the workflows as they are on
-  main (`pull_request_target`) at the commit the PR had then. A push to the
-  fork removes the label ([safe-to-test.yml](../workflows/safe-to-test.yml)),
-  so new commits wait for a new review and a new label. Before labelling,
-  check that the PR's head is the commit you reviewed.
-- **The runner refuses forks too.** A fork's PR can add or edit a workflow
-  (`on: pull_request`) that targets these runners; GitHub only asks a
-  maintainer to approve it. The image's pre-job script,
-  [job-started.sh](job-started.sh), fails every job of a fork's pull request
-  except the `pull_request_target` runs started by the `safe to test` label,
-  and every event other than a push, a manual run or a pull request, before
-  the job's first step.
-- **A fork can't weaken the gate.** The labelled runs use the workflow files of
-  **main** (`pull_request_target`), not the PR's copy, so a fork's PR cannot
-  edit the gate or steps to bypass these checks. (It can still change the
-  `src/`/`bench/` code we build and run — that is what the label and the
-  review above contain.) Its own `pull_request` runs may drop the gate, but
-  they get no secrets and a read-only token, and these runners refuse them.
-- **Nothing to exfiltrate.** A `pull_request_target` job runs in the trusted base
-  context and *could* read `secrets.*` by default, but the jobs that run the
-  checked code reference **no secrets** and have a read-only `GITHUB_TOKEN`
-  (`contents: read`, plus `actions: read` to fetch artifacts), so checked-out
-  code has nothing sensitive to steal. The one secret, the deploy key of the
-  results repo, is only used by the publish jobs, on GitHub-hosted runners,
-  which run no checked code.
-- **No forged reuse.** A run reuses the results of an earlier run on the same
-  tree through marker artifacts; only the markers of runs on this repo's own
-  branches count, since a fork's PR can upload an artifact of any name.
+The steps below set up one machine. They assume a Linux x86-64 host with
+systemd (Debian or Ubuntu), root access for the one-time steps, and outbound
+network access to github.com. Steps 1 to 4 run as root (or with sudo), the
+rest as the runner user.
 
-Operational rules:
+### 1. The runner user
 
-- Only collaborators push branches to the repo: review who has write access.
-- Run the agent as a **dedicated unprivileged user** (the container path below
-  does this for you), and restrict its network egress.
-- Add `safe to test` to a fork's PR only after reading all of its changes: the
-  label lets that code run on these hosts.
-- Do **not** relax the `head.repo == this repo` gate or the label check
-  further unless you fully accept arbitrary-code execution on this host.
-
-## Linux host — containerized runner
-
-This directory builds a small image with the runner agent and basic system
-tooling. `run-runner.sh` then supervises a loop that starts **one fresh
-container per job**: each iteration is `docker run --rm` with the in-container
-agent registered `--ephemeral`, so it serves a single job and exits, the
-container (and its whole filesystem) is removed, and the next job gets a
-brand-new one. Job code never touches the host filesystem and nothing in
-`$HOME` or `_work` persists between jobs.
-
-The toolchain (jasminc + the pinned C compiler from `devShells.bench`) is
-**not** in the image: jobs get it via `nix develop`, served by the host's nix
-store shared into the container (`MOUNT_NIX=1`, below) — so a jasmin or
-compiler bump changes `flake.lock`, never the image.
-
-For a quick manual test you can run the loop in the foreground:
+Create a dedicated unprivileged user that owns the runner and nothing else,
+and let its systemd user session run without a login:
 
 ```
-cd .github/runner
-REPO=<owner>/<repo> ACCESS_TOKEN=<PAT> LABELS=bench-skylake NAME=bench-runner MOUNT_NIX=1 ./run-runner.sh   # Ctrl-C to stop
+useradd -m -s /bin/bash ghrunner
+loginctl enable-linger ghrunner
 ```
 
-All instance variables (required and optional) are documented in one place:
-**the header of [`run-runner.sh`](run-runner.sh)**.
+### 2. Rootless Docker
 
-For a persistent runner, supervise it with the provided systemd **user**
-template unit so it starts on boot and restarts if the loop dies (this
-replaces docker's `--restart=always`, which cannot give a fresh container
-per job). The instance name selects the env file, `~/.config/<instance>/env`,
-so one host can serve several instances (each with a distinct `NAME`):
+The supervisor runs the job containers with the runner user's own Docker
+daemon, so that no job runs under root's. Install Docker and its rootless
+extras from [Docker's repository](https://docs.docker.com/engine/install/)
+(the distribution's `docker.io` package lacks them), then set the daemon up
+as the runner user ([rootless mode](https://docs.docker.com/engine/security/rootless/)):
 
 ```
-loginctl enable-linger "$USER"
-mkdir -p ~/.config/systemd/user ~/.config/bench-runner
-cp runner@.service ~/.config/systemd/user/
-printf 'REPO=<owner>/<repo>\nACCESS_TOKEN=<PAT>\nLABELS=bench-skylake\nNAME=bench-runner\nCPUSET=7\nMOUNT_NIX=1\n' > ~/.config/bench-runner/env
-chmod 600 ~/.config/bench-runner/env
-# edit ExecStart in the unit to point at this checkout, then:
-systemctl --user daemon-reload
-systemctl --user enable --now runner@bench-runner   # logs: journalctl --user -u runner@bench-runner -f
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-ce-rootless-extras uidmap dbus-user-session
 ```
 
-(Hosts set up with the former `bench-runner.service` unit migrate with
-`systemctl --user disable --now bench-runner`, installing the template as
-above, and enabling `runner@bench-runner`; the env file is unchanged.)
+```
+# as ghrunner (machinectl shell ghrunner@, or ssh: su - leaves out the user session)
+dockerd-rootless-setuptool.sh install
+systemctl --user enable --now docker
+docker context use rootless
+docker run --rm hello-world
+```
 
-Operational notes:
+The container needs neither `--privileged` nor the Docker socket, and the
+supervisor grants neither.
 
-- The PAT goes in the unit's `EnvironmentFile` (as above) — do not commit it.
-- Under rootless Docker `--cpuset-cpus` needs a `Delegate=cpuset` drop-in, so
-  leaving `CPUSET` unset is simplest (the in-container `taskset` still pins).
-- The container needs **no `--privileged`** and **no docker socket**;
-  `run-runner.sh` grants neither.
-- Do **not** reintroduce a persisted `$HOME` in the runner (a persisted
-  `$HOME` is exactly what made the opam-era toolchain silently survive
-  between jobs); the nix store sharing below is the supported way to carry
-  the toolchain.
+### 3. Multi-user Nix
 
-## Sharing the host nix store with job containers (`MOUNT_NIX=1`)
-
-On an ephemeral-container runner the job needs a nix store that survives
-between jobs; share the **host's** store instead of caching.
-
-One-time host setup (multi-user nix, daemon mode — run as a sudo-capable
-user; the Debian `nix-bin` package does *not* fit here, its nix lives outside
-`/nix` and its socket is group-gated):
+Install Nix in daemon mode, as root, with the upstream installer:
 
 ```
 sh <(curl -L https://nixos.org/nix/install) --daemon
 ```
 
-Then set `MOUNT_NIX=1` in the instance env (e.g. `~/.config/bench-runner/env`)
-and restart the unit (what the flag mounts, and why this preserves the
-isolation model, is documented with the variable in `run-runner.sh`).
-Occasional `nix-collect-garbage --delete-older-than 30d` on the host keeps
-the store bounded.
+The Debian `nix-bin` package does not fit: its Nix lives outside `/nix` and
+its socket is group-gated, and the container expects `/nix` and the daemon
+socket at their standard paths. The supervisor bind-mounts `/nix` read-only
+into the container and the daemon socket read-write, so builds go through the
+host daemon: the store stays root-owned and a job cannot alter the toolchain
+of later jobs.
 
-## macOS host (Linux VM)
+### 4. CPU frequency
 
-The constant-time and extraction checks do not depend on the OS, so an
-Apple-silicon Mac serves them from a **long-lived Linux VM** that plays the
-part of the Linux host above: the VM runs Docker, the multi-user nix daemon,
-and the same `run-runner.sh` loop, and each job still gets a fresh container.
-Only the VM and its nix store persist; the store is read-only to jobs
-(`MOUNT_NIX=1`). Use [Lima](https://lima-vm.io) (one VM shared by all job
-containers), not Apple's `container` tool, which boots one VM per container
-and so has no host to share the nix store from.
-
-Install Lima system-wide (admin), either from the machine's Homebrew
-(`brew install lima && brew pin lima`, so that an unrelated `brew upgrade`
-cannot swap it under the VM; `limactl` is then `/opt/homebrew/bin/limactl`)
-or from the release tarball, which unpacks into `bin/` and `share/`:
+The benchmark counts cycles with `rdtsc`, which ticks at a fixed rate: the
+counts are core cycles only if the core runs at that rate, so the governor
+must be `performance` and turbo must be off. The workflow cannot do it (no
+root in CI): set it once on the host, and make it persistent, for instance
+with a unit:
 
 ```
-v=2.2.1   # https://github.com/lima-vm/lima/releases
-curl -fsSL "https://github.com/lima-vm/lima/releases/download/v$v/lima-$v-Darwin-arm64.tar.gz" \
-  | sudo tar xz -C /usr/local
-```
+# /etc/systemd/system/bench-frequency.service
+[Unit]
+Description=CPU frequency settings for the cycle benchmarks
 
-Then, as a dedicated non-admin user (e.g. `ghrunner`) that owns the VM:
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/cpupower frequency-set -g performance
+# Intel (intel_pstate). On AMD (acpi-cpufreq), instead:
+#   /bin/sh -c 'echo 0 > /sys/devices/system/cpu/cpufreq/boost'
+ExecStart=/bin/sh -c 'echo 1 > /sys/devices/system/cpu/intel_pstate/no_turbo'
+RemainAfterExit=yes
 
-```
-limactl create --name=ci --vm-type=vz --cpus=16 --memory=48 --disk=200 \
-  --mount-none --containerd=none template:ubuntu-26.04
-limactl start ci
-```
-
-`--mount-none` matters: by default Lima mounts the Mac user's home into the
-VM. Size `--cpus`/`--memory` to the Mac (`sysctl -n hw.ncpu hw.memsize`),
-leaving headroom for the host.
-
-Start the VM at boot with a LaunchDaemon (admin; `limactl start-at-login`
-installs a LaunchAgent, which only runs while the user is logged in), e.g.
-`/Library/LaunchDaemons/io.lima.ci.plist`:
-
-```
-<?xml version="1.0" encoding="UTF-8"?>
-<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<plist version="1.0"><dict>
-  <key>Label</key><string>io.lima.ci</string>
-  <key>UserName</key><string>ghrunner</string>
-  <key>EnvironmentVariables</key><dict><key>HOME</key><string>/Users/ghrunner</string></dict>
-  <key>ProgramArguments</key><array>
-    <!-- /opt/homebrew/bin/limactl for a Homebrew install -->
-    <string>/usr/local/bin/limactl</string><string>start</string><string>--foreground</string><string>ci</string>
-  </array>
-  <key>RunAtLoad</key><true/>
-  <key>KeepAlive</key><true/>
-</dict></plist>
+[Install]
+WantedBy=multi-user.target
 ```
 
 ```
-sudo launchctl bootstrap system /Library/LaunchDaemons/io.lima.ci.plist
+apt-get install -y linux-cpupower
+systemctl enable --now bench-frequency
+cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor   # performance
+cat /sys/devices/system/cpu/intel_pstate/no_turbo            # 1
 ```
 
-Inside the VM (`limactl shell ci`), follow the Linux host setup: rootless
-Docker, multi-user nix (see below), then the systemd unit above with
-several `proofs` instances, each pinned to its own CPUs (`CPUSET`). On a
-16-CPU VM, three 5-CPU instances leave one CPU for the docker and nix
-daemons:
+The report of every run states both in its Environment block (`freq
+governor: performance`, `turbo: off`); a machine that reads otherwise gives
+numbers that depend on its load.
+
+### 5. The checkout
+
+As the runner user, clone the repository. The machine runs only the files of
+this directory from it, so the clone can be shallow:
 
 ```
-i=1; for cpus in 0-4 5-9 10-14; do
-  mkdir -p ~/.config/proofs-runner-$i
-  printf 'REPO=<owner>/<repo>\nACCESS_TOKEN=<PAT>\nLABELS=proofs\nNAME=proofs-runner-%s\nCPUSET=%s\nMOUNT_NIX=1\n' $i $cpus \
-    > ~/.config/proofs-runner-$i/env
-  chmod 600 ~/.config/proofs-runner-$i/env
-  systemctl --user enable --now runner@proofs-runner-$i
-  i=$((i+1))
-done
+git clone --depth 1 https://github.com/formosa-crypto/formosa-libjade.git ~/formosa-libjade
 ```
 
-(Ubuntu's systemd already delegates the `cpuset` controller to user
-services, so rootless Docker honours `--cpuset-cpus` without a drop-in.)
+### 6. The access token
 
-The image builds for the VM's architecture (`linux-arm64` agent), and the
-toolchain is built for `aarch64-linux` on the first job (z3 from source, so
-expect a slow first run); later jobs reuse the VM's store.
+The supervisor needs a GitHub token able to create runner registration
+tokens for the repository: a fine-grained personal access token with the
+permission "Administration: write" on this repository only, or a classic one
+with the `repo` scope. It is used only to mint short-lived registration
+tokens (`entrypoint.sh`) and is dropped from the environment before the
+agent starts. Note its expiry date: the runner stops registering when the
+token expires.
 
-## Frequency (stable cycle counts) — host setting
+### 7. The instance
 
-The workflow does not change CPU frequency (no sudo in CI); it relies on the
-core-pinning + warm-up in the Makefile. For stable numbers, pin the governor
-**once, out of band** (root):
+A runner instance is a name, a label and an env file. Write the env file
+(`~/.config/<instance>/env`, read by the unit `runner@<instance>`), with the
+machine's microarchitecture in the label:
 
 ```
-cpupower frequency-set -g performance
-echo 1 > /sys/devices/system/cpu/intel_pstate/no_turbo   # lock to base clock
+mkdir -p ~/.config/bench-runner
+cat > ~/.config/bench-runner/env <<'EOF'
+REPO=formosa-crypto/formosa-libjade
+ACCESS_TOKEN=<the token of step 6>
+LABELS=bench-skylake
+NAME=bench-runner
+MOUNT_NIX=1
+EOF
+chmod 600 ~/.config/bench-runner/env
 ```
 
-Make it persistent with a `systemd` unit or `tuned` so the report's Environment
-block reads `freq governor: performance` and `turbo: off` across reboots.
+The variables, all of them, are documented in the header of
+[`run-runner.sh`](run-runner.sh). `CPUSET` pins the container to given CPUs;
+leave it unset unless the host delegates the `cpuset` controller to user
+services (Ubuntu does, Debian needs a `Delegate=cpuset` drop-in for rootless
+Docker): the benchmark pins itself with `taskset` to the core of highest
+maximal frequency anyway.
+
+Install the unit, with `ExecStart` pointing at the checkout, and start it:
+
+```
+mkdir -p ~/.config/systemd/user
+sed 's|^ExecStart=.*|ExecStart=%h/formosa-libjade/.github/runner/run-runner.sh|' \
+  ~/formosa-libjade/.github/runner/runner@.service > ~/.config/systemd/user/runner@.service
+systemctl --user daemon-reload
+systemctl --user enable --now runner@bench-runner
+journalctl --user -u runner@bench-runner -f
+```
+
+The first start builds the image (a few minutes), then the log reads
+`supervising ephemeral runner 'bench-runner' (fresh container per job)` and
+the agent's `Listening for Jobs`.
+
+### 8. Check
+
+The runner is listed, with its label, in the repository's Settings, Actions,
+Runners, or with:
+
+```
+gh api repos/formosa-crypto/formosa-libjade/actions/runners \
+  --jq '.runners[] | "\(.name) \(.status) \([.labels[].name] | join(","))"'
+```
+
+Then add the label to the machines of the workflow and to actionlint's
+configuration, in one pull request:
+
+- `RUNNERS` in the `earlier` job of [`bench.yml`](../workflows/bench.yml);
+- `self-hosted-runner.labels` in [`actionlint.yaml`](../actionlint.yaml).
+
+The run of that pull request benchmarks on the new machine. Its report, in
+the job summary, has an Environment block: check the CPU model, the pinned
+core, `freq governor: performance` and `turbo: off`. The first job builds the
+toolchain in the host's store, which takes a while; the later ones find it
+there. Once merged, the machine's results go to `data/bench/<label>/` in the
+results repository, and the dashboard shows them.
+
+## Operations
+
+- **Logs**: `journalctl --user -u runner@<instance> -f` as the runner user.
+  The agent's log of a job is in the container, gone with it; the job's log
+  is on GitHub.
+- **Restart**: `systemctl --user restart runner@<instance>`. The supervisor
+  rebuilds the image at every start, so a restart after `git pull` in the
+  checkout is how a change to this directory reaches the machine. A restart
+  during a job kills that job's container; the job fails on GitHub and is
+  not retried.
+- **Store size**: the host's Nix store keeps every toolchain ever built.
+  `nix-collect-garbage --delete-older-than 30d`, as root, now and then.
+- **Several instances**: one host can serve several instances, each with its
+  own env file and a distinct `NAME` (the supervisor removes the container of
+  its name at every iteration, so two instances with one name kill each
+  other's jobs). Two instances benchmarking at once disturb each other's
+  cycle counts: a bench machine runs one.
+- **Token expiry**: the log reads `failed to mint registration token` and no
+  runner is listed. Replace `ACCESS_TOKEN` in the env file and restart.
+- **Nothing persists in the agent by design**: do not add a volume for `$HOME`
+  or `_work` to carry anything between jobs. The shared store is the only
+  state jobs share, through the host's Nix daemon only.
+
+## Security model
+
+A self-hosted runner executes job code on your machine, so on a public
+repository it is a remote code execution vector. The bench workflow and the
+runner are built to contain that:
+
+- **No unreviewed fork code runs** (the primary defense). A PR from a branch
+  of this repo runs on every push, with its own version of the workflow
+  (`pull_request`, gated on `head.repo == this repo`): a change to the CI
+  tests itself, and its author, a collaborator, can push code to these
+  machines anyway. A fork's PR runs only when a maintainer, once the PR is
+  reviewed, adds the label `safe to test` (only members with triage or write
+  access can label): the `labeled` event runs the workflow as it is on main
+  (`pull_request_target`) at the commit the PR had then. A push to the fork
+  removes the label ([safe-to-test.yml](../workflows/safe-to-test.yml)), so
+  new commits wait for a new review and a new label. Before labelling, check
+  that the PR's head is the commit you reviewed.
+- **The runner refuses forks too.** A fork's PR can add or edit a workflow
+  (`on: pull_request`) that targets these machines. The repository requires
+  a maintainer's approval before any workflow run of a fork's PR (the
+  Actions setting "require approval for all outside collaborators"), but an
+  approval is one click, and the runner does not rely on it. The image's
+  pre-job hook,
+  [job-started.sh](job-started.sh), fails every job of a fork's pull request
+  except the `pull_request_target` runs started by the `safe to test` label,
+  and every event other than a push, a manual run or a pull request, before
+  the job's first step.
+- **A fork can't weaken the gate.** The labelled runs use the workflow file of
+  main (`pull_request_target`), not the PR's copy, so a fork's PR cannot edit
+  the gate or steps to bypass these checks. (It can still change the `src/`
+  and `bench/` code we build and run: that is what the label and the review
+  above contain.) Its own `pull_request` runs may drop the gate, but they get
+  no secrets and a read-only token, and these machines refuse them.
+- **Nothing to exfiltrate.** A `pull_request_target` job runs in the trusted
+  base context and could read `secrets.*` by default, but the jobs that run
+  the checked code reference no secrets and have a read-only `GITHUB_TOKEN`
+  (`contents: read`, plus `actions: read` to fetch artifacts), so checked-out
+  code has nothing sensitive to steal. The one secret, the deploy key of the
+  results repo, is only used by the publish job, on a GitHub-hosted runner,
+  which runs no checked code.
+- **No forged reuse.** A run reuses the results of an earlier run on the same
+  tree through marker artifacts; only the markers of runs on this repo's own
+  branches count, since a fork's PR can upload an artifact of any name.
+- **Nothing persists but the store.** One fresh container per job, and the
+  PAT dropped before the agent starts: a job leaves nothing to the next one
+  in the runner. The host's Nix store is mounted read-only and written only
+  through the host's Nix daemon, which adds paths and never changes one: a
+  job can add to the store, not alter the toolchain of later jobs.
+
+Rules for the maintainers:
+
+- Only collaborators push branches to the repo: review who has write access.
+- Add `safe to test` to a fork's PR only after reading all of its changes: the
+  label lets that code run on these machines.
+- Do not relax the `head.repo == this repo` gate or the label check unless
+  you fully accept arbitrary code execution on these machines.
+- Restrict the machines' network egress to what the jobs need (GitHub, the
+  Nix caches and the Git hosts of the submodules).
 
 ## What the bench workflow runs
 
-Per matrix job (one per `bench-*` machine): `checkout` (with submodules — the
-`third_party` reference implementations) → **toolchain** (`nix develop .#bench`
-against the shared host store; seconds when warm) → `make -C src` +
-`make -C bench libs` → `make -C bench test` (KAT gate) → `make -C bench report`
-→ append `bench.md` to that job's `$GITHUB_STEP_SUMMARY`. The core to pin is
-auto-selected (highest-max-MHz core); override per run with the Makefile's
+Per matrix job, one per machine: checkout with submodules (the reference
+implementations of `bench/third_party/`), the toolchain (`nix develop
+.#bench` against the shared host store), `make -C src` and `make -C bench
+libs`, `make -C bench test` (the KAT gate: every backend must agree with the
+known answers before anything is timed), `make -C bench report`, and the
+report appended to the job summary. The core to pin is auto-selected (the
+core of highest maximal frequency); override per run with the Makefile's
 `CPU=` if needed.
