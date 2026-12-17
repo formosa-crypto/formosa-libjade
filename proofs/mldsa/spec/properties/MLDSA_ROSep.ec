@@ -38,12 +38,32 @@ clone import DS_ROM.DS_ROM_x2 as DS2 with
   type RO2.out_t <- W8.t,
   op   RO2.dout  <- fun _ => W8.dword.
 
+(* The same game with the leakage of key generation given to the adversary,
+   together with the public key: the public key type of the game is
+   [BytesPK.t * leakage]. The games of hops 1 to 5.1 are instantiated with
+   the oracles of DS2 (DS2.RO1.RO, DS2.RO2.RO, RoutedH, ...): the oracles of
+   DS2L are not used *)
+clone DS_ROM.DS_ROM_x2 as DS2L with
+  type pkey    <- BytesPK.t * leakage,
+  type skey    <- BytesSK.t,
+  type msg     <- W8.t list,
+  type sig     <- BytesSig.t,
+  type leakage <- leakage,
+  type RO1.in_t  <- W8.t list * int,
+  type RO1.out_t <- W8.t list,
+  op   RO1.dout  <- fun _ => dblock,
+  type RO2.in_t  <- W8.t list * int,
+  type RO2.out_t <- W8.t,
+  op   RO2.dout  <- fun _ => W8.dword.
+
+(* G0: key generation with its leakage *)
 module MLDSA_RO_DS(H : BlockOracle, G : Oracle) = {
-  proc keygen() : BytesPK.t * BytesSK.t = {
-    var eps, sk, pk;
+  proc keygen() : (BytesPK.t * leakage) * BytesSK.t = {
+    var eps, skpk, sk, pk, kl;
     eps <$ dxi;
-    (sk, pk) <@ MLDSA_RO(H, G).keygen_derand(eps);
-    return (pk, sk);
+    (skpk, kl) <@ MLDSA_RO(H, G).keygen_derand_leak(eps);
+    (sk, pk) <- skpk;
+    return ((pk, kl), sk);
   }
 
   proc sign(sk : BytesSK.t, m : W8.t list) : BytesSig.t option * leakage = {
@@ -53,9 +73,9 @@ module MLDSA_RO_DS(H : BlockOracle, G : Oracle) = {
     return r;
   }
 
-  proc verify(pk : BytesPK.t, m : W8.t list, s : BytesSig.t) : bool = {
+  proc verify(pk : BytesPK.t * leakage, m : W8.t list, s : BytesSig.t) : bool = {
     var b;
-    b <@ MLDSA_RO(H, G).verify(pk, s, m);
+    b <@ MLDSA_RO(H, G).verify(pk.`1, s, m);
     return b;
   }
 }.

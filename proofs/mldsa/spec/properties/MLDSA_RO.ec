@@ -586,24 +586,6 @@ lemma XOFS_next_e (H <: BlockOracle) (v : xreal) :
   (forall v, ehoare [H.get : v ==> v]) => ehoare [XOFS_O(H).next : v ==> v].
 proof. by move=> hH; proc; wp; call (ReadByte_e H v hH); auto. qed.
 
-lemma RejBoundedPoly_e (H <: BlockOracle) (v : xreal) :
-  (forall v, ehoare [H.get : v ==> v]) => ehoare [RejBoundedPoly(XOFS_O(H)).sample : v ==> v].
-proof.
-move=> hH; proc; while (v); [by move=> &hr; apply xle_cxr_r | | by inline *; auto].
-seq 1 : v; 2: by auto.
-by call (XOFS_next_e H v hH); skip => &hr; apply xle_cxr_r.
-qed.
-
-lemma ExpandS_e (H <: BlockOracle) (v : xreal) :
-  (forall v, ehoare [H.get : v ==> v]) => ehoare [ExpandS(XOFS_O(H)).sample : v ==> v].
-proof.
-move=> hH; proc; while (v).
-+ by move=> &hr; apply xle_cxr_r.
-+ by wp; call (RejBoundedPoly_e H v hH); auto => &hr; apply xle_cxr_r.
-wp; while (v); [by move=> &hr; apply xle_cxr_r | | by auto].
-by wp; call (RejBoundedPoly_e H v hH); auto => &hr; apply xle_cxr_r.
-qed.
-
 (* -------------------------------------------------------------------- *)
 (* SampleInBall terminates over any block oracle that only learns the   *)
 (* block it is asked for, knows finitely many blocks per input, and     *)

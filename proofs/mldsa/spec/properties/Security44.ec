@@ -2,9 +2,10 @@ require import AllCore Distr.
 from Spec require Spec44 MLDSA_Security.
 
 (* The security of ML-DSA-44: the theorem mldsa_secure of the generic
-   theory MLDSA_Security (EUF-CMA in the ROM, hedged signing, with leakage),
-   instantiated on the specification MLDSA44 (the instance used by the
-   implementation proofs), restated below for the set as mldsa44_secure. *)
+   theory MLDSA_Security (EUF-CMA in the ROM, hedged signing, with the
+   leakage of signing and of key generation), instantiated on the
+   specification MLDSA44 (the instance used by the implementation proofs),
+   restated below for the set as mldsa44_secure. *)
 clone MLDSA_Security.MLDSA_Security as Sec44 with
   theory Spec <- Spec44.MLDSA44.
 
@@ -12,8 +13,8 @@ import Sec44 Spec44.MLDSA44.
 
 section.
 
-declare module A <: DS2.Adversary {
-  -DS2.RO1.RO, -DS2.RO2.RO, -DS2.EUF_CMA, -XOFA_O, -XOFS_O, -MLDSA_RO_DS1, -RoutedH,
+declare module A <: DS2L.Adversary {
+  -DS2.RO1.RO, -DS2.RO2.RO, -DS2.EUF_CMA, -DS2L.EUF_CMA, -XOFA_O, -XOFS_O, -MLDSA_RO_DS1, -RoutedH,
   -DS5.RO1.RO, -DS5.RO2.RO, -DS5.RO3.RO, -DS5.RO4.RO, -DS5.RO5.RO, -DS5.EUF_CMA, -RO_rest.RO,
   -RO_pad.RO, -RO_pad.FRO, -RO_seed.RO, -RO_S.RO, -RO_rhopp.RO, -RO_v.RO, -CountH, -CountS, -St5,
   -RO_lp.RO, -RO_lp.FRO, -St6, -St7, -Router, -RO_y.RO, -DS8.EUF_CMA, -DS10.EUF_CMA, -DS10.RO5.RO,
@@ -80,16 +81,16 @@ declare axiom qS_dom   : qS <= MP.T.qS.
 
 lemma mldsa44_secure (eps : real) &m :
   (forall r, mu1 drnd r <= eps) =>
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : res] <=
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : res] <=
     (* MLWE *)
-    `|Pr[MP.SD.RqMLWE.GameL(MP.SD.RedMLWE(MP.SD.RedNMA(MP.SD.RedXOF(MP.RedMLDSA(B(A)))),
+    `|Pr[MP.SD.RqMLWE.GameL(MP.SD.RedMLWE(MP.SD.RedNMA(MP.SD.RedXOF(MP.RedMLDSA(B(WrapF(A))))),
                                           MP.SD.FSaCR.DSS.PRO.RO)).main() @ &m : res] -
-      Pr[MP.SD.RqMLWE.GameR(MP.SD.RedMLWE(MP.SD.RedNMA(MP.SD.RedXOF(MP.RedMLDSA(B(A)))),
+      Pr[MP.SD.RqMLWE.GameR(MP.SD.RedMLWE(MP.SD.RedNMA(MP.SD.RedXOF(MP.RedMLDSA(B(WrapF(A))))),
                                           MP.SD.FSaCR.DSS.PRO.RO)).main() @ &m : res]|
     (* SelfTargetMSIS *)
   + Pr[MP.SD.RqStMSIS.Std.Game(
          MP.SD.RqStMSIS.RedStd(MP.SD.FiberSamplerRej,
-                               MP.SD.RedMSIS(MP.SD.RedNMA(MP.SD.RedXOF(MP.RedMLDSA(B(A)))))),
+                               MP.SD.RedMSIS(MP.SD.RedNMA(MP.SD.RedXOF(MP.RedMLDSA(B(WrapF(A))))))),
          MP.SD.RqStMSIS.Std.PRO.RO).main() @ &m : res]
     (* Fiat-Shamir with aborts: the leakage of the rejected iterations
        (with c~ leaked at every iteration, the Hct queries are the queries
