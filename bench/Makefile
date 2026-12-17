@@ -188,6 +188,14 @@ DLLIB := $(if $(filter Darwin,$(UNAME_S)),,-ldl)
 $(BUILD)/bench: bench.c | $(BUILD)
 	$(CC) $(XARCH) -O2 -o $@ bench.c $(DLLIB)
 
+# memory.c counts the heap allocations of a backend by defining malloc and
+# its kin in the driver, which -rdynamic exports to the loaded library (ELF
+# only: on Mach-O the count reads -1)
+RDYNAMIC := $(if $(filter Darwin,$(UNAME_S)),,-rdynamic)
+
+$(BUILD)/memory: memory.c | $(BUILD)
+	$(CC) $(XARCH) -O2 -pthread $(RDYNAMIC) -o $@ memory.c $(DLLIB)
+
 comma := ,
 empty :=
 space := $(empty) $(empty)
@@ -204,6 +212,8 @@ MEMCHECK_SCHEMES ?= $(ALL_SCHEMES) FIPS-202
 REPORT  ?= bench.md
 # machine-readable report (aggregated results + run metadata) next to REPORT
 REPORT_JSON ?= bench.json
+# runs of each operation by memory.c, the deepest of which is its stack
+MEMORY_ITERS ?= 4
 # bench-all passes over every (scheme, backend); each pass runs them all in
 # turn, so slow drift (temperature, frequency) hits every backend alike, and
 # the report gives the spread of the per-pass medians
@@ -223,8 +233,8 @@ REQUIRE ?= jasmin
 CPU ?= $(shell lscpu -e=CPU,MAXMHZ 2>/dev/null | awk 'NR>1 && $$2+0>=m {m=$$2+0; c=$$1} END{print c}')
 PIN := $(if $(and $(CPU),$(shell command -v taskset)),taskset -c $(CPU) ,)
 
-.PHONY: bench-bin test memcheck compare bench bench-all report
-bench-bin: $(BUILD)/bench
+.PHONY: bench-bin test memcheck compare bench bench-all memory memory-all report
+bench-bin: $(BUILD)/bench $(BUILD)/memory
 
 # KAT: run each backend over the vector files
 test: $(foreach b,$(BACKENDS),$(LIBS_$(b)))
@@ -270,8 +280,23 @@ bench-all: libs $(BUILD)/bench
 	   done; \
 	done
 
-# render a fresh bench-all into a Markdown report (tables + Mermaid charts)
-# and its JSON counterpart (REPORT_JSON).
+# the stack of each operation and its heap allocations (memory.c), for one
+# scheme, and as CSV over every scheme x its built backends
+memory: libs $(BUILD)/memory
+	@echo "$(SCHEME) (stack bytes / heap allocations per operation):"
+	@for so in $(BUILD)/*_$(SCHEME_BASE).so; do MEMORY_ITERS=$(MEMORY_ITERS) $(BUILD)/memory $(SCHEME) $$so; done
+
+memory-all: libs $(BUILD)/memory
+	@echo "scheme,backend,operation,stack_bytes,heap_allocs"
+	@for s in $(ALL_SCHEMES); do \
+	   sb=$$(echo $$s | tr -d '-' | tr 'A-Z' 'a-z'); \
+	   for so in $(BUILD)/*_$$sb.so; do \
+	     BENCH_FORMAT=csv MEMORY_ITERS=$(MEMORY_ITERS) $(BUILD)/memory $$s $$so || exit $$?; \
+	   done; \
+	 done
+
+# render a fresh bench-all and memory-all into a Markdown report (tables +
+# Mermaid charts) and its JSON counterpart (REPORT_JSON).
 # Versions are read from the pinned submodule revisions and the jasmin compiler.
 gitver = $$(git -C $(1) describe --tags --always --dirty 2>/dev/null || echo '?')
 # turbo (frequency above the base clock, which varies with the load): off, on or
@@ -282,10 +307,11 @@ turbo = $$(if [ -r $(SYSCPU)/intel_pstate/no_turbo ]; then \
 	   elif [ -r $(SYSCPU)/cpufreq/boost ]; then \
 	     [ "$$(cat $(SYSCPU)/cpufreq/boost)" = 0 ] && echo off || echo on; \
 	   else echo unknown; fi)
-report: libs $(BUILD)/bench
+report: libs $(BUILD)/bench $(BUILD)/memory
 	@$(MAKE) --no-print-directory -s bench-all > $(BUILD)/bench.csv
+	@$(MAKE) --no-print-directory -s memory-all > $(BUILD)/memory.csv
 	@$(PYTHON) report.py $(if $(EXCLUDE),$(addprefix --exclude ,$(EXCLUDE))) \
-	        --require '$(REQUIRE)' \
+	        --require '$(REQUIRE)' --memory $(BUILD)/memory.csv \
 	        --version "CPU=$$(grep -m1 'model name' /proc/cpuinfo | cut -d: -f2- | sed 's/^ *//')" \
 	        --version "pinned core=$(if $(PIN),$(CPU),none)" \
 	        --version "freq governor=$$(cat $(SYSCPU)/cpu$(if $(PIN),$(CPU),0)/cpufreq/scaling_governor 2>/dev/null || echo unknown)" \

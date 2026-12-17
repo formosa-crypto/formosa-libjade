@@ -4,13 +4,16 @@
 Input is the CSV from `make bench-all` (columns rep,scheme,backend,operation,
 median_cycles; one row per pass and measurement, rep optional), read from a
 file argument or stdin. Each (scheme, backend, operation) is reported as the
-median of its per-pass medians, with their spread. Output is Markdown on
-stdout or to --out, with one Mermaid bar chart per (scheme, operation), axis
-anchored at 0; --json also writes the aggregated results with the run
-metadata (GitHub Actions environment, --version and --meta values).
+median of its per-pass medians, with their spread. With --memory, the CSV of
+`make memory-all` (scheme,backend,operation,stack_bytes,heap_allocs) adds the
+stack of every operation, and its heap allocations when it makes any, as a
+second table per scheme. Output is Markdown on stdout or to --out, with one
+Mermaid bar chart per (scheme, operation), axis anchored at 0; --json also
+writes the aggregated results with the run metadata (GitHub Actions
+environment, --version and --meta values).
 
     make bench-all | python3 report.py -o bench.md
-    python3 report.py bench.csv --exclude pqcrystals-ref -o bench.md --json bench.json
+    python3 report.py bench.csv --memory memory.csv --exclude pqcrystals-ref -o bench.md --json bench.json
 
 --exclude (repeatable) drops a backend from the tables and charts.
 --require keeps only schemes that include the named backend (default jasmin,
@@ -51,6 +54,18 @@ def load(stream):
             order.append(s)
         data[s][b][op].append(int(row["median_cycles"]))
     return data, order
+
+
+def load_memory(path):
+    """-> {(scheme, backend, op): {"stack_bytes": n, "heap_allocs": n}};
+    heap_allocs is -1 where the driver could not count."""
+    mem = {}
+    with open(path) as f:
+        for row in csv.DictReader(f):
+            mem[row["scheme"], row["backend"], row["operation"]] = {
+                "stack_bytes": int(row["stack_bytes"]),
+                "heap_allocs": int(row["heap_allocs"])}
+    return mem
 
 
 def stats(samples):
@@ -111,6 +126,25 @@ def table(scheme_data, backends, ops):
     return "\n".join(out)
 
 
+def memory_cell(m):
+    """Stack bytes, with the heap allocations when there are any."""
+    if m is None:
+        return "-"
+    out = f"{m['stack_bytes']:,}"
+    if m["heap_allocs"] > 0:
+        out += f" ({m['heap_allocs']} mallocs)"
+    return out
+
+
+def memory_table(scheme, backends, ops, mem):
+    out = ["| stack (bytes) | " + " | ".join(ops) + " |",
+           "|" + "---|" + "--:|" * len(ops)]
+    for b in backends:
+        cells = [memory_cell(mem.get((scheme, b, op))) for op in ops]
+        out.append(f"| {shown(b, ops)} | " + " | ".join(cells) + " |")
+    return "\n".join(out)
+
+
 def chart(scheme, op, scheme_data, backends):
     vals = [median(scheme_data[b].get(op, [])) for b in backends]
     xs = ", ".join(f'"{shown(b, [op])}"' for b in backends)
@@ -132,13 +166,20 @@ def versions_table(versions):
     return "\n".join(out)
 
 
-def render(data, order, exclude, require, versions):
+def render(data, order, exclude, require, versions, mem):
     md = ["# Benchmark report", "",
           "Median CPU cycles (rdtsc) per operation, one process per backend, "
           "fresh derandomized inputs at each iteration, the same sequence "
           "across backends. With several passes, "
           "each cell is the median of the per-pass medians, ± half their range.",
           ""]
+    if mem:
+        md += ["The second table of a scheme is the stack of each operation, "
+               "in bytes: the deepest point the call reached below the stack "
+               "pointer at entry, measured on a stack filled with a pattern "
+               "beforehand (`memory.c`). A backend that allocates on the heap "
+               "has the count of its allocations next to it; none should.",
+               ""]
     if any((b, op) in ADDED for s in order for b, ops in data[s].items()
            if b not in exclude for op in ops):
         md += ["ML-KEM encaps and decaps include the FIPS 203 key checks "
@@ -156,6 +197,8 @@ def render(data, order, exclude, require, versions):
             continue
         ops = ops_of(sd)
         md += [f"## {scheme}", "", table(sd, backends, ops), ""]
+        if any((scheme, b, op) in mem for b in backends for op in ops):
+            md += [memory_table(scheme, backends, ops, mem), ""]
         for op in ops:
             md += [chart(scheme, op, sd, backends), ""]
     return "\n".join(md)
@@ -178,18 +221,21 @@ def main(argv=None):
                     help="extra run metadata for --json (repeatable)")
     ap.add_argument("--json", metavar="FILE",
                     help="also write the aggregated results and run metadata")
+    ap.add_argument("--memory", metavar="FILE",
+                    help="CSV of `make memory-all`: the stack of every operation")
     args = ap.parse_args(argv)
 
     data, order = load(args.csv)
     if not order:
         sys.exit("no data on input")
     versions = [tuple(v.split("=", 1)) for v in args.versions if "=" in v]
+    mem = load_memory(args.memory) if args.memory else {}
     args.out.write(
-        render(data, order, set(args.exclude), args.require, versions) + "\n")
+        render(data, order, set(args.exclude), args.require, versions, mem) + "\n")
     if args.json:
         extra = dict(m.split("=", 1) for m in args.meta if "=" in m)
         with open(args.json, "w") as f:
-            json.dump(to_json(data, order, versions, extra), f, indent=1)
+            json.dump(to_json(data, order, versions, extra, mem), f, indent=1)
             f.write("\n")
 
 
@@ -201,9 +247,10 @@ def git(*argv):
     return (r.stdout.strip() or None) if r.returncode == 0 else None
 
 
-def to_json(data, order, versions, extra):
+def to_json(data, order, versions, extra, mem):
     """Every measurement (no --exclude/--require filtering) with its
-    statistics, and the run metadata."""
+    statistics, its stack and heap allocations when measured, and the run
+    metadata."""
     # the commit actually checked out: on PRs (pull_request_target)
     # GITHUB_SHA is the base branch, not the benchmarked head
     commit = git("rev-parse", "HEAD") or os.environ.get("GITHUB_SHA")
@@ -220,7 +267,8 @@ def to_json(data, order, versions, extra):
     meta.update({k: int(v) if v.isdigit() else v for k, v in extra.items()})
     meta["env"] = dict(versions)
     meta = {k: v for k, v in meta.items() if v not in (None, "", {})}
-    results = [{"scheme": s, "backend": b, "operation": op, **stats(xs)}
+    results = [{"scheme": s, "backend": b, "operation": op, **stats(xs),
+                **mem.get((s, b, op), {})}
                for s in order for b, ops in data[s].items()
                for op, xs in ops.items()]
     return {"meta": meta, "results": results}
