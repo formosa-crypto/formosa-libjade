@@ -1,4 +1,4 @@
-require import AllCore List IntDiv RealExp.
+require import AllCore List IntDiv RealExp ListExtra.
 from Jasmin require import JModel_x86 JLeakage.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 from JazzEC require import Array256 Array512.
@@ -129,22 +129,6 @@ qed.
 (* a failing polynomial is 1 (SETcc results, ORed in the hint test).    *)
 (* -------------------------------------------------------------------- *)
 
-(* the index of the first i < n with p i, as in the spec cascades       *)
-op first_fail (p : int -> bool) (n : int) : int option =
-  let i = find p (range 0 n) in if i < n then Some i else None.
-
-lemma zfail_idxE (z : polylvec) :
-  zfail_idx z = first_fail (fun i => ! infnorm_lt z.[i] (gamma1 - Beta)) lvec.
-proof. by []. qed.
-
-lemma r0fail_idxE (r0 : polykvec) :
-  r0fail_idx r0 = first_fail (fun i => ! infnorm_lt r0.[i] (gamma2 - Beta)) kvec.
-proof. by []. qed.
-
-lemma hintfail_idxE (h : polykvec) :
-  hintfail_idx h = first_fail (fun i => w_hint < hint_weight h (i + 1)) kvec.
-proof. by []. qed.
-
 (* the flag declassified after the polynomial i                         *)
 op flag_of (oi : int option) (i : int) : W64.t =
   if oi = Some i then W64.one else W64.zero.
@@ -161,36 +145,6 @@ op flags_leak (fin : W64.t) (oi : int option) (n : int) : leakages =
 (* the flag returned by a test                                          *)
 op flag_out (fin : W64.t) (oi : int option) : W64.t =
   if fin <> W64.zero then fin else if oi = None then W64.zero else W64.one.
-
-(* -------------------------------------------------------------------- *)
-(* first_fail                                                           *)
-lemma first_fail_some (p : int -> bool) (np m : int) :
-  0 <= m < np => (forall k, 0 <= k < m => ! p k) => p m => first_fail p np = Some m.
-proof.
-move=> [ge0m ltmn] hb hm; rewrite /first_fail /=.
-have -> : find p (range 0 np) = m; last by rewrite ltmn.
-rewrite (range_cat m) 1,2:/# find_cat.
-have -> /= : ! has p (range 0 m) by rewrite hasPn => k /mem_range /hb.
-by rewrite size_range range_ltn //= hm /#.
-qed.
-
-lemma first_fail_none (p : int -> bool) (np : int) :
-  (forall k, 0 <= k < np => ! p k) => first_fail p np = None.
-proof.
-move=> hb; rewrite /first_fail /=.
-have : ! has p (range 0 np) by rewrite hasPn => k /mem_range /hb.
-by rewrite has_find size_range /#.
-qed.
-
-lemma first_fail_some_p (p : int -> bool) (np k : int) :
-  first_fail p np = Some k => 0 <= k < np /\ p k.
-proof.
-rewrite /first_fail /=; case: (find p (range 0 np) < np) => hlt //= <-.
-have hge := find_ge0 p (range 0 np).
-split; 1: smt().
-have := nth_find 0 p (range 0 np) _; 1: by rewrite has_find size_range /#.
-by rewrite nth_range /#.
-qed.
 
 (* -------------------------------------------------------------------- *)
 (* The invariant of the three loops: base %/ 256 polynomials are        *)
@@ -221,11 +175,11 @@ have hpre : forall b, b = p (base %/ 256) =>
   = prefix_leak (first_fail p np) (base %/ 256 + 1).
 - move=> b hbp; rewrite hl /prefix_leak iotaSr 1:/# map_rcons -cats1 /=.
   do 3! congr; rewrite /flag_of hbp; case: (p (base %/ 256)) => hp.
-  + by rewrite (first_fail_some p np (base %/ 256)).
-  by case: (first_fail p np = Some (base %/ 256)) => // /first_fail_some_p /#.
+  + by rewrite (iffRL _ _ (first_fail_someP p np (base %/ 256))) /#.
+  by case: (first_fail p np = Some (base %/ 256)) => // /(first_fail_someP p np) /#.
 case: (p (base %/ 256)) => hp /=.
 - rewrite h10 /=; split; 1: smt(). split; 1: smt().
-  exists (base %/ 256); split; 1: by apply first_fail_some.
+  exists (base %/ 256); split; 1: by rewrite (first_fail_someP p np) /#.
   by rewrite -(hpre true) // hp.
 rewrite hS -(hpre false) 1:/# /=; split; 1: smt(). split; 1: smt().
 by move=> k hk; case: (k < base %/ 256) => [/#|?]; have -> : k = base %/ 256 by smt().
@@ -239,7 +193,7 @@ move=> gt0n; rewrite /loop_inv => -[# ge0b lebn hmod hz hnz] hge.
 case: (flag = W64.zero) => hf.
 - have [hb ->] := hz hf.
   have hn : base %/ 256 = np by smt().
-  have hnone := first_fail_none p np _; 1: smt().
+  have hnone : first_fail p np = None by rewrite (first_fail_noneP p np) /#.
   by rewrite /flags_leak /flag_out /prefix_leak hnone hn hf /= /#.
 have [-> [_ [i [hi ->]]]] := hnz hf.
 by rewrite /flags_leak /flag_out /prefix_leak hi.
@@ -344,7 +298,7 @@ while (#{/~_incr}{~infinity_norm_check_result}{~signer_response}pre /\
   have [Hlk _] := loop_inv_exit (zfail _mask _s1 _c) lvec bs inr lk gt0l _ _;
     1: by rewrite /loop_inv /#.
   + smt().
-  rewrite Hlk zfail_idxE /=.
+  rewrite Hlk /zfail_idx /=.
   split; 2: (split; last by rewrite /zfail).
   + split; 2: smt().
     move => Hzero.
@@ -544,26 +498,6 @@ proof. by conseq __compute_z_and_check_norm_ll (__compute_z_and_check_norm_corre
 (* The compile-time guard of the c t0 test: the test is only compiled when
    tau 2^(d-1) can reach gamma2 (ML-DSA-44); the model keeps it as a test on
    the parameters. *)
-(* |c * v|_inf <= ||c||_1 * ||v||_inf (convolution theorem + conv_coeff_bnd),
-   the generalisation of VecMat.cs2_norm_bound used for c t0: with
-   |t0|_inf <= 2^(d-1) the product is below tau 2^(d-1), which is below gamma2
-   for ML-DSA-65 and ML-DSA-87 (the test on c t0 is not compiled there). *)
-lemma smul_norm_bound (c : poly) (v : polykvec) (B : int) :
-    0 <= B => l1 c <= tau =>
-    PolyKVec.infnorm_lt v (B + 1) =>
-    PolyKVec.infnorm_lt (PolyKVec.psmul c v) (tau * B + 1).
-proof.
-move=> hB hc hv; rewrite -PolyKVec.invnttv_ntt_smul /PolyKVec.infnorm_lt allP => k /mem_iota rgk /=.
-rewrite allP => j /mem_iota rgj /=.
-rewrite PolyKVec.invnttv_ntt_smul_k 1:/# /PolyKVec.nttv mapiE 1:/# /= conv Rq_mulC.
-have hvk : forall i, 0 <= i < 256 => `|v.[k].[i]| <= B.
-- move=> i rgi; move: hv; rewrite /PolyKVec.infnorm_lt allP => /(_ k _); 1: by rewrite mem_iota /#.
-  by rewrite /= allP => /(_ i _) /=; [rewrite mem_iota /# | smt()].
-have := conv_coeff_bnd c v.[k] B j _ hvk; 1: smt().
-have : l1 c * B <= tau * B by apply StdOrder.IntOrder.ler_wpmul2r.
-smt().
-qed.
-
 (* ================================================================== *)
 (* __apply_ct0_and_check_norm                                          *)
 (* Called third; incr = result of the z and cs2 checks (0 or 1).     *)
@@ -955,7 +889,7 @@ while (#{/~_incr}{~infinity_norm_check_result}{~w0_minus_cs2}pre /\
   have [Hlk _] := loop_inv_exit (r0fail _w0 _s2 _c) kvec bs inr lk kvec_val _ _;
     1: by rewrite /loop_inv /#.
   + smt().
-  rewrite Hlk r0fail_idxE /=.
+  rewrite Hlk /r0fail_idx /=.
   split; 2: (split; last by rewrite /r0fail).
   + split; 2: smt().
     move => Hzero.
@@ -1284,7 +1218,7 @@ while (#{/~_incr}{~infinity_norm_check_result}{~hint_0}{~total_ones_in_hint}pre 
   have [Hlk _] := loop_inv_exit (hfail _r _w1) kvec bs inf0 lk kvec_val _ _;
     1: by rewrite /loop_inv /#.
   + smt().
-  rewrite Hlk hintfail_idxE /=.
+  rewrite Hlk /hintfail_idx /=.
   split; 2: (split; 2: (split; last by rewrite /hfail)).
   + move => Hi.
     have HH := Hmhp Hi.
@@ -1527,8 +1461,5 @@ op spec_trace (zf rf hf : int option) : Leakage.leakage =
 op oi_of (d : Leakage.decl) : int option =
   with d = Leakage.Int x => if x = -1 then None else Some x
   with d = Leakage.List _ => None.
-
-lemma first_fail_ge0 (p : int -> bool) (np i : int) : first_fail p np = Some i => 0 <= i.
-proof. by move/first_fail_some_p. qed.
 
 end SignNormChecksT.

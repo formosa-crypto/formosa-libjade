@@ -7,6 +7,7 @@ from Spec require import Parameters GFq Rq.
 require import Rejstream.
 from Spec require import Symmetric.
 require import Leakage.
+require JWordExtra.
 
 abstract theory SamplingT.
 
@@ -23,15 +24,14 @@ op "_.[_]" : 'a list -> int -> 'a = nth witness.
 type sib_leakage = leakage.
 
 (* Declassification of a list of bytes *)
-op bytes_decl (bs : W8.t list) : decl = List (map (fun (b : W8.t) => Int (W8.to_uint b)) bs).
+op bytes_decl (bs : W8.t list) : decl = ints_decl (map W8.to_uint bs).
 
 op bytes_of (d : decl) : W8.t list =
   map (fun x => W8.of_int (decl_to_int x)) (decl_list d).
 
 lemma bytes_ofE (l : W8.t list) : bytes_of (bytes_decl l) = l.
 proof.
-rewrite /bytes_of /bytes_decl /= -map_comp.
-by rewrite (eq_map _ idfun) ?map_id // => b; rewrite /(\o) /= W8.to_uintK.
+by rewrite /bytes_of /bytes_decl /= -map_comp /(\o) /= JWordExtra.map_to_uintK.
 qed.
 
 (* Leakage of the sign bytes of SampleInBall *)
@@ -42,17 +42,15 @@ op signs_leak (s : Bytes8.t) : leakage = [bytes_decl (Bytes8.to_list s)].
    target ([MLDSATarget.ct_enc]) *)
 op ctilde_enc (ct : BytesCT.t) : int list = map W8.to_uint (BytesCT.to_list ct).
 op ctilde_dec (l : int list) : BytesCT.t = BytesCT.of_list (map W8.of_int l).
-op ctilde_leak (ct : BytesCT.t) : leakage = [List (map Int (ctilde_enc ct))].
+op ctilde_leak (ct : BytesCT.t) : leakage = ints_leak (ctilde_enc ct).
 
 lemma ctilde_encK : cancel ctilde_enc ctilde_dec.
 proof.
-move=> ct; rewrite /ctilde_dec /ctilde_enc -map_comp.
-rewrite (eq_map _ idfun); 1: by move=> b; rewrite /(\o) W8.to_uintK.
-by rewrite map_id BytesCT.to_listK.
+by move=> ct; rewrite /ctilde_dec /ctilde_enc JWordExtra.map_to_uintK BytesCT.to_listK.
 qed.
 
 lemma ctilde_leakE (ct : BytesCT.t) : ctilde_leak ct = [bytes_decl (BytesCT.to_list ct)].
-proof. by rewrite /ctilde_leak /bytes_decl /ctilde_enc -map_comp. qed.
+proof. by []. qed.
 
 (* Leakage of the seed rho of A (its bytes), once at the start of signing;
    [rho] is part of the public key *)
@@ -82,7 +80,7 @@ qed.
 (* Leakage of RejNTTPoly: all the candidates read on the stream, accepted
    or rejected, in order (declassified by the implementation before the
    test against q) *)
-op rej_leak (vs : int list) : leakage = [List (map Int vs)].
+abbrev rej_leak (vs : int list) : leakage = ints_leak vs.
 
 (* The challenge oracle (LeakyRO): c~ and the challenge c, with the leakage
    of SampleInBall on c~ (the leakage of c~ itself is added by the signing
@@ -883,7 +881,7 @@ while (rho = _rho /\ 0 <= r <= kvec /\ al = expandA_leak_n _rho (r * lvec)
                  Bytes34.of_list (Bytes32.to_list rho{hr} ++ [W8.of_int s{hr}; W8.of_int r{hr}]).
     * by rewrite /expandA_seed modzMDl pmod_small 1:/# divzMDl 1:/# pdiv_small 1:/#.
     do! split; 1..2, 5: smt().
-    * rewrite /rej_leak /expandA_leak_n (_ : r{hr} * lvec + (s{hr} + 1) = r{hr} * lvec + s{hr} + 1) 1:/#.
+    * rewrite /expandA_leak_n (_ : r{hr} * lvec + (s{hr} + 1) = r{hr} * lvec + s{hr} + 1) 1:/#.
       by rewrite iotaSr 1:/# map_rcons -cats1 /= hseed.
     move=> i ge0i lti; rewrite /PolyMat."_.[_<-_]" KLMatrix.get_setE; 1: smt(StdOrder.IntOrder.mulr_ge0).
     case: (i = r{hr} * lvec + s{hr}) => [->> |ne]; last by rewrite hi /#.

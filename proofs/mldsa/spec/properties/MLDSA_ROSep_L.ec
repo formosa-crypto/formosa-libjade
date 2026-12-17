@@ -172,9 +172,6 @@ module CountAL(A : DS2L.Adversary)(H1 : DS2.POracle1, H2 : DS2.POracle2, O : DS2
   }
 }.
 
-(* the seed rho of a public key *)
-op pk_rho (pk : BytesPK.t) : Bytes32.t = Bytes32.of_list (take 32 (BytesPK.to_list pk)).
-
 (* The leakage of key generation simulated from the public key: the
    acceptance patterns are drawn by the adversary itself (no oracle query) *)
 module (WrapF (A : DS2L.Adversary) : DS2.Adversary)
@@ -182,7 +179,7 @@ module (WrapF (A : DS2L.Adversary) : DS2.Adversary)
   proc forge(pk : BytesPK.t) : W8.t list * BytesSig.t = {
     var lp, r;
     lp <$ dkpat;
-    r <@ A(H1, H2, O).forge((pk, lcat (rho_leak (pk_rho pk)) lp));
+    r <@ A(H1, H2, O).forge((pk, lcat (rho_leak (pk_dec pk).`1) lp));
     return r;
   }
 }.

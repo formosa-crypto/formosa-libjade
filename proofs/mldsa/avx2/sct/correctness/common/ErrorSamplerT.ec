@@ -4,10 +4,10 @@ from Jasmin require import JWord JModel_x86 JLeakage.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep Symmetric.
 from CryptoSpecs require import Keccak1600_Spec.
 require import MldsaConstants Agree Avx2red Compaction Prefixarray Rejstream Warraypack.
-require import CircuitBindings Bindings JWordExtra JModelExtra.
+require import CircuitBindings Bindings JWordExtra JModelExtra ListExtra.
 from JazzEC require import Array4 Array25 Array64 Array136 Array256 Array272 Array2048.
 from JazzEC require import WArray272 WArray1024 WArray2048.
-require BaseT PreludeT Sha3x4 Periodic.
+require BaseT PreludeT Sha3x4 Periodic JWordList.
 
 (* -------------------------------------------------------------------- *)
 (* The four-lane core of the sampler of s1 and s2: each lane is the     *)
@@ -951,7 +951,7 @@ op w32b (b : bool) : JLeakage.leakage = Leak_W32 (W32.of_int (b2i b)).
 (* bytes, then 32-bit masks while 32 more coefficients fit, then 8-bit  *)
 (* masks while 8 more fit, then single bits while coefficients are      *)
 (* missing, up to the end of the buffer.                                *)
-op ccnt (bs : bool list) (o : int) : int = count idfun (take o bs).
+op ccnt (bs : bool list) (o : int) : int = ntrue (take o bs).
 
 op csz (bs : bool list) (o : int) : int =
   if 544 <= o then 0
@@ -990,10 +990,7 @@ op lanes_leak (ps : bool list list) : leakages =
 
 (* ExpandS: the l + k polynomials by batches of 4 lanes (3 in the last  *)
 (* batch of ML-DSA-65 and ML-DSA-87)                                    *)
-op batches (ps : bool list list) : bool list list list =
-  mkseq (fun j => take 4 (drop (4 * j) ps)) ((size ps + 3) %/ 4).
-
-op ev_leak (ps : bool list list) : leakages = flatten (map lanes_leak (batches ps)).
+op ev_leak (ps : bool list list) : leakages = flatten (map lanes_leak (JWordList.chunkify 4 ps)).
 
 (* ==================================================================== *)
 (* Patterns                                                             *)
@@ -1002,11 +999,11 @@ op ev_leak (ps : bool list list) : leakages = flatten (map lanes_leak (batches p
 lemma pref_le0 (k : int) (bs : bool list) : k <= 0 => pref k bs = [].
 proof. by case: bs => //= b bs ->. qed.
 
-lemma pref_all (k : int) (bs : bool list) : count idfun bs < k => pref k bs = bs.
+lemma pref_all (k : int) (bs : bool list) : ntrue bs < k => pref k bs = bs.
 proof. by elim: bs k => //= b bs ih k hk; rewrite ifF 1:#smt:(count_ge0) ih // /#. qed.
 
 lemma pref_cat_lt (k : int) (x y : bool list) :
-  count idfun x < k => pref k (x ++ y) = x ++ pref (k - count idfun x) y.
+  ntrue x < k => pref k (x ++ y) = x ++ pref (k - ntrue x) y.
 proof.
 elim: x k => [|b x ih] k hk /=; 1: done.
 rewrite ifF 1:#smt:(count_ge0) ih 1:/#.
@@ -1014,7 +1011,7 @@ by congr; congr; rewrite /b2i /idfun /=; smt().
 qed.
 
 lemma pref_cat_ge (k : int) (x y : bool list) :
-  k <= count idfun x => pref k (x ++ y) = pref k x.
+  k <= ntrue x => pref k (x ++ y) = pref k x.
 proof.
 elim: x k => [|b x ih] k hk /=; 1: by rewrite !pref_le0.
 case: (k <= 0) => // hk0; rewrite ih //.
@@ -1039,9 +1036,9 @@ by rewrite ifF 1:#smt:(size_ge0) /= -ih.
 qed.
 
 lemma count_pref (k : int) (x : bool list) :
-  0 <= k <= count idfun x => count idfun (pref k x) = k.
+  0 <= k <= ntrue x => ntrue (pref k x) = k.
 proof.
-elim: x k => [|b x ih] k hk /=; 1: smt().
+rewrite /ntrue; elim: x k => [|b x ih] k hk /=; 1: smt().
 case: (k <= 0) => hk0 /=; 1: smt().
 by rewrite ih; move: hk; rewrite /b2i /idfun /=; smt().
 qed.
@@ -1049,7 +1046,7 @@ qed.
 (* a read of s bits after a prefix holding at most k - s accepted ones  *)
 (* lies in the pattern                                                  *)
 lemma pref_read (k : int) (S : bool list) (o s : int) :
-  0 < s => count idfun (take o S) + s <= k => k <= count idfun S =>
+  0 < s => ntrue (take o S) + s <= k => k <= ntrue S =>
   o + s <= size (pref k S).
 proof.
 elim: S k o => [|b S ih] k o hs hk hkS.
@@ -1064,7 +1061,7 @@ by have := ih (k - b2i b) (o - 1) hs _ _; move: hkS; rewrite /b2i /idfun /=; smt
 qed.
 
 lemma pref_size_le (k : int) (S : bool list) (m : int) :
-  0 <= m => 0 <= k <= count idfun (take m S) => size (pref k S) <= m.
+  0 <= m => 0 <= k <= ntrue (take m S) => size (pref k S) <= m.
 proof.
 move=> hm hk; rewrite -(cat_take_drop m S) pref_cat_ge 1:/#.
 by have := size_pref k (take m S); have := size_take_le m S hm; smt().
@@ -1078,8 +1075,8 @@ proof. by rewrite /sbits scands_cat map_cat. qed.
 lemma size_sbits (x : W8.t list) : size (sbits x) = 2 * size x.
 proof. by rewrite /sbits size_map size_scands. qed.
 
-lemma count_sbits (x : W8.t list) : count idfun (sbits x) = size (sreject x).
-proof. by rewrite /sbits SRS.srejectE size_map size_filter count_map sdecodeE /preim. qed.
+lemma count_sbits (x : W8.t list) : ntrue (sbits x) = size (sreject x).
+proof. by rewrite /ntrue /sbits SRS.srejectE size_map size_filter count_map sdecodeE /preim. qed.
 
 (* -------------------------------------------------------------------- *)
 (* The trace of multiple_blocks                                         *)
@@ -1174,7 +1171,7 @@ qed.
 (* the trace of the 544 first candidates of a stream is that of its     *)
 (* pattern                                                              *)
 lemma mb_leak_pref (S : bool list) :
-  544 <= size S => 256 <= count idfun S =>
+  544 <= size S => 256 <= ntrue S =>
   mb_leak (take 544 S) = mb_leak (pref 256 S).
 proof.
 move=> hs hc.
@@ -1196,10 +1193,10 @@ qed.
 lemma segk_round (k : int) (x y z : bool list) :
   0 <= k => size x = 272 * k => size y = 272 =>
   segk k (pref 256 (x ++ (y ++ z)))
-  = if count idfun x < 256 then map w32b (pref (256 - count idfun x) y) else [].
+  = if ntrue x < 256 then map w32b (pref (256 - ntrue x) y) else [].
 proof.
 move=> hk hx hy; rewrite /segk.
-case: (count idfun x < 256) => hc.
+case: (ntrue x < 256) => hc.
 - by rewrite pref_cat_lt // drop_size_cat // -hy pref_take.
 rewrite pref_cat_ge 1:/# drop_oversize //.
 by have := size_pref 256 x; smt().
@@ -1380,8 +1377,7 @@ proof. by move=> h; rewrite /chunk /= /w32b -h W32.to_uintK. qed.
 lemma ccntS (bs : bool list) (o : int) : 0 <= o < size bs =>
   ccnt bs (o + 1) = ccnt bs o + b2i (nth false bs o).
 proof.
-move=> ho; rewrite /ccnt (take_nth false) // -cats1 count_cat /=.
-by rewrite /idfun /b2i.
+by move=> ho; rewrite /ccnt (take_nth false) // ntrue_rcons.
 qed.
 
 (* -------------------------------------------------------------------- *)
@@ -1821,8 +1817,8 @@ move=> hk; rewrite PA_272_136.sub_cat_136 // sbits_cat /=.
 by rewrite sub1E_136 sbits_byte.
 qed.
 
-lemma pref_byte (k : int) (x : bool list) (lo hi : bool) : count idfun x < k =>
-  pref k (x ++ [lo; hi]) = x ++ lo :: (if count idfun x + b2i lo < k then [hi] else []).
+lemma pref_byte (k : int) (x : bool list) (lo hi : bool) : ntrue x < k =>
+  pref k (x ++ [lo; hi]) = x ++ lo :: (if ntrue x + b2i lo < k then [hi] else []).
 proof.
 move=> hk; rewrite pref_cat_lt //= ifF 1:/# /=.
 by rewrite (_ : (k - count idfun x - b2i lo <= 0) = !(count idfun x + b2i lo < k)) 1:/#; smt().
@@ -1850,7 +1846,8 @@ move=> hk hf hb.
 have hcat : shake256_slice n 0 (136 * (k + 1))
             = shake256_slice n 0 (136 * k) ++ shake256_slice n (136 * k) 136.
 - by rewrite (_ : 136 * (k + 1) = 136 * k + 136) 1:#ring shake256_slice_cat 1,2:/#.
-rewrite hcat -count_sbits sbits_cat count_cat !count_sbits -hb /lane_round -hb.
+have hc : forall x, count idfun (sbits x) = size (sreject x) by exact count_sbits.
+rewrite hcat -hc sbits_cat count_cat !hc -hb /lane_round -hb.
 split => hlt.
 - by rewrite ifT 1:/# (_ : to_uint f = size (sreject (shake256_slice n 0 (136 * k)))) 1:/#.
 by rewrite ifF 1:/# /=; smt(size_ge0).
@@ -2883,7 +2880,7 @@ by rewrite sbits_byte_specE.
 qed.
 
 lemma count_sbits_specE (rho : Bytes66.t) (t : int) : 0 <= t =>
-  count idfun (sbits (shake256_slice (Bytes66.to_list rho) 0 t)) = size (bounded_accepted rho t).
+  ntrue (sbits (shake256_slice (Bytes66.to_list rho) 0 t)) = size (bounded_accepted rho t).
 proof.
 by move=> ht; rewrite count_sbits -sreject_specE // size_map.
 qed.
@@ -2904,12 +2901,12 @@ while (XOFS_state.seed = Bytes66.to_list _rho /\ 0 <= XOFS_state.pos
   rewrite pref_byte 1:/# pref_all 1:/#.
   move: (CoeffFromHalfByte (to_uint (nth witness<:W8.t> (SHAKE256 (Bytes66.to_list _rho) (XOFS_state.pos{hr} + 1)) XOFS_state.pos{hr}) %% 16))
         (CoeffFromHalfByte (to_uint (nth witness<:W8.t> (SHAKE256 (Bytes66.to_list _rho) (XOFS_state.pos{hr} + 1)) XOFS_state.pos{hr}) %/ 16)) => o0 o1.
-  rewrite (_ : min 256 (size (bounded_accepted _rho XOFS_state.pos{hr})) = count idfun x) 1:/#.
-  have hc : count idfun x < 256 by smt().
+  rewrite (_ : min 256 (size (bounded_accepted _rho XOFS_state.pos{hr})) = ntrue x) 1:/#.
+  have hc : ntrue x < 256 by smt().
   case: o0 => [|v0].
-  - by case: o1 => [|v1]; case: (count idfun x + 1 < 256) => ? /=;
+  - by case: o1 => [|v1]; case: (ntrue x + 1 < 256) => ? /=;
       rewrite ?hc /= ?cats0 ?size_cat -?cats1 -?catA /=; smt().
-  by case: o1 => [|v1]; case: (count idfun x + 1 < 256) => ? /=;
+  by case: o1 => [|v1]; case: (ntrue x + 1 < 256) => ? /=;
     rewrite ?hc /= ?cats0 ?size_cat -?cats1 -?catA /=; smt().
 auto => />; split; 1: by rewrite /bounded_accepted iota0 //= /shake256_slice /Xof.slice mkseq0.
 move=> pos hge ge0p.

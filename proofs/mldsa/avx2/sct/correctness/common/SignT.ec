@@ -185,7 +185,7 @@ import Round ZModQ Zq VecMat PolyKVec.
 
 (* the positions of the ones of polynomial i, and those of the first i  *)
 (* polynomials, in the order of the encoding                            *)
-op hrow (hp : polykvec) (i : int) : int list = filter (fun x => hp.[i].[x] = Zq.one) (iota_ 0 n).
+op hrow (hp : polykvec) (i : int) : int list = hpos hp.[i] n.
 
 op hpre (hp : polykvec) (i : int) : int list = flatten (map (hrow hp) (iota_ 0 i)).
 
@@ -206,16 +206,7 @@ by have [l hl] := h (j - i) _; [smt() | exists l; rewrite -hl; congr; ring].
 qed.
 
 lemma hrow_rng (hp : polykvec) (i x : int) : x \in hrow hp i => 0 <= x < n.
-proof. by rewrite /hrow mem_filter mem_iota. qed.
-
-abbrev hP (hp : polykvec) (i : int) = fun x => hp.[i].[x] = Zq.one.
-
-lemma hfilter_le (hp : polykvec) (i j : int) : 0 <= j <= n =>
-  exists l, hrow hp i = filter (hP hp i) (iota_ 0 j) ++ l.
-proof.
-move=> hj; exists (filter (hP hp i) (iota_ j (n - j))).
-by rewrite /hrow -filter_cat -iota_add 1,2:/#; congr; congr; ring.
-qed.
+proof. by rewrite /hrow /JWordExtra.ipos mem_filter mem_iota. qed.
 
 lemma hintBitPack_h (hp : polykvec) :
   hoare [ HintPackUnpack.hintBitPack :
@@ -233,31 +224,31 @@ while (h = hp /\ 0 <= i <= kvec /\ size y = kvec + w_hint /\ index = size (hpre 
    (forall i', 0 <= i' < i => nth witness y (w_hint + i') = W8.of_int (size (hpre hp (i' + 1)))) /\
    size (hpre hp kvec) <= w_hint).
 + wp; while (h = hp /\ 0 <= i < kvec /\ 0 <= j <= n /\ size y = kvec + w_hint /\
-     index = size (hpre hp i ++ filter (hP hp i) (iota_ 0 j)) /\
+     index = size (hpre hp i ++ hpos hp.[i] j) /\
      (forall k, 0 <= k < index =>
-        nth witness y k = W8.of_int (nth 0 (hpre hp i ++ filter (hP hp i) (iota_ 0 j)) k)) /\
+        nth witness y k = W8.of_int (nth 0 (hpre hp i ++ hpos hp.[i] j) k)) /\
      (forall i', 0 <= i' < i => nth witness y (w_hint + i') = W8.of_int (size (hpre hp (i' + 1)))) /\
      size (hpre hp kvec) <= w_hint).
   + auto => /> &hr h0 hik hj0 hjn hsz hy hc hw hjn2.
-    have hF : filter (hP hp i{hr}) (iota_ 0 (j{hr} + 1)) =
-      if hp.[i{hr}].[j{hr}] = one then rcons (filter (hP hp i{hr}) (iota_ 0 j{hr})) j{hr}
-      else filter (hP hp i{hr}) (iota_ 0 j{hr}).
-    + by rewrite iotaSr 1:// filter_rcons.
+    have hF : hpos hp.[i{hr}] (j{hr} + 1) =
+      if hp.[i{hr}].[j{hr}] = one then rcons (hpos hp.[i{hr}] j{hr}) j{hr}
+      else hpos hp.[i{hr}] j{hr}.
+    + by rewrite JWordExtra.iposS.
     have hb : hp.[i{hr}].[j{hr}] = one =>
-       size (hpre hp i{hr} ++ filter (hP hp i{hr}) (iota_ 0 j{hr})) + 1 <= w_hint.
-    + move=> hpj; have [l1 hl1] := hfilter_le hp i{hr} (j{hr} + 1) _; 1: smt().
-      have [l2 hl2] := hpre_le hp (i{hr} + 1) kvec _; 1: smt().
-      move: hw; rewrite hl2 hpreS 1:// hl1 hF hpj /= !size_cat size_rcons; smt(size_ge0).
+       size (hpre hp i{hr} ++ hpos hp.[i{hr}] j{hr}) + 1 <= w_hint.
+    + move=> hpj; have [l2 hl2] := hpre_le hp (i{hr} + 1) kvec _; 1: smt().
+      move: hw; rewrite hl2 hpreS 1:// /hrow (JWordExtra.ipos_cat _ (j{hr} + 1)) 1:/#.
+      rewrite hF hpj /= !size_cat size_rcons; smt(size_ge0).
     rewrite hF; case: (hp.[i{hr}].[j{hr}] = one) => hpj /=; last by smt().
     have hb' := hb hpj.
     rewrite size_put hsz /= -cats1 catA; do split; 1..3: smt(size_cat).
     + move=> k hk0 hk1; rewrite nth_put 1:hsz; 1: smt(size_ge0).
-      rewrite nth_cat; case: (k = size (hpre hp i{hr} ++ filter (hP hp i{hr}) (iota_ 0 j{hr}))) => hk.
+      rewrite nth_cat; case: (k = size (hpre hp i{hr} ++ hpos hp.[i{hr}] j{hr})) => hk.
       + by rewrite -hk /=.
       by rewrite ifF 1:/# ifT 1:/# hy /#.
     by move=> i' hi0 hi1; rewrite nth_put 1:hsz; [smt(size_ge0) | rewrite ifF 1:/# hc /#].
   auto => /> &hr h0 _ hsz hy hc hw hik; split.
-  + by rewrite iota0 // cats0 => /= k *; apply hy.
+  + by rewrite JWordExtra.ipos0 cats0 => /= k *; apply hy.
   move=> j y0 hj0 _ hjn hsz0 hy0 hc0; have hjn' : j = n by smt().
   move: hy0; rewrite hjn' /= -/(hrow hp i{hr}) -hpreS // => hy0.
   rewrite size_put hsz0 /=.
@@ -315,7 +306,7 @@ have -> : has (fun k => to_uint (nth witness y k) = j)
   rewrite hl hpreS 1:/# -catA nth_cat ifF 1:/# nth_cat ifT 1:/# /=.
   have hx : 0 <= nth 0 (hrow hp i) k < n by apply (hrow_rng hp i); rewrite mem_nth.
   by rewrite (_ : size (hpre hp i) + k - size (hpre hp i) = k) 1:#ring modz_small 1:/#.
-rewrite /hrow mem_filter mem_iota /=.
+rewrite /hrow /JWordExtra.ipos mem_filter mem_iota /=.
 by case: (hp.[i].[j] = one) => //= ?; have := h01 i j hi hj => /#.
 qed.
 
@@ -329,7 +320,7 @@ lemma size_hpre (hp : polykvec) : size (hpre hp kvec) = count_nonzero_coeffs_kve
 proof.
 rewrite /hpre size_flatten /count_nonzero_coeffs_kvec /KArray.to_list /mkseq.
 rewrite -map_comp big_mapT sumzE big_mapT; apply eq_big_seq => i _ @/(\o) /=.
-rewrite /hrow size_filter /count_nonzero_coeffs /Array256.to_list /mkseq count_map.
+rewrite /hrow /JWordExtra.ipos size_filter /count_nonzero_coeffs /Array256.to_list /mkseq count_map.
 by apply eq_count => x.
 qed.
 
@@ -860,13 +851,13 @@ by rewrite BytesCT.get_to_list BytesCT.initiE 1:/# /=.
 qed.
 
 lemma ge0o_zfail (z : polylvec) : Leakage.ge0o (zfail_idx z).
-proof. by rewrite zfail_idxE => i /first_fail_ge0. qed.
+proof. by rewrite /zfail_idx => i /first_fail_bound. qed.
 
 lemma ge0o_r0fail (r : polykvec) : Leakage.ge0o (r0fail_idx r).
-proof. by rewrite r0fail_idxE => i /first_fail_ge0. qed.
+proof. by rewrite /r0fail_idx => i /first_fail_bound. qed.
 
 lemma ge0o_hintfail (h : polykvec) : Leakage.ge0o (hintfail_idx h).
-proof. by rewrite hintfail_idxE => i /first_fail_ge0. qed.
+proof. by rewrite /hintfail_idx => i /first_fail_bound. qed.
 
 (* -------------------------------------------------------------------- *)
 (* The step of the invariant at the end of an iteration                 *)

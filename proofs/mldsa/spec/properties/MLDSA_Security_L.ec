@@ -18,18 +18,9 @@ import Round ZModQ Zq MLDSAParams.
 
 (* the seed rho is the prefix of the encoded public key *)
 lemma pk_rho_enc (r : Bytes32.t) (t1 : polykvec) :
-  pk_rho (BytesPK.of_list (Bytes32.to_list r ++
-            flatten (map (fun p => SimpleBitPack p (2 ^ (q_bits - d) - 1)) (KArray.to_list t1)))) = r.
-proof.
-have /= H := param_sets.
-have hb : RealExp.ilog 2 1023 + 1 = 10 by rewrite (_ : RealExp.ilog 2 1023 = 9) // RealExp.ilog_eq.
-pose xs := map (fun (p : Rq.poly) => SimpleBitPack p 1023) (KArray.to_list t1).
-have hxs : forall x, x \in xs => size x = 320 by move=> x /mapP [p [_ ->]]; rewrite size_SimpleBitPack // hb.
-have hsz : size (Bytes32.to_list r ++ flatten xs) = 32 + 320 * kvec
-  by rewrite size_cat Bytes32.size_to_list (size_flatten_ctt 320) // /xs size_map KArray.size_to_list.
-rewrite /pk_rho -/xs BytesPK.of_listK; 1: by rewrite hsz; smt().
-by rewrite take_cat Bytes32.size_to_list /= ?take0 ?cats0 Bytes32.to_listK.
-qed.
+  (pk_dec (BytesPK.of_list (Bytes32.to_list r ++
+            flatten (map (fun p => SimpleBitPack p (2 ^ (q_bits - d) - 1)) (KArray.to_list t1))))).`1 = r.
+proof. by have := pk_enc_rho r (t1_of t1); rewrite /pk_enc /= t1_ofK. qed.
 
 
 (* ExpandS with its leakage over a fresh RO_S, against ExpandS and an

@@ -137,23 +137,15 @@ qed.
 (* On an output [c~] of [Hct], the simulated challenge XOF is the XOF of
    SimplifiedScheme on the preimage of [c~] *)
 
-local op [opaque] inv_mu (m : (tr_t * M, mu_t) fmap) (bad : bool) =
-  !bad => forall a b, a \in m => b \in m => m.[a] = m.[b] => a = b.
+local lemma fcoll_set (m : ('a, 'b) fmap) x y :
+  !fcoll idfun m => x \notin m => y \notin frng m => !fcoll idfun m.[x <- y].
+proof. rewrite !fcollPn mem_frng rngE /idfun /= => h hx hy a b; rewrite !mem_set !get_setE; smt(). qed.
+
+local op [opaque] inv_mu (m : (tr_t * M, mu_t) fmap) (bad : bool) = !bad => !fcoll idfun m.
 
 local lemma inv_mu_upd m bad x mu :
   inv_mu m bad => x \notin m => inv_mu m.[x <- mu] (bad \/ mu \in frng m).
-proof.
-rewrite /inv_mu => h hx; rewrite negb_or => -[hb hmu] a b; rewrite !mem_set !get_setE.
-have {h} h := h hb.
-have hn : forall c, c \in m => m.[c] <> Some mu.
-- move=> c hc; apply/negP => heq; apply hmu; rewrite mem_frng rngE /=.
-  by exists c.
-case: (a = x) => [->> | hax] /=.
-- case: (b = x) => [// | hbx] /= hb' heq; have := hn b hb'; by rewrite heq.
-case: (b = x) => [->> | hbx] /= ha'.
-- by move=> heq; have := hn a ha'; rewrite heq.
-by move=> hb'; apply h.
-qed.
+proof. by rewrite /inv_mu negb_or => h hx -[hb hmu]; apply fcoll_set => //; apply h. qed.
 
 local lemma fresh_mu (mm : (tr_t * M, mu_t) fmap) bad tr qs m :
   inv_mu mm bad => !bad => (forall m', m' \in qs => (tr, m') \in mm) =>
@@ -161,10 +153,8 @@ local lemma fresh_mu (mm : (tr_t * M, mu_t) fmap) bad tr qs m :
   ! (oget mm.[(tr, m)] \in map (fun m' => oget mm.[(tr, m')]) qs).
 proof.
 rewrite /inv_mu => h hb hqs hm hnq; apply/negP => /mapP [m' [hm' heq]] /=.
-have hm'' := hqs m' hm'.
-have := h hb (tr, m) (tr, m') hm hm'' _.
-- by move: hm hm'' heq; rewrite !domE /=; case: (mm.[(tr, m')]); case: (mm.[(tr, m)]).
-by move=> heq'; apply hnq; have <- : m' = m by move: heq'; case.
+have /fcollPn /(_ (tr, m) (tr, m') hm (hqs m' hm')) := h hb.
+by rewrite /idfun heq /=; smt().
 qed.
 
 local module SKD = SD.DSSXOF.DS.Stateless.O_CMA_Default.
@@ -319,8 +309,8 @@ proof.
 case: st => ph ct0 b0 m /= ->.
 case: lc => [|d1 [|d2 [|d3 l]]] //=; 2: by move=> h; have : false by smt(List.size_ge0).
 move=> hz hr hh.
-have hct : ct_dec (SD.SIB.decl_to_ints (List (map Int (ct_enc ct)))) = ct.
-- by have := SD.ct_of_leakK ct; rewrite /SD.ct_of_leak /SD.ct_leak /SD.ct_decl.
+have hct : ct_dec (decl_to_ints (ints_decl (ct_enc ct))) = ct.
+- by rewrite ints_declK ct_encK.
 rewrite /ct_leak /c_leak /oileak /= /pstep /= hct /=.
 case: zf hz hr hh => [|i] hz hr hh /=; last first.
 - by have := hz i; rewrite (: i <> -1) 1:/#.
@@ -963,7 +953,7 @@ seq 14 27 : (={glob A, glob XASim, glob RA, SD.XOF.m, LX.RO.m, HctT.tinv, HctT.l
   t1{2} = RedSt.t1{2} /\ rho{2} = RA.rho{2}).
 - inline *; auto => /> &2 r _.
   rewrite mem_empty get_set_sameE /= ginv_init /=.
-  by rewrite /inv_mu; smt(emptyE mem_empty).
+  by rewrite /inv_mu fcollPn; smt(mem_empty).
 seq 1 1 : (#pre /\ m{1} = m0{2} /\ sig{1} = sig0{2}).
 - call (: ={glob XASim, glob RA, SD.XOF.m, LX.RO.m, HctT.tinv, HctT.leakT, ROtr.RO.m, glob HmuB} /\
      red_rel O_CMA1.sk{1} O_CMA1.qs{1} RA.rho{2} RA.mA{2} RedSt.tr{2} RedSt.t1{2} SKD.sk{2}

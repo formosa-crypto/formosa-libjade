@@ -128,7 +128,7 @@ local module ExpandASL (S : EA.RS.Sampler_t, R : XOF_A) = {
         a <@ S.sample((rho, r, s));
         (a', vs) <@ ExpandA(R).poly((rho, r, s));
         mA <- updm mA r s a;
-        la <- lcat la (cands_leak vs);
+        la <- lcat la (ints_leak vs);
         s <- s + 1;
       }
       r <- r + 1;

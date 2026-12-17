@@ -3,7 +3,7 @@ from Jasmin require import JByte_array JWord.
 from Spec require import Parameters GFq Rq.
 from JazzEC require import Array256.
 from Spec require Sampling.
-require import Leakage.
+require import Leakage ListExtra.
 
 abstract theory MLDSAT.
 
@@ -49,44 +49,29 @@ op kvec_leak (v : polykvec) : leakage = [List (map poly_decl (KArray.to_list v))
 (* The rejection tests as short-circuit cascades: the index of the first
    failing polynomial, None when every polynomial passes *)
 op zfail_idx (z : polylvec) : int option =
-  let i = find (fun i => ! infnorm_lt z.[i] (gamma1 - Beta)) (range 0 lvec) in
-  if i < lvec then Some i else None.
+  first_fail (fun i => ! infnorm_lt z.[i] (gamma1 - Beta)) lvec.
 
 op r0fail_idx (r0 : polykvec) : int option =
-  let i = find (fun i => ! infnorm_lt r0.[i] (gamma2 - Beta)) (range 0 kvec) in
-  if i < kvec then Some i else None.
+  first_fail (fun i => ! infnorm_lt r0.[i] (gamma2 - Beta)) kvec.
 
 (* weight of the first i polynomials of a hint *)
 op hint_weight (h : polykvec) (i : int) : int =
   Bigint.BIA.bigi predT (fun j => count (fun jj => h.[j].[jj] <> Zq.zero) (iota_ 0 256)) 0 i.
 
 op hintfail_idx (h : polykvec) : int option =
-  let i = find (fun i => w_hint < hint_weight h (i + 1)) (range 0 kvec) in
-  if i < kvec then Some i else None.
+  first_fail (fun i => w_hint < hint_weight h (i + 1)) kvec.
 
 (* the cascades pass exactly when the plain tests pass *)
-lemma find_range_lt (p : int -> bool) (n : int) : 0 <= n =>
-  (find p (range 0 n) < n) <=> exists i, 0 <= i < n /\ p i.
-proof.
-move=> ge0n; have := has_find p (range 0 n).
-rewrite size_range (_ : max 0 (n - 0) = n) 1:/# => <-.
-by rewrite hasP; split => -[i [/mem_range hi hp]]; exists i => //; rewrite mem_range.
-qed.
-
 lemma zfail_idx_None (z : polylvec) :
   zfail_idx z = None <=> PolyLVec.infnorm_lt z (gamma1 - Beta).
 proof.
-rewrite /zfail_idx /= PolyLVec.infnorm_lt_polyE allP.
-have := find_range_lt (fun i => ! Rq.infnorm_lt z.[i] (gamma1 - Beta)) lvec _; 1: smt(gt0_l).
-by move=> h; smt(mem_iota).
+by rewrite /zfail_idx first_fail_noneP PolyLVec.infnorm_lt_polyE allP; smt(mem_iota).
 qed.
 
 lemma r0fail_idx_None (r0 : polykvec) :
   r0fail_idx r0 = None <=> PolyKVec.infnorm_lt r0 (gamma2 - Beta).
 proof.
-rewrite /r0fail_idx /= PolyKVec.infnorm_lt_polyE allP.
-have := find_range_lt (fun i => ! Rq.infnorm_lt r0.[i] (gamma2 - Beta)) kvec _; 1: smt(gt0_k).
-by move=> h; smt(mem_iota).
+by rewrite /r0fail_idx first_fail_noneP PolyKVec.infnorm_lt_polyE allP; smt(mem_iota).
 qed.
 
 (* per polynomial version of [bz_sync]: under |cs2| <= Beta, the cascade
@@ -96,9 +81,7 @@ lemma r0fail_sync (w cs2 : polykvec) :
     PolyKVec.infnorm_lt cs2 (Beta + 1) =>
     r0fail_idx (polykvec_LowBits (w - cs2)) = r0fail_idx (polykvec_LowBits w - cs2).
 proof.
-move=> Hcs2; rewrite /r0fail_idx /=.
-rewrite (find_eq_in (fun i => ! Rq.infnorm_lt (polykvec_LowBits w - cs2).[i] (gamma2 - Beta))) //.
-move=> k /mem_range Hk /=.
+move=> Hcs2; rewrite /r0fail_idx; apply eq_first_fail => k Hk /=.
 suff -> : Rq.infnorm_lt (polykvec_LowBits (w - cs2)).[k] (gamma2 - Beta) =
           Rq.infnorm_lt (polykvec_LowBits w - cs2).[k] (gamma2 - Beta) by done.
 rewrite /Rq.infnorm_lt eq_iff.
@@ -131,14 +114,8 @@ proof.
 have hk := gt0_k.
 have -> : hammw h w_hint <=> hint_weight h kvec <= w_hint.
 - by rewrite /hammw /hint_weight /range.
-rewrite /hintfail_idx /=.
-have := find_range_lt (fun i => w_hint < hint_weight h (i + 1)) kvec _; 1: smt().
-pose i0 := find _ (range 0 kvec); move=> hf.
-case: (i0 < kvec) => hc /=.
-- have [i [hi hlt]] : exists i, 0 <= i < kvec /\ w_hint < hint_weight h (i + 1) by rewrite -hf.
-  by have := hint_weight_le h (i + 1) kvec _; smt().
-rewrite lezNgt; apply/negP => hlt.
-by apply hc; apply hf; exists (kvec - 1) => /#.
+rewrite /hintfail_idx first_fail_noneP; split => [/(_ (kvec - 1)) /#| hle i hi].
+by have := hint_weight_le h (i + 1) kvec _; smt().
 qed.
 
 module MLDSA(XOFA : XOF_RejNTTPoly, XOFS : XOF_RejBPoly, XOFSIB : XOF_SIB, RO : LeakyRO) = {

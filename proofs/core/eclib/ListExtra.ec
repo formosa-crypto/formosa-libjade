@@ -61,3 +61,54 @@ move=> hsz rgi rgm; rewrite (BitEncoding.BitChunking.nth_flatten x0 n).
 rewrite (mulzC n) divzMDl 1:/# modzMDl pdiv_small // pmod_small //=.
 by rewrite (nth_map witness).
 qed.
+
+op ntrue (bs : bool list) = count idfun bs.
+
+lemma ntrue_rcons bs b : ntrue (rcons bs b) = ntrue bs + b2i b.
+proof. by rewrite /ntrue -cats1 count_cat; case: b. qed.
+
+(* the index of the first i in [0, n) such that p i, None when there is none *)
+op first_fail (p : int -> bool) (n : int) : int option =
+  let i = find p (range 0 n) in if i < n then Some i else None.
+
+lemma find_range_lt (p : int -> bool) (n : int) : 0 <= n =>
+  (find p (range 0 n) < n) <=> exists i, 0 <= i < n /\ p i.
+proof.
+move=> ge0n; have := has_find p (range 0 n).
+rewrite size_range (_ : max 0 (n - 0) = n) 1:/# => <-.
+by rewrite hasP; split => -[i [/mem_range hi hp]]; exists i => //; rewrite mem_range.
+qed.
+
+lemma first_fail_noneP (p : int -> bool) (n : int) :
+  first_fail p n = None <=> forall k, 0 <= k < n => ! p k.
+proof.
+rewrite /first_fail /=; case: (0 <= n) => hn; 2: smt(find_ge0).
+by rewrite (find_range_lt p n hn) /#.
+qed.
+
+lemma first_fail_someP (p : int -> bool) (n i : int) :
+  first_fail p n = Some i <=> (0 <= i < n /\ p i /\ forall k, 0 <= k < i => ! p k).
+proof.
+rewrite /first_fail /=; split.
+- case: (find p (range 0 n) < n) => //= hlt <-.
+  have hge := find_ge0 p (range 0 n).
+  have hh : has p (range 0 n) by rewrite has_find size_range /#.
+  have := nth_find 0 p (range 0 n) hh; rewrite nth_range 1:/# /= => hp.
+  split; 1: smt(). split => // k hk.
+  by have := before_find 0 p (range 0 n) k _; [smt() | rewrite nth_range /#].
+move=> [[ge0i ltin] [hp hb]].
+have -> : find p (range 0 n) = i; last by rewrite ltin.
+rewrite (range_cat i) 1,2:/# find_cat.
+have -> /= : ! has p (range 0 i) by rewrite hasPn => k /mem_range /hb.
+by rewrite size_range range_ltn //= hp /#.
+qed.
+
+lemma first_fail_bound (p : int -> bool) (n i : int) :
+  first_fail p n = Some i => 0 <= i < n.
+proof. by move/first_fail_someP. qed.
+
+lemma eq_first_fail (p q : int -> bool) (n : int) :
+  (forall i, 0 <= i < n => p i = q i) => first_fail p n = first_fail q n.
+proof.
+by move=> h; rewrite /first_fail /= (find_eq_in p q) // => i /mem_range /h /= ->.
+qed.

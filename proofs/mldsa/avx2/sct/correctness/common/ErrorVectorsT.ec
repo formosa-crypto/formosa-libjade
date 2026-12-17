@@ -72,14 +72,14 @@ qed.
 lemma ev_leak8 (f : int -> bool list) :
   ev_leak (map f (iota_ 0 8)) = lanes_leak (map f (iota_ 0 4)) ++ lanes_leak (map f (iota_ 4 4)).
 proof.
-by rewrite /ev_leak /batches size_map size_iota /= /mkseq -!iotaredE /= !flatten_cons flatten_nil cats0 ?catA.
+by rewrite /ev_leak /JWordList.chunkify size_map size_iota /= /(%|) /b2i /= /mkseq -!iotaredE /= !flatten_cons flatten_nil cats0 ?catA.
 qed.
 
 lemma ev_leak11 (f : int -> bool list) :
   ev_leak (map f (iota_ 0 11))
   = lanes_leak (map f (iota_ 0 4)) ++ lanes_leak (map f (iota_ 4 4)) ++ lanes_leak (map f (iota_ 8 3)).
 proof.
-by rewrite /ev_leak /batches size_map size_iota /= /mkseq -!iotaredE /= !flatten_cons flatten_nil cats0 ?catA.
+by rewrite /ev_leak /JWordList.chunkify size_map size_iota /= /(%|) /b2i /= /mkseq -!iotaredE /= !flatten_cons flatten_nil cats0 ?catA.
 qed.
 
 lemma ev_leak15 (f : int -> bool list) :
@@ -87,7 +87,7 @@ lemma ev_leak15 (f : int -> bool list) :
   = lanes_leak (map f (iota_ 0 4)) ++ lanes_leak (map f (iota_ 4 4)) ++
     lanes_leak (map f (iota_ 8 4)) ++ lanes_leak (map f (iota_ 12 3)).
 proof.
-by rewrite /ev_leak /batches size_map size_iota /= /mkseq -!iotaredE /= !flatten_cons flatten_nil cats0 ?catA.
+by rewrite /ev_leak /JWordList.chunkify size_map size_iota /= /(%|) /b2i /= /mkseq -!iotaredE /= !flatten_cons flatten_nil cats0 ?catA.
 qed.
 
 (* the four-lane core samples the first n = 3 or 4 lanes                *)

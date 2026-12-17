@@ -37,10 +37,6 @@ type challenge_ir = byte list * byte list.
 op rej_to_leakage (r : rej_ir) : leakage =
   [List (map (fun (l : int list) => List (map Int l)) r)].
 
-op decl_to_ints (d : decl) : int list =
-  with d = Int _ => []
-  with d = List l => map decl_to_int l.
-
 op decl_to_rej (d : decl) : rej_ir =
   with d = Int _ => []
   with d = List l => map decl_to_ints l.
@@ -131,8 +127,7 @@ op full_leak (ir : challenge_ir) (r : rej_ir) : leakage =
   pairs_to_leakage (full_pairs ir r).`2.
 
 (* Leakage of a list of bytes (the 8 sign bytes of [SampleInBall]) *)
-op bytes_leak (bs : byte list) : leakage =
-  [List (map (fun (b : byte) => Int (to_int b)) bs)].
+op bytes_leak (bs : byte list) : leakage = ints_leak (map to_int bs).
 
 (* The whole leakage of [SampleInBall]: the 8 sign bytes, then the pairs
    [(ctx, j)] of the inner loop. It contains every byte read on the XOF, in

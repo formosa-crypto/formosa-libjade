@@ -2,7 +2,7 @@ require import AllCore IntDiv List Distr DInterval DList Xreal StdBigop.
 from Jasmin require import JWord.
 from JazzEC require import Array256.
 
-require import DistrExtra JWordExtra Leakage.
+require import DistrExtra JWordExtra Leakage ListExtra.
 from Spec require import Parameters GFq Rq.
 from Spec require MLDSA.
 require Geometric.
@@ -577,10 +577,6 @@ qed.
 (* -------------------------------------------------------------------- *)
 (* the acceptance pattern: bits drawn from daccept until 256 of them    *)
 (* are set, which is the stopping rule of RejBoundedPolyL               *)
-op ntrue (bs : bool list) = count idfun bs.
-
-lemma ntrue_rcons bs b : ntrue (rcons bs b) = ntrue bs + b2i b.
-proof. by rewrite /ntrue -cats1 count_cat; case: b. qed.
 
 module SamplePat = {
   proc sample() : bool list = {

@@ -651,7 +651,7 @@ local op [opaque] rel (mct : (high list * mu_t, ctilde) fmap) (xm1 : (ctilde * i
    (ti : (ctilde, high list * mu_t) fmap) (lt : (ctilde, byte list) fmap)
    (pend : ((high list * mu_t) * ctilde * int) option) =
   (* Hct of G1 is the XH part of the random oracle *)
-  (forall x, mct.[x] = omap SD.oh m2.[SD.XH x]) /\
+  ct_tab mct m2 /\
   (forall x o, m2.[SD.XH x] = Some o => o = SD.OH (SD.oh o)) /\
   (forall y o, m2.[SD.XB y] = Some o => o = SD.OB (SD.ob o)) /\
   (* injectivity (no collision) *)
@@ -1046,7 +1046,7 @@ local lemma lts_eq signs leak :
   SD.SIB.leak_to_stream (lcat (SD.SIB.bytes_leak signs) (pairs_to_leakage leak)) = rdof signs leak.
 proof.
 rewrite /SD.SIB.leak_to_stream /SD.SIB.bytes_leak /pairs_to_leakage /rdof /=; congr.
-- by rewrite -map_comp -{2}(map_id signs); apply eq_map => b; rewrite /(\o) /= tK.
+- by rewrite -!map_comp -{2}(map_id signs); apply eq_map => b; rewrite /(\o) /= tK.
 by rewrite -map_comp; apply eq_map.
 qed.
 

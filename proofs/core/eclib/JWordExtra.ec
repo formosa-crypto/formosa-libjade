@@ -784,6 +784,36 @@ move=> hak; rewrite /ipos (_ : k = a + (k - a)) 1:#ring iota_add 1,2:/# filter_c
 smt(size_ge0).
 qed.
 
+lemma ipos_cat (P : int -> bool) (a k : int) : 0 <= a <= k =>
+  ipos P k = ipos P a ++ filter P (iota_ a (k - a)).
+proof. by move=> hak; rewrite /ipos -filter_cat -iota_add 1,2:/#; congr; congr; ring. qed.
+
+(* changing a predicate at one index changes the count of its indices by
+   at most one *)
+lemma size_ipos_upd (P Q : int -> bool) (n i : int) : 0 <= i < n =>
+  (forall k, k <> i => Q k = P k) =>
+  size (ipos Q n) = size (ipos P n) - b2i (P i) + b2i (Q i).
+proof.
+move=> hi hPQ; rewrite /ipos !size_filter.
+have e : iota_ 0 n = iota_ 0 i ++ i :: iota_ (i + 1) (n - i - 1).
++ by rewrite (_ : n = i + (1 + (n - i - 1))) 1:#ring iota_add 1,2:/# iota_add 1,2:/# iota1 /= /#.
+rewrite e !count_cat /=.
+rewrite (eq_in_count Q P (iota_ 0 i)) => [k /mem_iota hk | ]; 1: by rewrite hPQ 1:/#.
+rewrite (eq_in_count Q P (iota_ (i + 1) (n - i - 1))) => [k /mem_iota hk | ].
++ by rewrite hPQ 1:/#.
+ring.
+qed.
+
+(* the count of a disjoint union *)
+lemma size_ipos_or (P Q R : int -> bool) (n : int) :
+  (forall k, R k <=> P k \/ Q k) => (forall k, !(P k /\ Q k)) =>
+  size (ipos R n) = size (ipos P n) + size (ipos Q n).
+proof.
+move=> hR hPQ; rewrite /ipos !size_filter.
+elim: (iota_ 0 n) => //= x s ih; rewrite ih /b2i.
+by case: (P x) => hp; case: (Q x) => hq; smt().
+qed.
+
 (* one step on a mask whose set bits are the x in [t, 8) such that P (j + x):
    the lowest set bit p is the next index, and clearing it moves t to p + 1 *)
 lemma scan_step (P : int -> bool) (j t : int) (w : W64.t) :
@@ -838,3 +868,8 @@ end DWord.
 
 clone DWord as DW8 with op size <- 8, theory W <- W8 { rename "_XX" as "_8" }
   proof gt0_size by done.
+
+lemma map_to_uintK (l : W8.t list) : map W8.of_int (map W8.to_uint l) = l.
+proof.
+by rewrite -map_comp (eq_map _ idfun) ?map_id // => b; rewrite /(\o) W8.to_uintK.
+qed.

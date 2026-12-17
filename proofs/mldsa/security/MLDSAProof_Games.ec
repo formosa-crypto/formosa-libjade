@@ -597,7 +597,7 @@ module G2 (A : Adv_EFCMA) = {
    updated. *)
 op pstep (st : int * ctilde * decl * (ctilde, byte list) fmap) (d : decl) =
   let (ph, ct, b, m) = st in
-  if ph = 0 then (1, ct_dec (SD.SIB.decl_to_ints d), b, m)
+  if ph = 0 then (1, ct_dec (decl_to_ints d), b, m)
   else if ph = 1 then (2, ct, d, m)
   else if ph = 2 then (3, ct, b, m.[ct <- SD.SIB.leak_to_stream [b; d]])
   else if ph = 3 then (4, ct, b, m)

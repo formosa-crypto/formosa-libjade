@@ -50,9 +50,6 @@ qed.
 (* ==================================================================== *)
 (* Registers                                                            *)
 (* ==================================================================== *)
-(* the 8 coefficients of a polynomial from offset o *)
-op vec (p : wpoly) (o : int) : W256.t = W8u32.pack8 (mkseq (fun l => p.[o + l]) 8).
-
 (* a register in the low half of block j of level k ... *)
 lemma vec_lo (p : wpoly) (k j r o : int) :
   0 <= k < 8 => 0 <= j < 2^(7-k) => 0 <= r => r + 8 <= 2^k => o = j * 2^(k+1) + r =>
@@ -170,6 +167,10 @@ qed.
 op levels (p : wpoly) (lo hi : int) : wpoly =
   foldr (fun i p => reduce_level p i) p (range lo hi).
 
+lemma levels_split (p : wpoly) (lo mid hi : int) : lo <= mid <= hi =>
+  levels p lo hi = levels (levels p mid hi) lo mid.
+proof. by move=> [? ?]; rewrite /levels (range_cat mid) // foldr_cat. qed.
+
 lemma levels0_5E (p : wpoly) : levels p 0 5 =
   reduce_level (reduce_level (reduce_level (reduce_level (reduce_level p 4) 3) 2) 1) 0.
 proof. by rewrite /levels /range /= -iotaredE. qed.
@@ -190,14 +191,10 @@ lemma merge_all (P : int -> bool) (p p' : wpoly) :
   (forall t, 0 <= t < 256 => P t) => merge P p p' = p'.
 proof. by move=> hP; apply Array256.tP => t rgt; rewrite /merge initiE //= /#. qed.
 
-lemma get256_vecE (p : wpoly) (x o : int) : 0 <= o < 249 => x = 4 * o =>
-  get256_direct (WArray1024.init32 (fun i => p.[i])) x = vec p o.
-proof. by move=> rgo ->; rewrite wpoly_get256_aligned. qed.
-
 lemma get256_blkE (p : wpoly) (g k : int) : 0 <= g < 4 => 0 <= k < 8 =>
   get256_direct (WArray1024.init32 (fun i => p.[i])) (32 * (8 * g + k))
   = vec p (64 * g + 8 * k).
-proof. by move=> 2?; rewrite (get256_vecE p _ (64 * g + 8 * k)) 1,2:/#. qed.
+proof. by move=> 2?; rewrite (: 32 * (8 * g + k) = 4 * (64 * g + 8 * k)) 1:/# wpoly_get256_aligned /#. qed.
 
 lemma set256_initE (p : wpoly) (x o : int) (w : W256.t) : 0 <= o < 249 => x = 4 * o =>
   Array256.init (fun i => get32 (set256_direct (init32 ("_.[_]" p)) x w) i)
@@ -214,7 +211,7 @@ abbrev st (p : wpoly) (i : int) (w : W256.t) : wpoly =
 (* the loads of a column of registers *)
 lemma get256_colE (p : wpoly) (j m : int) : 0 <= j < 4 => 0 <= m < 32 => m %% 4 = 0 =>
   get256_direct (WArray1024.init32 (fun i => p.[i])) (32 * (j + m)) = vec p (8 * j + 8 * m).
-proof. by move=> 3?; rewrite (get256_vecE p _ (8 * j + 8 * m)) 1,2:/#. qed.
+proof. by move=> 3?; rewrite (: 32 * (j + m) = 4 * (8 * j + 8 * m)) 1:/# wpoly_get256_aligned /#. qed.
 
 (* the stores of the registers of a call: the block g of p' ... *)
 lemma store_blkE (p p' : wpoly) (g : int) : 0 <= g < 4 =>
@@ -543,6 +540,13 @@ qed.
 op ilevels (p : wpoly) (lo hi : int) : wpoly =
   foldl (fun p k => ireduce_level p k) p (range lo hi).
 
+lemma invtreeE (p : wpoly) (i : int) : invtree p i = ilevels p 0 i.
+proof. by []. qed.
+
+lemma ilevels_split (p : wpoly) (lo mid hi : int) : lo <= mid <= hi =>
+  ilevels p lo hi = ilevels (ilevels p lo mid) mid hi.
+proof. by move=> [? ?]; rewrite /ilevels (range_cat mid) // foldl_cat. qed.
+
 lemma ilevels0_5E (p : wpoly) : ilevels p 0 5 =
   ireduce_level (ireduce_level (ireduce_level (ireduce_level (ireduce_level p 0) 1) 2) 3) 4.
 proof. by rewrite /ilevels /range /= -iotaredE. qed.
@@ -589,9 +593,6 @@ qed.
 (* ==================================================================== *)
 lemma ilevels5_7E (p : wpoly) : ilevels p 5 7 = ireduce_level (ireduce_level p 5) 6.
 proof. by rewrite /ilevels /range /= -iotaredE. qed.
-
-lemma invtree7E (p : wpoly) : invtree p 7 = ilevels (ilevels p 0 5) 5 7.
-proof. by rewrite ilevels0_5E ilevels5_7E /invtree /range /= -iotaredE. qed.
 
 lemma vec_ifinal_lo (p : wpoly) (o : int) : 0 <= o => o + 8 <= 128 =>
   vec (ifinal p) o =
