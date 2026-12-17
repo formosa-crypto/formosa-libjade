@@ -162,6 +162,7 @@ jobs:
             bench/bench.json
             bench/bench.md
             bench/_build/bench.csv
+            bench/_build/memory.csv
 
       # The mark of a successful benchmark of this tree on this machine,
       # found by later runs.

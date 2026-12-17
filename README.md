@@ -218,7 +218,8 @@ every commit on `main`.
 ## Performance
 
 [Results dashboard](https://formosa-crypto.github.io/formosa-libjade-results/): proof-checking times
-and cycle benchmarks for every commit on `main`.
+and cycle benchmarks for every commit on `main`, with the stack of every
+operation measured next to its cycles.
 
 ## Contributors
 
