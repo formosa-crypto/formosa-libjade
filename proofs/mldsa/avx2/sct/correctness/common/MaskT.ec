@@ -2,7 +2,7 @@ require import AllCore CoreUtils List List_extra IntDiv StdOrder BitEncoding.
 from Jasmin require import JWord JModel_x86.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 from CryptoSpecs require import Keccak1600_Spec.
-from JazzEC require import Array4 Array25 Array64 Array136 Array256 Array680.
+from JazzEC require import Array4 Array25 Array64 Array136 Array256 Array680 Array848.
 require import Prefixarray.
 require BaseT PreludeT Gamma1T Sha3x4.
 
@@ -104,10 +104,11 @@ op Mpoly (rho_ : W8.t Array64.t) (sep : W16.t) : poly =
   BitUnpack (shake256_slice (to_list rho_ ++ W2u8.to_list sep) 0 gamma1_enc)
             (gamma1 - 1) gamma1.
 
-(* the decoder reads the first gamma1_enc bytes of a lane's 680         *)
-lemma lane_bytes (b : W8.t Array680.t) (n : W8.t list) :
-  Array680.sub b 0 680 = shake256_slice n 0 680 =>
-  Array_gamma1_enc.to_list (Array_gamma1_enc.init (fun i => b.[i]))
+(* the decoder reads the first gamma1_enc bytes of a lane, given by the *)
+(* function that indexes its buffer, whose first 680 bytes are squeezed *)
+lemma lane_bytes (f : int -> W8.t) (n : W8.t list) :
+  mkseq f 680 = shake256_slice n 0 680 =>
+  Array_gamma1_enc.to_list (Array_gamma1_enc.init f)
   = shake256_slice n 0 gamma1_enc.
 proof.
 move=> hsub; have hg := gamma1_enc_bnd.
@@ -116,19 +117,29 @@ apply (eq_from_nth witness).
 move=> i; rewrite Array_gamma1_enc.size_to_list => rgi.
 rewrite Array_gamma1_enc.get_to_list Array_gamma1_enc.initiE //=.
 have := congr1 (fun l => nth witness l i) _ _ hsub => /=.
-rewrite /Array680.sub nth_mkseq 1:/# /= => ->.
+rewrite nth_mkseq 1:/# /= => ->.
 by rewrite /shake256_slice /Xof.slice !nth_mkseq /#.
 qed.
 
-(* a fully squeezed lane buffer decodes to the lane's Mpoly             *)
-lemma decode_lane (b : W8.t Array680.t) (n : W8.t list)
+(* a fully squeezed lane decodes to the lane's Mpoly                    *)
+lemma decode_lane (f : int -> W8.t) (n : W8.t list)
                   (rho_ : W8.t Array64.t) (sep : W16.t) :
-  Array680.sub b 0 680 = shake256_slice n 0 680 =>
+  mkseq f 680 = shake256_slice n 0 680 =>
   n = to_list rho_ ++ W2u8.to_list sep =>
-  BitUnpack (Array_gamma1_enc.to_list (Array_gamma1_enc.init (fun i => b.[i])))
+  BitUnpack (Array_gamma1_enc.to_list (Array_gamma1_enc.init f))
             (gamma1 - 1) gamma1
   = Mpoly rho_ sep.
 proof. by move=> hsub hn; rewrite (lane_bytes _ n) // /Mpoly hn. qed.
+
+(* the squeeze fills the first 680 bytes of a lane's 848-byte buffer    *)
+lemma sub_lane_write (a : W8.t Array680.t) (m : W8.t Array848.t) :
+  Array848.sub (Array848.init (fun i => if 0 <= i < 680 then a.[i] else m.[i])) 0 680
+  = Array680.sub a 0 680.
+proof.
+apply (eq_from_nth witness); 1: by rewrite Array848.size_sub // Array680.size_sub.
+move=> k; rewrite Array848.size_sub // => rgk.
+by rewrite Array848.nth_sub // Array680.nth_sub // Array848.initiE /#.
+qed.
 
 (* -------------------------------------------------------------------- *)
 (* the four SIMD-interleaved lanes: absorb rho' with consecutive        *)
@@ -150,22 +161,24 @@ seq 1 : (xof_state \sha3for Array4.map mk_absorbed data).
 - ecall (shake256_absorb_66_4xP rho_ ds0) => /=.
   auto=> &hr |> rst; apply/sha3for_eqR/Array4.ext_eq=> i ?.
   by rewrite !Array4.mapiE ~-1:// !Array4.initiE ~-1:// /=.
-(* five squeezed blocks fill every lane's 680-byte buffer *)
-seq 1 : (forall i, 0 <= i < 4 =>
+(* five squeezed blocks fill the first 680 bytes of every lane's buffer *)
+seq 6 : (forall i, 0 <= i < 4 =>
            let b = nth witness
                      [mask_encoded0; mask_encoded1;
                       mask_encoded2; mask_encoded3] i in
-           Array680.sub b 0 680 = shake256_slice data.[i] 0 680).
-- ecall (shake256_squeeze_multiple_blocks_4xP data).
-  by auto=> &hr |> hst.
+           Array848.sub b 0 680 = shake256_slice data.[i] 0 680).
+- wp; ecall (shake256_squeeze_multiple_blocks_4xP data).
+  auto=> &hr |> hst r hsha hblk i ge0 lt4; have := hblk i _; 1: smt().
+  by have [->|[->|[->|->]]] /= : i = 0 \/ i = 1 \/ i = 2 \/ i = 3; 1: smt();
+    rewrite sub_lane_write.
 (* each lane decodes to its Mpoly *)
 seq 1 : (#pre /\ lifts_wpoly mask0 = Mpoly rho_ (ds0 + W16.of_int 0)
               /\ wpoly_srng (gamma1 - 1) gamma1 mask0).
 - ecall (gamma1_decode_to_polynomial
            (Array_gamma1_enc.init (fun i => mask_encoded0.[0 + i]))).
   auto=> &hr |> hblk r -> _.
-  have h := decode_lane mask_encoded0{hr} data.[0] rho_ ds0 _ _.
-  + by have /= := hblk 0.
+  have h := decode_lane (fun i => mask_encoded0{hr}.[0 + i]) data.[0] rho_ ds0 _ _.
+  + by have /= := hblk 0; rewrite /Array848.sub.
   + by rewrite /data initiE //= /nonce.
   exact h.
 seq 1 : (#pre /\ lifts_wpoly mask1 = Mpoly rho_ (ds0 + W16.of_int 1)
@@ -173,8 +186,9 @@ seq 1 : (#pre /\ lifts_wpoly mask1 = Mpoly rho_ (ds0 + W16.of_int 1)
 - ecall (gamma1_decode_to_polynomial
            (Array_gamma1_enc.init (fun i => mask_encoded1.[0 + i]))).
   auto=> &hr |> hblk _ _ r -> _.
-  have h := decode_lane mask_encoded1{hr} data.[1] rho_ (ds0 + W16.of_int 1) _ _.
-  + by have /= := hblk 1.
+  have h := decode_lane (fun i => mask_encoded1{hr}.[0 + i]) data.[1] rho_
+              (ds0 + W16.of_int 1) _ _.
+  + by have /= := hblk 1; rewrite /Array848.sub.
   + by rewrite /data initiE //= /nonce.
   exact h.
 seq 1 : (#pre /\ lifts_wpoly mask2 = Mpoly rho_ (ds0 + W16.of_int 2)
@@ -182,15 +196,17 @@ seq 1 : (#pre /\ lifts_wpoly mask2 = Mpoly rho_ (ds0 + W16.of_int 2)
 - ecall (gamma1_decode_to_polynomial
            (Array_gamma1_enc.init (fun i => mask_encoded2.[0 + i]))).
   auto=> &hr |> hblk _ _ _ _ r -> _.
-  have h := decode_lane mask_encoded2{hr} data.[2] rho_ (ds0 + W16.of_int 2) _ _.
-  + by have /= := hblk 2.
+  have h := decode_lane (fun i => mask_encoded2{hr}.[0 + i]) data.[2] rho_
+              (ds0 + W16.of_int 2) _ _.
+  + by have /= := hblk 2; rewrite /Array848.sub.
   + by rewrite /data initiE //= /nonce.
   exact h.
 ecall (gamma1_decode_to_polynomial
          (Array_gamma1_enc.init (fun i => mask_encoded3.[0 + i]))).
 auto=> &hr |> hblk h0 s0 h1 s1 h2 s2 r h3 s3.
-have h := decode_lane mask_encoded3{hr} data.[3] rho_ (ds0 + W16.of_int 3) _ _.
-- by have /= := hblk 3.
+have h := decode_lane (fun i => mask_encoded3{hr}.[0 + i]) data.[3] rho_
+            (ds0 + W16.of_int 3) _ _.
+- by have /= := hblk 3; rewrite /Array848.sub.
 - by rewrite /data initiE //= /nonce.
 have h3' : lifts_wpoly r = Mpoly rho_ (ds0 + W16.of_int 3) by rewrite h3; exact h.
 move=> i rgi rgi2.
@@ -230,7 +246,7 @@ seq 1 : (Array680.sub mask_encoded 0 680 = shake256_slice n 0 680).
 ecall (gamma1_decode_to_polynomial
          (Array_gamma1_enc.init (fun j => mask_encoded.[0 + j]))).
 wp; skip => &hr |> hsub r -> _.
-have h := decode_lane mask_encoded{hr} n rho_ ds_ hsub _ => //.
+by have h := decode_lane (fun j => mask_encoded{hr}.[0 + j]) n rho_ ds_ _ _.
 qed.
 
 (* ==================================================================== *)

@@ -482,7 +482,11 @@ fn __sign_internal(
         () = #spill(kappa_exceeded);
         mask, domain_separator_for_mask = sample::__mask(seed_for_mask, domain_separator_for_mask);
 
-        // Deep copy mask into mask_as_ntt using AVX2.
+        // Deep copy mask into mask_as_ntt using AVX2. The copy is written
+        // 32 bytes at a time, which the stack allocation does not see as a
+        // definition of the whole array: without the ArrayInit, mask_as_ntt
+        // would stay live across the loop and could not share its slot.
+        ArrayInit(mask_as_ntt);
         j = 0;
         while (j < COLUMNS_IN_MATRIX_A * BYTES_PER_UNCOMPRESSED_POLYNOMIAL) {
             copied_32_bytes = mask.[:u256 j];

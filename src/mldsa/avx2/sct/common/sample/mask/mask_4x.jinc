@@ -59,17 +59,23 @@ fn __sample_mask_polynomial_4x(
 {
     stack shakex4_state xof_state;
 
-    stack u8[EXPAND_TO_BUFFER_SIZE] mask_encoded0 mask_encoded1 mask_encoded2 mask_encoded3;
+    // The buffers have the size of those of the matrix sampler, which are
+    // dead by the time the mask is sampled: the stack allocation only shares
+    // a slot between arrays of the same size, so it gives these the slots
+    // of those. Only the first EXPAND_TO_BUFFER_SIZE bytes are used.
+    stack u8[matrix_A::REJECTION_SAMPLE_INPUT_SIZE]
+        mask_encoded0 mask_encoded1 mask_encoded2 mask_encoded3;
     stack u32[COEFFICIENTS_IN_POLYNOMIAL] mask0 mask1 mask2 mask3;
 
     xof_state = shake256_absorb_66_4x(xof_state, rho_prime, starting_domain_separator);
-    _, mask_encoded0, mask_encoded1, mask_encoded2, mask_encoded3 =
+    _, mask_encoded0[0:EXPAND_TO_BUFFER_SIZE], mask_encoded1[0:EXPAND_TO_BUFFER_SIZE],
+       mask_encoded2[0:EXPAND_TO_BUFFER_SIZE], mask_encoded3[0:EXPAND_TO_BUFFER_SIZE] =
         shake256_squeeze_multiple_blocks_4x(
             xof_state,
-            mask_encoded0,
-            mask_encoded1,
-            mask_encoded2,
-            mask_encoded3
+            mask_encoded0[0:EXPAND_TO_BUFFER_SIZE],
+            mask_encoded1[0:EXPAND_TO_BUFFER_SIZE],
+            mask_encoded2[0:EXPAND_TO_BUFFER_SIZE],
+            mask_encoded3[0:EXPAND_TO_BUFFER_SIZE]
         );
 
     mask0 = gamma1::__decode_to_polynomial(mask0, mask_encoded0[0 : ENCODED_GAMMA1_POLYNOMIAL_SIZE]);
