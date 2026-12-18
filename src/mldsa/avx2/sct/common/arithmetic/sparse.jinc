@@ -14,10 +14,11 @@
 // per rotation. The positions p are public, so the addresses are.
 //
 // s1 and s2 (|coefficient| <= eta <= 4) and their products (|.| <= TAU *
-// eta <= 240) fit 16-bit lanes: half the loads. t0 stays on 32 bits.
+// eta <= 240) fit 16-bit lanes: half the loads. t0 (|coefficient| <=
+// 2^(d-1)) fits 16-bit lanes too, but not its products (|.| <= TAU *
+// 2^(d-1) < 2^18): they are accumulated on 32 bits from 16-bit reads.
 namespace polynomial {
     param int TAU = ONES_IN_VERIFIER_CHALLENGE;
-    param int DOUBLED_COEFFICIENTS = 2 * COEFFICIENTS_IN_POLYNOMIAL;
 
     // The positions of the non-zero coefficients of the (public) challenge:
     // those of the +1 first, in increasing order, from index 0 up; those of
@@ -130,32 +131,6 @@ namespace polynomial {
         return doubled;
     }
 
-    // D = [-s | s] on 32-bit coefficients
-    #[safety =
-       { requires = is_arr_init(polynomial,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
-       , ensures = is_arr_init(doubled,0,4 * DOUBLED_COEFFICIENTS)
-       }
-     ]
-    inline
-    fn __double_32(
-        reg ptr u32[DOUBLED_COEFFICIENTS] doubled,
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] polynomial
-    ) -> reg ptr u32[DOUBLED_COEFFICIENTS]
-    {
-        reg u256 coefficients zeros negated;
-        inline int i;
-
-        zeros = #set0_256();
-        for i = 0 to COEFFICIENTS_IN_POLYNOMIAL / 8 {
-            coefficients = polynomial.[:u256 32 * i];
-            negated = #VPSUB_8u32(zeros, coefficients);
-            doubled.[:u256 32 * i] = negated;
-            doubled.[:u256 4 * COEFFICIENTS_IN_POLYNOMIAL + 32 * i] = coefficients;
-        }
-
-        return doubled;
-    }
-
     // product = c * s on the integers, s given doubled on 16 bits; the
     // product is written on 32 bits. Two chunks of 128 coefficients, each in
     // eight registers, accumulated over the rotations.
@@ -238,19 +213,20 @@ namespace polynomial {
         return product;
     }
 
-    // product = c * s on the integers, s given doubled on 32 bits. Four
+    // product = c * s on the integers, s given doubled on 16 bits and the
+    // product accumulated on 32 bits, each lane extended as it is read. Four
     // chunks of 64 coefficients. The caller passes its misspeculation flag
     // (its loop has none of its own: it computes on public data only).
     #[safety =
-       { requires = is_arr_init(doubled,0,4 * DOUBLED_COEFFICIENTS)
+       { requires = is_arr_init(doubled,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
                  && is_arr_init(positions,0,4 * (TAU + 1))
        , ensures = is_arr_init(product,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
        }
      ]
     inline
-    fn __sparse_multiply_32(
+    fn __sparse_multiply_16_32(
         reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] product,
-        reg ptr u32[DOUBLED_COEFFICIENTS] doubled,
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] doubled,
         reg ptr u32[TAU + 1] positions,
         #[msf] reg u64 ms
     ) -> reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL], reg u64
@@ -279,9 +255,9 @@ namespace polynomial {
                 position = #protect(position, ms);
                 element = COEFFICIENTS_IN_POLYNOMIAL + 64 * chunk;
                 element -= (64ui) position;
-                element <<= 2;
+                element <<= 1;
                 for r = 0 to 8 {
-                    rotated = doubled.[:u256 element + 32 * r];
+                    rotated = #VPMOVSX_8u16_8u32(doubled.[:u128 element + 16 * r]);
                     acc[r] = #VPADD_8u32(acc[r], rotated);
                 }
                 m += 1;
@@ -294,9 +270,9 @@ namespace polynomial {
                 position = #protect(position, ms);
                 element = COEFFICIENTS_IN_POLYNOMIAL + 64 * chunk;
                 element -= (64ui) position;
-                element <<= 2;
+                element <<= 1;
                 for r = 0 to 8 {
-                    rotated = doubled.[:u256 element + 32 * r];
+                    rotated = #VPMOVSX_8u16_8u32(doubled.[:u128 element + 16 * r]);
                     acc[r] = #VPSUB_8u32(acc[r], rotated);
                 }
                 m += 1;
