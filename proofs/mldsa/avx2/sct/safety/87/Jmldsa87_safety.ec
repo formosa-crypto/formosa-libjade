@@ -23,10 +23,10 @@ BArray2048 BArray2560 BArray2592 BArray3328 BArray4480 BArray4627 BArray4896
 BArray7168 BArray8192 BArray16384 BArray57344 SBArray128_32 SBArray2592_32
 SBArray4896_32 SBArray128_64 SBArray4627_64 SBArray4896_64 SBArray4627_83
 SBArray672_96 SBArray768_96 SBArray1024_128 SBArray272_136 SBArray680_136
-SBArray848_168 SBArray224_200 SBArray2560_320 SBArray3328_416 SBArray680_640
-SBArray4480_640 SBArray4896_672 SBArray4896_768 SBArray7168_1024
-SBArray8192_1024 SBArray57344_1024 SBArray16384_2048 SBArray2592_2560
-SBArray4896_3328 SBArray4627_4480 SBArray57344_7168.
+SBArray848_168 SBArray224_200 SBArray2560_320 SBArray3328_416 SBArray848_640
+SBArray4480_640 SBArray4896_672 SBArray848_680 SBArray4896_768
+SBArray7168_1024 SBArray8192_1024 SBArray57344_1024 SBArray16384_2048
+SBArray2592_2560 SBArray4896_3328 SBArray4627_4480 SBArray57344_7168.
 
 abbrev  commitment__ENCODING_CONSTANTS_TABLE_bits6 =
 (BArray128.of_list256
@@ -50479,10 +50479,10 @@ module M = {
     var mask2:BArray1024.t;
     var mask3:BArray1024.t;
     var xof_state:BArray800.t;
-    var mask_encoded0:BArray680.t;
-    var mask_encoded1:BArray680.t;
-    var mask_encoded2:BArray680.t;
-    var mask_encoded3:BArray680.t;
+    var mask_encoded0:BArray848.t;
+    var mask_encoded1:BArray848.t;
+    var mask_encoded2:BArray848.t;
+    var mask_encoded3:BArray848.t;
     var param:W16.t;
     var param_0:BArray64.t;
     var param_1:BArray800.t;
@@ -50516,19 +50516,19 @@ module M = {
     var b_result:BArray1024.t;
     var b_param:BArray640.t;
     var b_param_0:BArray1024.t;
-    var b_mask_encoded3:BArray680.t;
+    var b_mask_encoded3:BArray848.t;
     var b_result_0:BArray1024.t;
     var b_param_1:BArray640.t;
     var b_param_2:BArray1024.t;
-    var b_mask_encoded2:BArray680.t;
+    var b_mask_encoded2:BArray848.t;
     var b_result_1:BArray1024.t;
     var b_param_3:BArray640.t;
     var b_param_4:BArray1024.t;
-    var b_mask_encoded1:BArray680.t;
+    var b_mask_encoded1:BArray848.t;
     var b_result_2:BArray1024.t;
     var b_param_5:BArray640.t;
     var b_param_6:BArray1024.t;
-    var b_mask_encoded0:BArray680.t;
+    var b_mask_encoded0:BArray848.t;
     var b_result_3:BArray680.t;
     var b_result_4:BArray680.t;
     var b_result_5:BArray680.t;
@@ -50612,10 +50612,10 @@ module M = {
     trace___sample_mask_polynomial_4x <-
     (trace___sample_mask_polynomial_4x ++
     [(Assert, (BArray64.is_init b_rho_prime 0 64))]);
-    b_mask_encoded0 <- (BArray680.init_arr (W8.of_int 0));
-    b_mask_encoded1 <- (BArray680.init_arr (W8.of_int 0));
-    b_mask_encoded2 <- (BArray680.init_arr (W8.of_int 0));
-    b_mask_encoded3 <- (BArray680.init_arr (W8.of_int 0));
+    b_mask_encoded0 <- (BArray848.init_arr (W8.of_int 0));
+    b_mask_encoded1 <- (BArray848.init_arr (W8.of_int 0));
+    b_mask_encoded2 <- (BArray848.init_arr (W8.of_int 0));
+    b_mask_encoded3 <- (BArray848.init_arr (W8.of_int 0));
     b_mask0 <- (BArray1024.init_arr (W8.of_int 0));
     b_mask1 <- (BArray1024.init_arr (W8.of_int 0));
     b_mask2 <- (BArray1024.init_arr (W8.of_int 0));
@@ -50636,14 +50636,14 @@ module M = {
     [(Assert, (BArray800.is_init b_result_8 0 800))]);
     xof_state <- result;
     param_6 <- xof_state;
-    b_param_10 <- b_mask_encoded0;
-    param_5 <- mask_encoded0;
-    b_param_9 <- b_mask_encoded1;
-    param_4 <- mask_encoded1;
-    b_param_8 <- b_mask_encoded2;
-    param_3 <- mask_encoded2;
-    b_param_7 <- b_mask_encoded3;
-    param_2 <- mask_encoded3;
+    b_param_10 <- (SBArray848_680.get_sub8 b_mask_encoded0 0);
+    param_5 <- (SBArray848_680.get_sub8 mask_encoded0 0);
+    b_param_9 <- (SBArray848_680.get_sub8 b_mask_encoded1 0);
+    param_4 <- (SBArray848_680.get_sub8 mask_encoded1 0);
+    b_param_8 <- (SBArray848_680.get_sub8 b_mask_encoded2 0);
+    param_3 <- (SBArray848_680.get_sub8 mask_encoded2 0);
+    b_param_7 <- (SBArray848_680.get_sub8 b_mask_encoded3 0);
+    param_2 <- (SBArray848_680.get_sub8 mask_encoded3 0);
     (aux, aux_0, aux_1, aux_2, aux_3, aux_4, aux_5, aux_6, aux_7, aux_8,
     tmp__trace) <@ shake256_squeeze_multiple_blocks_4x (param_6,
     (BArray800.init_arr (W8.of_int 255)), param_5, b_param_10, param_4,
@@ -50668,18 +50668,26 @@ module M = {
        (BArray680.is_init b_result_5 0 680)) /\
       (BArray680.is_init b_result_4 0 680)) /\
      (BArray680.is_init b_result_3 0 680)))]);
-    b_mask_encoded0 <- (BArray680.init_arr (W8.of_int 255));
-    mask_encoded0 <- result_3;
-    b_mask_encoded1 <- (BArray680.init_arr (W8.of_int 255));
-    mask_encoded1 <- result_2;
-    b_mask_encoded2 <- (BArray680.init_arr (W8.of_int 255));
-    mask_encoded2 <- result_1;
-    b_mask_encoded3 <- (BArray680.init_arr (W8.of_int 255));
-    mask_encoded3 <- result_0;
+    b_mask_encoded0 <-
+    (SBArray848_680.set_sub8 b_mask_encoded0 0
+    (BArray680.init_arr (W8.of_int 255)));
+    mask_encoded0 <- (SBArray848_680.set_sub8 mask_encoded0 0 result_3);
+    b_mask_encoded1 <-
+    (SBArray848_680.set_sub8 b_mask_encoded1 0
+    (BArray680.init_arr (W8.of_int 255)));
+    mask_encoded1 <- (SBArray848_680.set_sub8 mask_encoded1 0 result_2);
+    b_mask_encoded2 <-
+    (SBArray848_680.set_sub8 b_mask_encoded2 0
+    (BArray680.init_arr (W8.of_int 255)));
+    mask_encoded2 <- (SBArray848_680.set_sub8 mask_encoded2 0 result_1);
+    b_mask_encoded3 <-
+    (SBArray848_680.set_sub8 b_mask_encoded3 0
+    (BArray680.init_arr (W8.of_int 255)));
+    mask_encoded3 <- (SBArray848_680.set_sub8 mask_encoded3 0 result_0);
     b_param_6 <- b_mask0;
     param_8 <- mask0;
-    b_param_5 <- (SBArray680_640.get_sub8 b_mask_encoded0 0);
-    param_7 <- (SBArray680_640.get_sub8 mask_encoded0 0);
+    b_param_5 <- (SBArray848_640.get_sub8 b_mask_encoded0 0);
+    param_7 <- (SBArray848_640.get_sub8 mask_encoded0 0);
     (aux_9, aux_10, tmp__trace) <@ gamma1____decode_to_polynomial (param_8,
     b_param_6, param_7, b_param_5);
     result_5 <- aux_9;
@@ -50692,8 +50700,8 @@ module M = {
     mask0 <- result_5;
     b_param_4 <- b_mask1;
     param_10 <- mask1;
-    b_param_3 <- (SBArray680_640.get_sub8 b_mask_encoded1 0);
-    param_9 <- (SBArray680_640.get_sub8 mask_encoded1 0);
+    b_param_3 <- (SBArray848_640.get_sub8 b_mask_encoded1 0);
+    param_9 <- (SBArray848_640.get_sub8 mask_encoded1 0);
     (aux_9, aux_10, tmp__trace) <@ gamma1____decode_to_polynomial (param_10,
     b_param_4, param_9, b_param_3);
     result_6 <- aux_9;
@@ -50706,8 +50714,8 @@ module M = {
     mask1 <- result_6;
     b_param_2 <- b_mask2;
     param_12 <- mask2;
-    b_param_1 <- (SBArray680_640.get_sub8 b_mask_encoded2 0);
-    param_11 <- (SBArray680_640.get_sub8 mask_encoded2 0);
+    b_param_1 <- (SBArray848_640.get_sub8 b_mask_encoded2 0);
+    param_11 <- (SBArray848_640.get_sub8 mask_encoded2 0);
     (aux_9, aux_10, tmp__trace) <@ gamma1____decode_to_polynomial (param_12,
     b_param_2, param_11, b_param_1);
     result_7 <- aux_9;
@@ -50720,8 +50728,8 @@ module M = {
     mask2 <- result_7;
     b_param_0 <- b_mask3;
     param_14 <- mask3;
-    b_param <- (SBArray680_640.get_sub8 b_mask_encoded3 0);
-    param_13 <- (SBArray680_640.get_sub8 mask_encoded3 0);
+    b_param <- (SBArray848_640.get_sub8 b_mask_encoded3 0);
+    param_13 <- (SBArray848_640.get_sub8 mask_encoded3 0);
     (aux_9, aux_10, tmp__trace) <@ gamma1____decode_to_polynomial (param_14,
     b_param_0, param_13, b_param);
     result_8 <- aux_9;
@@ -56752,8 +56760,8 @@ module M = {
     var kappa_exceeded:W64.t;
     var last_norm_check_result:W64.t;
     var mask:BArray7168.t;
-    var copied_32_bytes:W256.t;
     var mask_as_ntt:BArray7168.t;
+    var copied_32_bytes:W256.t;
     var w:BArray8192.t;
     var w0:BArray8192.t;
     var w1:BArray8192.t;
@@ -57384,6 +57392,7 @@ module M = {
       [(Assert, (BArray7168.is_init b_result_14 0 7168))]);
       mask <- result_10;
       domain_separator_for_mask <- result_9;
+      mask_as_ntt <- witness;
       j <- 0;
       while ((j < 7168)) {
         trace___sign_internal <-
