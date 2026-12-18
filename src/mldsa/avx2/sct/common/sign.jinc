@@ -369,7 +369,7 @@ fn __sign_internal(
 
     stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] hint;
 
-    stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w0 w1;
+    stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w1;
     stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w0_minus_cs2;
     stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w0_minus_cs2_plus_ct0;
     stack u8[ENCODED_COMMITMENT_SIZE] commitment_encoded;
@@ -485,8 +485,9 @@ fn __sign_internal(
         w = row_vector::__multiply_with_matrix_A(matrix_A, mask_as_ntt);
         w = column_vector::invert_ntt_montgomery(w);
 
-        // decompose brings the (-q, q) representative to [0, q) itself
-        w0, w1 = column_vector::__decompose(w);
+        // decompose brings the (-q, q) representative to [0, q) itself; w
+        // holds the low parts from here on
+        w, w1 = column_vector::__decompose(w);
 
         commitment_encoded = commitment::__encode(w1);
 
@@ -510,7 +511,7 @@ fn __sign_internal(
         // b2: compute w0_minus_cs2[i] = w0[i] - c*s2[i] for each row, check norm
         // (only once z passed).
         w0_minus_cs2, infinity_norm_check_result =
-            __apply_cs2_and_check_norm(w0_minus_cs2, w0, s2_doubled, challenge_positions, infinity_norm_check_result);
+            __apply_cs2_and_check_norm(w0_minus_cs2, w, s2_doubled, challenge_positions, infinity_norm_check_result);
 
         // b3: compute w0_minus_cs2_plus_ct0[i] = w0_minus_cs2[i] + c*t0[i] for each row,
         // check norm (ML-DSA-44 only, see CT0_NORM_BOUND).
