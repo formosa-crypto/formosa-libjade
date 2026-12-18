@@ -1,6 +1,8 @@
 require import AllCore List IntDiv RealExp.
 from Jasmin require import JModel_x86.
 require import CircuitBindings Bindings.
+require import Vmov.
+require JWordExtra.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 require import XArray256.
 from JazzEC require import Array256 WArray1024.
@@ -25,24 +27,6 @@ op abs32 (w : W32.t) : W32.t = if w \slt W32.zero then - w else w.
 op check_inf_norm_w (_a : W32.t Array256.t) (tw : W32.t) : bool =
   all (fun i => !(tw \slt abs32 _a.[i])) (iotared 0 256).
 
-(* The broadcast threshold: the low 32 bits of a 64-bit VMOV. *)
-lemma vmov_truncate (x : W64.t) : truncateu32 (zeroextu256 (VMOV_64 x)) = truncateu32 x.
-proof.
-rewrite /truncateu32 to_uint_zeroextu256 /VMOV_64.
-have -> : pack2 [x; W64.zero] = W2u64.zeroextu128 x.
-+ apply W128.wordP => i hi; rewrite pack2wE //= /zeroextu128 W128.of_intwE hi /= W64.get_to_uint.
-  case: (i %/ 64 = 0) => hd /=.
-  + rewrite hd get_of_list // /= (_ : i %% 64 = i) 1:/# /int_bit.
-    rewrite (_ : 0 <= i < 64) 1:/# /= (pmod_small (to_uint x)); 2: done.
-    smt(W64.to_uint_cmp StdOrder.IntOrder.ler_weexpn2l pow2_64).
-  rewrite get_of_list 1:/# (_ : i %/ 64 = 1) 1:/# /= /int_bit.
-  have hx := W64.to_uint_cmp x.
-  have h64 : 2 ^ 64 <= 2 ^ i by apply StdOrder.IntOrder.ler_weexpn2l => /#.
-  rewrite (pmod_small (to_uint x)); 1: smt(pow2_64).
-  by rewrite divz_small; smt(pow2_64).
-by rewrite to_uint_zeroextu128.
-qed.
-
 lemma cin_circuit (_a : W32.t Array256.t) (tw : W32.t) :
   hoare [ M.polynomial____check_infinity_norm :
     polynomial = _a /\ truncateu32 (W64.of_int (threshold - 1)) = tw
@@ -50,7 +34,7 @@ lemma cin_circuit (_a : W32.t Array256.t) (tw : W32.t) :
 proof.
 proc => /=.
 seq 3 : (polynomial = _a /\ threshold_vector = VPBROADCAST_8u32 tw).
-+ by auto => /> &hr; rewrite vmov_truncate.
++ by auto => /> &hr; rewrite truncateu32_VMOV_64E.
 proc change ^while.1 : { coefficients <- if (0 <= offset*8 <= 32*256-256)
                                          then BSWAS_256u32_256.sliceget polynomial (offset*8)
                                          else get256_direct (WArray1024.init32 (fun i => polynomial.[i])) offset; }.
@@ -85,13 +69,6 @@ case: (W32.to_sint x < W32.to_sint W32.zero) => hneg.
   smt().
 have h0 : W32.to_sint W32.zero = 0 by rewrite W32.to_sintE /smod.
 smt().
-qed.
-
-(* The threshold the tests broadcast, t - 1, as a 32-bit word. *)
-lemma threshold_truncate (t : int) :
-  1 <= t < 2147483648 => truncateu32 (W64.of_int (t - 1)) = W32.of_int (t - 1).
-proof.
-by move=> ht; rewrite /truncateu32 W64.of_uintK (pmod_small (t - 1)) //; smt(pow2_64).
 qed.
 
 (* The circuit-level test is the infinity-norm predicate on centred inputs. *)
@@ -135,7 +112,7 @@ lemma polynomial____check_infinity_norm_correct (_a : W32.t Array256.t) (_thresh
    ].
 proof.
 conseq (cin_circuit _a (W32.of_int (_threshold - 1))).
-+ by move=> &hr [#] ht1 ht2 -> -> _ /=; rewrite threshold_truncate.
++ by move=> &hr [#] ht1 ht2 -> -> _ /=; rewrite JWordExtra.truncateu32_of_int.
 move=> &hr [#] ht1 ht2 _ _ hrng r ->.
 by apply (check_inf_norm_res _a _threshold).
 qed.

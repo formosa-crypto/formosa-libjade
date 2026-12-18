@@ -4,6 +4,7 @@ require import StdRing StdOrder.
 require MinMaxSimplify.
 
 from Jasmin require import JArray JWord JWord_array.
+from Jasmin require JByte_array.
 
 (* -------------------------------------------------------------------- *)
 abstract theory PAE.
@@ -237,6 +238,37 @@ abstract theory WAE.
   by rewrite (_ : (i %% 4 * 8 + b) %% 8 = b) 1:/#.
   qed.
 end WAE.
+
+(* -------------------------------------------------------------------- *)
+(* The 32-bit lanes of a byte array (JByte_array).                       *)
+abstract theory BAE.
+  clone import JByte_array.ByteArray as A.
+
+  (* the lanes of a 256-bit load at a multiple of 4 are 32-bit loads *)
+  lemma get256d_bits32 (t : A.t) (j b : int) : 0 <= b < 8 =>
+    get256d t (4 * j) \bits32 b = get32 t (j + b).
+  proof.
+  move=> hb; rewrite /get256d get32dE.
+  apply W32.wordP => k hk.
+  rewrite bits32iE // pack32wE 1:/# pack4wE //.
+  rewrite W32u8.Pack.get_of_list 1:/# W4u8.Pack.get_of_list 1:/# /A.sub.
+  rewrite !nth_mkseq 1,2:/# /=.
+  have -> : (b * 32 + k) %/ 8 = 4 * b + k %/ 8.
+  + by rewrite (: b * 32 + k = k + (4 * b) * 8) 1:#ring divzMDr.
+  have -> : (b * 32 + k) %% 8 = k %% 8.
+  + by rewrite (: b * 32 + k = k + (4 * b) * 8) 1:#ring modzMDr.
+  by congr; congr; ring.
+  qed.
+
+  (* a 32-bit load whose four bytes are zero is zero *)
+  lemma get32_zero (t : A.t) (k : int) :
+    (forall b, 4 * k <= b < 4 * k + 4 => t.[b] = W8.zero) => get32 t k = W32.zero.
+  proof.
+  move=> hz; rewrite get32dE; apply W32.wordP => x hx.
+  rewrite pack4wE // W4u8.Pack.get_of_list 1:/# /A.sub nth_mkseq 1:/# /= hz 1:/#.
+  by rewrite W8.zerowE.
+  qed.
+end BAE.
 
 (* -------------------------------------------------------------------- *)
 (* An array of u32 and its byte view: the 32- and 16-bit lanes of the    *)

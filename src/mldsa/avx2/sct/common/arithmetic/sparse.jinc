@@ -41,12 +41,6 @@ namespace polynomial {
         reg ui64 offset j n_minus;
         reg bool condition_group condition_bit;
 
-        // The array only ever holds positions of the public challenge; the
-        // entries are written by data-dependent loops, which the speculative
-        // constant-time checker cannot see fill it (without this it would
-        // type the uninitialised array, hence the positions, as secret).
-        ArrayInit(positions);
-
         ms = #init_msf();
         zeros = #set0_256();
         n_plus = 0;
@@ -181,11 +175,6 @@ namespace polynomial {
         reg bool condition;
         inline int chunk r;
 
-        // The checker types an array, even of registers, from its
-        // uninitialised state (secret) joined with its writes: the
-        // accumulators would be secret whatever they hold.
-        ArrayInit(acc);
-
         ms = #init_msf();
         n_plus = (64u) positions[TAU];
         n_plus = #protect(n_plus, ms);
@@ -261,9 +250,6 @@ namespace polynomial {
         reg ui64 m element;
         reg bool condition;
         inline int chunk r;
-
-        // (see __sparse_multiply_16 about the accumulators)
-        ArrayInit(acc);
 
         n_plus = (64u) positions[TAU];
         n_plus = #protect(n_plus, ms);

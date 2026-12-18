@@ -291,10 +291,8 @@ qed.
 
 lemma hintfail_idx_E (h : polykvec) : hintfail_idx h = hint_fail_idx (hints_of h).
 proof.
-rewrite /hintfail_idx /hint_fail_idx /=.
-rewrite (find_eq_in (fun i => w_hint < Spec.hint_weight h (i + 1))
-                    (fun i => w_hint < hint_weight (hints_of h) (i + 1))) //.
-by move=> i /mem_range hi /=; rewrite hint_weight_hints /#.
+rewrite /hintfail_idx /hint_fail_idx; apply ListExtra.eq_first_fail.
+by move=> i hi /=; rewrite hint_weight_hints /#.
 qed.
 
 lemma hammw_E (h : polykvec) : hammw h w_hint = MP.T.check_hw (hints_of h).
@@ -465,17 +463,15 @@ qed.
 lemma zfail_idx_E (z : polylvec) : zfail_idx z = check_z (vec_of_l z).
 proof.
 have /= H := param_sets; have hg1 : 0 < gamma1 - Beta by smt(beta_gamma1_lt).
-rewrite /zfail_idx /check_z /first_fail /=.
-rewrite (find_eq_in (fun i => ! Rq.infnorm_lt z.[i] (gamma1 - Beta)) (fun i => ! z_ok (vec_of_l z).[i])) //.
-by move=> i /mem_range hi /=; rewrite vec_of_lE 1:/# /z_ok infnorm_p.
+rewrite /zfail_idx /check_z /DV.first_fail; apply ListExtra.eq_first_fail => i hi /=.
+by rewrite vec_of_lE 1:/# /z_ok infnorm_p.
 qed.
 
 lemma r0fail_idx_E (r : polykvec) : r0fail_idx r = first_fail r0_ok kvec (vec_of_k r).
 proof.
 have /= H := param_sets; have hg2 : 0 < gamma2 - Beta by smt(beta_gamma2_lt).
-rewrite /r0fail_idx /first_fail /=.
-rewrite (find_eq_in (fun i => ! Rq.infnorm_lt r.[i] (gamma2 - Beta)) (fun i => ! r0_ok (vec_of_k r).[i])) //.
-by move=> i /mem_range hi /=; rewrite vec_of_kE 1:/# /r0_ok infnorm_p.
+rewrite /r0fail_idx /DV.first_fail; apply ListExtra.eq_first_fail => i hi /=.
+by rewrite vec_of_kE 1:/# /r0_ok infnorm_p.
 qed.
 
 lemma r0fail_idx_LowBits (w : polykvec) : r0fail_idx (polykvec_LowBits w) = check_r0 (vec_of_k w).

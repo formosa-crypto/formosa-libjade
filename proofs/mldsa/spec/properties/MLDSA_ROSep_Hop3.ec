@@ -29,8 +29,6 @@ module HctPad = {
 }.
 
 module MLDSA_RO_DS2(H : BlockOracle, G : Oracle) = {
-  proc keygen = MLDSA_RO_DS(H, G).keygen
-
   proc sign(sk : BytesSK.t, m : W8.t list) : BytesSig.t option * leakage = {
      var coins,rho,_K,tr,s1,s2,t0,s1h,s2h,t0h,_A,al,mu,rhopp,kappa,y,w,w1,ctl,ct,c,ch,cs1,
          cs2,z,r0,ct0,h,leakage,sigma,bct0,bs,sl;
@@ -111,6 +109,19 @@ module MLDSA_RO_DS2(H : BlockOracle, G : Oracle) = {
       rb <- rb && ct = ctp;
     }
     return rb;
+  }
+}.
+
+(* G2: the scheme queries Htr, Hmu, Hct and XC directly (hop 3) *)
+module MLDSA_RO_DS2L(H : BlockOracle, G : Oracle) = {
+  proc keygen = MLDSA_RO_DS(H, G).keygen
+
+  proc sign = MLDSA_RO_DS2(H, G).sign
+
+  proc verify(pk : BytesPK.t * leakage, m : W8.t list, sigma : BytesSig.t) : bool = {
+    var b;
+    b <@ MLDSA_RO_DS2(H, G).verify(pk.`1, m, sigma);
+    return b;
   }
 }.
 
@@ -778,13 +789,13 @@ qed.
 hoare keygen_facts : MLDSA_RO_DS(RoutedH, DS2.RO2.RO).keygen :
   !RoutedH.trset /\ !RoutedH.bad /\ DS5.RO3.RO.m = empty /\ RO_rest.RO.m = empty
   ==> RoutedH.trset /\ Bytes64.of_list (take 64 (drop 64 (BytesSK.to_list res.`2))) = RoutedH.tr /\
-      DS5.RO3.RO.m.[res.`1] = Some RoutedH.tr /\
-      (!RoutedH.bad => take 64 (BytesPK.to_list res.`1) <> Bytes64.to_list RoutedH.tr).
+      DS5.RO3.RO.m.[res.`1.`1] = Some RoutedH.tr /\
+      (!RoutedH.bad => take 64 (BytesPK.to_list res.`1.`1) <> Bytes64.to_list RoutedH.tr).
 proof.
-proc; inline MLDSA_RO(RoutedH, DS2.RO2.RO).keygen_derand; wp; ecall (skEncode_tr tr); wp;
+proc; inline MLDSA_RO(RoutedH, DS2.RO2.RO).keygen_derand_leak; wp; ecall (skEncode_tr tr); wp;
   ecall (squeeze_pk_set pk0); call (: true); 1: by conseq />.
 conseq (: _ ==> !RoutedH.trset).
-+ by move=> &hr _ ts k0 r0 a b c hts p /=; rewrite hts /= => r1 bd t0 ts0 m [hts0] [->] [hm hb];
++ by move=> &hr _ ts k0 lk r0 a b c hts p /=; rewrite hts /= => r1 bd t0 ts0 m [hts0] [->] [hm hb];
      rewrite Bytes64.to_listK => s /= ->.
 wp; ecall (expandS_pre rhop); call (: true); 1: by conseq />.
 wp; call squeeze_short; wp; rnd; auto => />.
@@ -830,48 +841,48 @@ qed.
 
 section.
 
-declare module A <: DS2.Adversary {
-  -DS2.RO1.RO, -DS2.RO2.RO, -DS2.EUF_CMA, -XOFA_O, -XOFS_O, -MLDSA_RO_DS1, -RoutedH,
+declare module A <: DS2L.Adversary {
+  -DS2.RO1.RO, -DS2.RO2.RO, -DS2.EUF_CMA, -DS2L.EUF_CMA, -XOFA_O, -XOFS_O, -MLDSA_RO_DS1, -RoutedH,
   -DS5.RO2.RO, -DS5.RO3.RO, -DS5.RO4.RO, -DS5.RO5.RO, -RO_rest.RO, -RO_pad.RO }.
 
 lemma hop3_uptobad &m :
   (forall (H1 <: DS2.POracle1 {-A}) (H2 <: DS2.POracle2 {-A}) (O <: DS2.SOracle {-A}),
      islossless H1.get => islossless H2.get => islossless O.sign =>
      islossless A(H1, H2, O).forge) =>
-  Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : res \/ RoutedH.bad] <=
-  Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2, A).main() @ &m :
+  Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m : res \/ RoutedH.bad] <=
+  Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2L, A).main() @ &m :
        res \/ RoutedH.bad \/ mapbad RoutedH.tr DS5.RO4.RO.m DS5.RO5.RO.m].
 proof.
 move=> A_ll.
 byequiv (: ={glob A, glob XOFA_O, glob XOFS_O} ==>
            res{1} \/ RoutedH.bad{1} =>
            res{2} \/ RoutedH.bad{2} \/ mapbad RoutedH.tr{2} DS5.RO4.RO.m{2} DS5.RO5.RO.m{2}) => //.
-proc; inline{1} MLDSA_RO_DS1(RoutedH, DS2.RO2.RO).keygen.
-seq 6 4 : (={glob A, glob XOFA_O, glob XOFS_O, glob RoutedH, glob DS2.RO2.RO, pk, DS2.EUF_CMA.sk,
-              DS2.EUF_CMA.qs} /\ RoutedH.trset{2} /\
-           Bytes64.of_list (take 64 (drop 64 (BytesSK.to_list DS2.EUF_CMA.sk{2}))) = RoutedH.tr{2} /\
-           DS5.RO3.RO.m{2}.[pk{2}] = Some RoutedH.tr{2} /\
-           (!RoutedH.bad{2} => take 64 (BytesPK.to_list pk{2}) <> Bytes64.to_list RoutedH.tr{2})).
+proc; inline{1} MLDSA_RO_DS1L(RoutedH, DS2.RO2.RO).keygen.
+seq 6 4 : (={glob A, glob XOFA_O, glob XOFS_O, glob RoutedH, glob DS2.RO2.RO, pk, DS2L.EUF_CMA.sk,
+              DS2L.EUF_CMA.qs} /\ RoutedH.trset{2} /\
+           Bytes64.of_list (take 64 (drop 64 (BytesSK.to_list DS2L.EUF_CMA.sk{2}))) = RoutedH.tr{2} /\
+           DS5.RO3.RO.m{2}.[pk{2}.`1] = Some RoutedH.tr{2} /\
+           (!RoutedH.bad{2} => take 64 (BytesPK.to_list pk{2}.`1) <> Bytes64.to_list RoutedH.tr{2})).
 + wp; call (: ={glob RoutedH, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O} /\ !RoutedH.trset{2} /\
               !RoutedH.bad{2} /\ DS5.RO3.RO.m{2} = empty /\ RO_rest.RO.m{2} = empty
               ==> ={res, glob RoutedH, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O} /\ RoutedH.trset{2} /\
                   Bytes64.of_list (take 64 (drop 64 (BytesSK.to_list res{2}.`2))) = RoutedH.tr{2} /\
-                  DS5.RO3.RO.m{2}.[res{2}.`1] = Some RoutedH.tr{2} /\
+                  DS5.RO3.RO.m{2}.[res{2}.`1.`1] = Some RoutedH.tr{2} /\
                   (!RoutedH.bad{2} =>
-                   take 64 (BytesPK.to_list res{2}.`1) <> Bytes64.to_list RoutedH.tr{2})).
+                   take 64 (BytesPK.to_list res{2}.`1.`1) <> Bytes64.to_list RoutedH.tr{2})).
   + by conseq (: ={glob RoutedH, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O} ==>
                  ={res, glob RoutedH, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O}) _ keygen_facts => //;
        proc; sim.
   by inline *; auto => /> /#.
-exlim RoutedH.tr{2}, pk{2} => t p.
-seq 1 1 : (pk{1} = p /\ pk{2} = p /\ RoutedH.trset{2} /\ RoutedH.tr{2} = t /\ DS5.RO3.RO.m{2}.[p] = Some t /\
+exlim RoutedH.tr{2}, pk{2}.`1 => t p.
+seq 1 1 : (={pk} /\ pk{2}.`1 = p /\ RoutedH.trset{2} /\ RoutedH.tr{2} = t /\ DS5.RO3.RO.m{2}.[p] = Some t /\
            (!(RoutedH.bad{2} \/ mapbad t DS5.RO4.RO.m{2} DS5.RO5.RO.m{2}) =>
-            ={m, s, glob RoutedH, glob DS2.RO2.RO, glob XOFA_O, DS2.EUF_CMA.qs} /\
+            ={m, s, glob RoutedH, glob DS2.RO2.RO, glob XOFA_O, DS2L.EUF_CMA.qs} /\
             take 64 (BytesPK.to_list p) <> Bytes64.to_list t)).
 + call (: RoutedH.bad \/ mapbad t DS5.RO4.RO.m DS5.RO5.RO.m,
-          ={glob RoutedH, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O, DS2.EUF_CMA.sk, DS2.EUF_CMA.qs} /\
+          ={glob RoutedH, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O, DS2L.EUF_CMA.sk, DS2L.EUF_CMA.qs} /\
           RoutedH.trset{2} /\ RoutedH.tr{2} = t /\
-          Bytes64.of_list (take 64 (drop 64 (BytesSK.to_list DS2.EUF_CMA.sk{2}))) = t /\
+          Bytes64.of_list (take 64 (drop 64 (BytesSK.to_list DS2L.EUF_CMA.sk{2}))) = t /\
           DS5.RO3.RO.m{2}.[p] = Some t /\ take 64 (BytesPK.to_list p) <> Bytes64.to_list t,
           RoutedH.trset{2} /\ RoutedH.tr{2} = t /\ DS5.RO3.RO.m{2}.[p] = Some t).
   + by move=> H1 H2 O hO h2 h1; apply (A_ll H1 H2 O).
@@ -887,7 +898,7 @@ seq 1 1 : (pk{1} = p /\ pk{2} = p /\ RoutedH.trset{2} /\ RoutedH.tr{2} = t /\ DS
     + by conseq sign_eq _ (sign2_inv false bb t p) => /#.
     by auto => /> /#.
   + move=> &2 _; conseq (: true ==> true) => //; proc.
-    inline MLDSA_RO_DS1(RoutedH, DS2.RO2.RO).sign; wp.
+    inline MLDSA_RO_DS1L(RoutedH, DS2.RO2.RO).sign; wp.
     by call (sign_ll RoutedH RoutedH_get_ll sib_RoutedH_ll); auto => />; exact drnd_ll.
   + by move=> _; proc;
        call (: (RoutedH.bad \/ mapbad t DS5.RO4.RO.m DS5.RO5.RO.m) /\ RoutedH.trset /\
@@ -906,6 +917,8 @@ seq 1 1 : (pk{1} = p /\ pk{2} = p /\ RoutedH.trset{2} /\ RoutedH.tr{2} = t /\ DS
   + by move=> &2 _; conseq RoutedH_get_ll.
   + by move=> _; conseq RoutedH_get_ll (get_B t p).
   by skip => /> /#.
+inline{1} MLDSA_RO_DS1L(RoutedH, DS2.RO2.RO).verify.
+inline{2} MLDSA_RO_DS2L(RoutedH, DS2.RO2.RO).verify; wp.
 case (RoutedH.bad{2} \/ mapbad t DS5.RO4.RO.m{2} DS5.RO5.RO.m{2}).
 + conseq (: _ ==> (RoutedH.bad{2} \/ mapbad t DS5.RO4.RO.m{2} DS5.RO5.RO.m{2}) /\ RoutedH.tr{2} = t);
     1: smt().
@@ -915,7 +928,7 @@ case (RoutedH.bad{2} \/ mapbad t DS5.RO4.RO.m{2} DS5.RO5.RO.m{2}).
   call{1} (: true ==> true);
     1: by proc; wp; call (Squeeze_ll RoutedH RoutedH_get_ll); wp;
           call (verify_ll RoutedH RoutedH_get_ll sib_RoutedH_ll); auto.
-  by skip => /> /#.
+  by auto => /> /#.
 case (take 64 (BytesCT.to_list (BytesCT.init (fun ii => BytesSig."_.[_]" s{2} ii))) = Bytes64.to_list t).
 + call (: ={pk, m, sigma, glob RoutedH, glob DS2.RO2.RO, glob XOFA_O} /\ pk{2} = p /\
           RoutedH.trset{2} /\ RoutedH.tr{2} = t /\ DS5.RO3.RO.m{2}.[p] = Some t /\
@@ -924,7 +937,7 @@ case (take 64 (BytesCT.to_list (BytesCT.init (fun ii => BytesSig."_.[_]" s{2} ii
           Bytes64.to_list t /\ RoutedH.trset{1} /\ RoutedH.bad{1} = false
           ==> (!mapbad t DS5.RO4.RO.m{2} DS5.RO5.RO.m{2} => ={res}) /\ RoutedH.bad{1} = false);
     1: by conseq (verify_eq_ct p t) (verify_keep false) _ => /#.
-  by skip => /> /#.
+  by auto => /> /#.
 call (: ={pk, m, sigma, glob RoutedH, glob DS2.RO2.RO, glob XOFA_O} /\ pk{2} = p /\
         RoutedH.trset{2} /\ RoutedH.tr{2} = t /\ DS5.RO3.RO.m{2}.[p] = Some t /\
         take 64 (BytesPK.to_list p) <> Bytes64.to_list t /\
@@ -932,12 +945,12 @@ call (: ={pk, m, sigma, glob RoutedH, glob DS2.RO2.RO, glob XOFA_O} /\ pk{2} = p
         Bytes64.to_list t /\ RoutedH.trset{1} /\ RoutedH.bad{1} = false
         ==> (!mapbad t DS5.RO4.RO.m{2} DS5.RO5.RO.m{2} => ={res}) /\ RoutedH.bad{1} = false);
   1: by conseq (verify_eq_nct p t) (verify_keep false) _ => /#.
-by skip => /> /#.
+by auto => /> /#.
 qed.
 
 (* bad of hop 2 silences the game once set; bounded here in G2, where key generation is unchanged *)
 local lemma hop3_bad &m :
-  Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2, A).main() @ &m : RoutedH.bad] <= 2%r * p512.
+  Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2L, A).main() @ &m : RoutedH.bad] <= 2%r * p512.
 proof.
 byphoare => //; proc; seq 4 : RoutedH.bad (2%r * p512) 1%r 1%r 0%r RoutedH.trset.
 + by call keygen_trset; inline *; auto.
@@ -960,23 +973,23 @@ lemma hop3 &m :
   (forall (H1 <: DS2.POracle1 {-A}) (H2 <: DS2.POracle2 {-A}) (O <: DS2.SOracle {-A}),
      islossless H1.get => islossless H2.get => islossless O.sign =>
      islossless A(H1, H2, O).forge) =>
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : res] <=
-  Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2, A).main() @ &m :
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m : res] <=
+  Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2L, A).main() @ &m :
        res \/ mapbad RoutedH.tr DS5.RO4.RO.m DS5.RO5.RO.m] + 2%r * p512.
 proof.
 move=> A_ll; have h2 := hop2_uptobad A &m A_ll.
 have h3 := hop3_uptobad &m A_ll.
 have h4 := hop3_bad &m.
-have h5 : Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2, A).main() @ &m :
+have h5 : Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2L, A).main() @ &m :
              res \/ RoutedH.bad \/ mapbad RoutedH.tr DS5.RO4.RO.m DS5.RO5.RO.m] <=
-          Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2, A).main() @ &m :
+          Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2L, A).main() @ &m :
              (res \/ mapbad RoutedH.tr DS5.RO4.RO.m DS5.RO5.RO.m) \/ RoutedH.bad]
   by rewrite Pr[mu_sub] => /#.
-have h6 : Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2, A).main() @ &m :
+have h6 : Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2L, A).main() @ &m :
              (res \/ mapbad RoutedH.tr DS5.RO4.RO.m DS5.RO5.RO.m) \/ RoutedH.bad] <=
-          Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2, A).main() @ &m :
+          Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2L, A).main() @ &m :
              res \/ mapbad RoutedH.tr DS5.RO4.RO.m DS5.RO5.RO.m] +
-          Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2, A).main() @ &m : RoutedH.bad]
+          Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS2L, A).main() @ &m : RoutedH.bad]
   by rewrite Pr[mu_or]; smt(mu_bounded).
 smt().
 qed.

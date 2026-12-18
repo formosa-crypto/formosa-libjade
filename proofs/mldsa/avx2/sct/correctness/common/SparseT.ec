@@ -191,8 +191,6 @@ op doubled32_of (d : W32.t Array512.t) (s : W32.t Array256.t) =
 
 
 
-lemma eta_le4 : Eta <= 4 by smt(param_sets).
-
 lemma tau_eta : 0 < Eta /\ 0 < tau /\ tau * Eta <= 240 by smt(param_sets).
 
 
@@ -428,7 +426,7 @@ qed.
 
 lemma polynomial____double_16_ll : islossless M.polynomial____double_16.
 proof.
-proc; while (inc = 16) (inc - i); 1: by move=> z; auto => /#.
+proc; while true (16 - i); 1: by move=> z; auto => /#.
 by auto => /#.
 qed.
 
@@ -437,7 +435,7 @@ lemma polynomial____double_16_correct (_s : W32.t Array256.t) :
     polynomial = _s /\ wpoly_srng Eta Eta _s ==> doubled16_of res _s ].
 proof.
 proc.
-while (0 <= i <= 16 /\ inc = 16 /\ zeros = set0_256 /\ polynomial = _s
+while (0 <= i <= 16 /\ zeros = set0_256 /\ polynomial = _s
   /\ wpoly_srng Eta Eta _s
   /\ forall t, 0 <= t < 16 * i =>
           W16.to_sint (PW256.lane16 doubled t) = - W32.to_sint _s.[t]
@@ -454,7 +452,7 @@ while (0 <= i <= 16 /\ inc = 16 /\ zeros = set0_256 /\ polynomial = _s
   rewrite (_ : (512 + 32 * i{hr}) %/ 2 = 256 + 16 * i{hr}) 1:/#.
   rewrite (_ : 32 * i{hr} %/ 2 = 16 * i{hr}) 1:/#.
   have hsr : forall k, 0 <= k < 256 => -4 <= to_sint _s.[k] <= 4.
-  + by move=> k hk; move: hs; rewrite /wpoly_srng allP => /(_ k hk) /=; smt(eta_le4).
+  + by move=> k hk; move: hs; rewrite /wpoly_srng allP => /(_ k hk) /=; smt(eta_bound).
   case: (t < 16 * i{hr}) => ht.
   + by rewrite !ifF 1..4:/#; apply H.
   rewrite ifF 1:/# ifT 1:/# ifT 1:/# W16u16.map2bE 1:/# W16u16.get_zero !hl 1,2:/# /=.
@@ -478,7 +476,7 @@ proof. by conseq polynomial____double_16_ll (polynomial____double_16_correct _s)
 
 lemma polynomial____double_32_ll : islossless M.polynomial____double_32.
 proof.
-proc; while (inc = 32) (inc - i); 1: by move=> z; auto => /#.
+proc; while true (32 - i); 1: by move=> z; auto => /#.
 by auto => /#.
 qed.
 
@@ -487,7 +485,7 @@ lemma polynomial____double_32_correct (_s : W32.t Array256.t) :
     polynomial = _s /\ wpoly_srng 4095 4096 _s ==> doubled32_of res _s ].
 proof.
 proc.
-while (0 <= i <= 32 /\ inc = 32 /\ zeros = set0_256 /\ polynomial = _s
+while (0 <= i <= 32 /\ zeros = set0_256 /\ polynomial = _s
   /\ wpoly_srng 4095 4096 _s
   /\ forall t, 0 <= t < 8 * i =>
           W32.to_sint doubled.[t] = - W32.to_sint _s.[t]
@@ -698,7 +696,7 @@ lemma polynomial____sparse_multiply_16_ok
     doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s ==> prod_ok res _s _pos 256 ].
 proof.
 proc.
-seq 6 : (doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
+seq 5 : (doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
   /\ to_uint n_plus = to_uint _pos.[tau] /\ chunk = 0).
 + by auto => />; rewrite /SLH64.protect_64 W2u32.to_uint_zeroextu64.
 while (0 <= chunk <= 2 /\ doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
@@ -895,7 +893,7 @@ lemma polynomial____sparse_multiply_32_ok
     doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s ==> prod_ok res.`1 _s _pos 256 ].
 proof.
 proc.
-seq 5 : (doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s
+seq 4 : (doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s
   /\ to_uint n_plus = to_uint _pos.[tau] /\ chunk = 0).
 + by auto => />; rewrite /SLH64.protect_64 W2u32.to_uint_zeroextu64.
 while (0 <= chunk <= 4 /\ doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s

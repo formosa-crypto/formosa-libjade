@@ -21,6 +21,7 @@ import BitChunking BS2Int.
 from Jasmin require import JWord JArray.
 
 require import JArrayExtra.
+require JModelExtra.
 require import CircuitBindings.
 
 (* -------------------------------------------------------------------- *)
@@ -114,15 +115,7 @@ proof. by cbv delta. qed.
 hint simplify VPADD_8u32E.
 
 (* -------------------------------------------------------------------- *)
-lemma VPADD_4u64E (u w : W256.t) :
-    VPADD_4u64 u w
-  = W4u64.pack4 [
-      (u \bits64 0) + (w \bits64 0); (u \bits64 1) + (w \bits64 1);
-      (u \bits64 2) + (w \bits64 2); (u \bits64 3) + (w \bits64 3)
-    ].
-proof. by cbv delta. qed.
-
-hint simplify VPADD_4u64E.
+hint simplify JModelExtra.VPADD_4u64E.
 
 (* -------------------------------------------------------------------- *)
 lemma VPSUB_4u64E (u w : W256.t) :
@@ -365,6 +358,9 @@ by rewrite pack8_bits32E // nth_nseq.
 qed.
 
 (* ==================================================================== *)
+(* the 8 coefficients of a polynomial from offset o *)
+op vec (p : wpoly) (o : int) : W256.t = W8u32.pack8 (mkseq (fun l => p.[o + l]) 8).
+
 section.
 (* -------------------------------------------------------------------- *)
 
@@ -372,10 +368,10 @@ section.
 lemma wpoly_get256_aligned (p : wpoly) (s : int) :
      0 <= s < 256 - 7
   =>   WArray1024.get256_direct (WArray1024.init32 ("_.[_]" p)) (4 * s)
-     = W8u32.pack8 (mkseq (fun i => p.[s + i]) 8).
+     = vec p s.
 proof.
 hint +listred.
-move=> *; apply/W8u32.wordP=> i rgi; rewrite get_pack8 1://.
+move=> *; apply/W8u32.wordP=> i rgi; rewrite /vec get_pack8 1://.
 rewrite nth_mkseq //= get256E &(W32.ext_eq) => j rgj.
 rewrite bits32_W32u8 ifT // pack4wE //=.
 rewrite of_listE 4!initE /= !ifT ~-1:/#.
@@ -392,7 +388,7 @@ lemma wpoly_get256_alignedE (p : wpoly) (s : int) :
   => s %% 4 = 0
   =>   WArray1024.get256_direct (WArray1024.init32 ("_.[_]" p)) s
      = W8u32.pack8 (mkseq (fun i => p.[s %/ 4 + i]) 8).
-proof. by move=> ?; have := wpoly_get256_aligned p (s %/ 4); smt(). qed.
+proof. by move=> ?; have := wpoly_get256_aligned p (s %/ 4); rewrite /vec; smt(). qed.
 
 (* -------------------------------------------------------------------- *)
 lemma wpoly_set256_aligned (s : int) (p : wpoly) (w : W256.t) :
@@ -1237,7 +1233,7 @@ pose F    := fun k =>
   - (uw k \sx vw k \bits32 0 \sx qinv \bits32 0 \sx q) \bits32 1.
 
 apply: (pack8_eq F (fun i => mmr (uw i) (vw i))).
-move=> i rgi @/F @/mmr /=; move: (uw i) (vw i) => w1 w2.
+move=> i rgi @/F @/mmr @/mred /=; move: (uw i) (vw i) => w1 w2.
 by rewrite -shr_shrw 1:// => {F vw uw}; circuit.
 qed.
 
@@ -1282,7 +1278,7 @@ pose F    := fun k =>
     (uw k \sx vw k)
   - (uw k \sx twist (vw k) \bits32 0 \sx q) \bits32 1.
 apply: (pack8_eq F (fun i => mmr (uw i) (vw i))).
-move=> i rgi @/F @/mmr /=; rewrite sx_twistE; move: (uw i) (vw i) => w1 w2.
+move=> i rgi @/F @/mmr @/mred /=; rewrite sx_twistE; move: (uw i) (vw i) => w1 w2.
 by rewrite -shr_shrw 1:// => {F vw uw}; circuit.
 qed.
 

@@ -1,5 +1,5 @@
 require import AllCore Distr List IntDiv FSet FMap Leakage Byte Finite.
-require import StdOrder.
+require import StdOrder FMapExtra.
 import RealOrder.
 require MLDSAProof_Collisions.
 
@@ -137,22 +137,13 @@ qed.
 (* On an output [c~] of [Hct], the simulated challenge XOF is the XOF of
    SimplifiedScheme on the preimage of [c~] *)
 
-local op [opaque] inv_mu (m : (tr_t * M, mu_t) fmap) (bad : bool) =
-  !bad => forall a b, a \in m => b \in m => m.[a] = m.[b] => a = b.
+local op [opaque] inv_mu (m : (tr_t * M, mu_t) fmap) (bad : bool) = !bad => !fcoll idfun m.
 
 local lemma inv_mu_upd m bad x mu :
   inv_mu m bad => x \notin m => inv_mu m.[x <- mu] (bad \/ mu \in frng m).
 proof.
-rewrite /inv_mu => h hx; rewrite negb_or => -[hb hmu] a b; rewrite !mem_set !get_setE.
-have {h} h := h hb.
-have hn : forall c, c \in m => m.[c] <> Some mu.
-- move=> c hc; apply/negP => heq; apply hmu; rewrite mem_frng rngE /=.
-  by exists c.
-case: (a = x) => [->> | hax] /=.
-- case: (b = x) => [// | hbx] /= hb' heq; have := hn b hb'; by rewrite heq.
-case: (b = x) => [->> | hbx] /= ha'.
-- by move=> heq; have := hn a ha'; rewrite heq.
-by move=> hb'; apply h.
+rewrite /inv_mu negb_or => h hx -[hb hmu]; apply fcoll_set => //; 1: by apply h.
+by move=> z hz; apply: contra hmu => @/idfun <-.
 qed.
 
 local lemma fresh_mu (mm : (tr_t * M, mu_t) fmap) bad tr qs m :
@@ -161,10 +152,8 @@ local lemma fresh_mu (mm : (tr_t * M, mu_t) fmap) bad tr qs m :
   ! (oget mm.[(tr, m)] \in map (fun m' => oget mm.[(tr, m')]) qs).
 proof.
 rewrite /inv_mu => h hb hqs hm hnq; apply/negP => /mapP [m' [hm' heq]] /=.
-have hm'' := hqs m' hm'.
-have := h hb (tr, m) (tr, m') hm hm'' _.
-- by move: hm hm'' heq; rewrite !domE /=; case: (mm.[(tr, m')]); case: (mm.[(tr, m)]).
-by move=> heq'; apply hnq; have <- : m' = m by move: heq'; case.
+have /fcollPn /(_ (tr, m) (tr, m') hm (hqs m' hm')) := h hb.
+by rewrite /idfun heq /=; smt().
 qed.
 
 local module SKD = SD.DSSXOF.DS.Stateless.O_CMA_Default.
@@ -178,11 +167,6 @@ by wp; while (true); [wp; call (: true) | ]; auto.
 qed.
 
 (* ---- Invariants of G2 (unary, under [!HctT.bad]) ---- *)
-
-(* [c~] is the commitment hash of [x] in the random oracle of
-   SimplifiedScheme *)
-local op hm (m2 : (SD.xin, SD.xout) fmap) (x : high list * mu_t) (ct : ctilde) =
-  m2.[SD.XH x] = Some (SD.OH ct).
 
 (* The invariant of G2 that makes the reduction exact: on the [XH] part
    [m2] of the random oracle, the inverse table [ti] of [Hct], the streams
@@ -311,14 +295,11 @@ by move=> x' ct'; rewrite mem_set => /h5; smt().
 qed.
 (* ---- Decoding of the leakage of the signing loop by [SignRed] ---- *)
 
-(* The failing values of the tests are non-negative (range axioms) *)
-local op okf (o : int option) = forall i, o = Some i => 0 <= i.
-
 (* [pstep] over the items of one iteration *)
 local lemma pstep_iter (st : int * ctilde * decl * (ctilde, byte list) fmap)
   ct (lc : leakage) c zf rf hf :
-  st.`1 = 0 => size lc = 2 => okf zf => (zf = None => okf rf) =>
-  (zf = None => rf = None => okf hf) =>
+  st.`1 = 0 => size lc = 2 => ge0o zf => (zf = None => ge0o rf) =>
+  (zf = None => rf = None => ge0o hf) =>
   foldl pstep st (ct_leak ct ++ lc ++ c_leak c ++ oileak zf ++
                   (if zf = None then oileak rf ++ (if rf = None then oileak hf else [])
                    else []))
@@ -327,8 +308,8 @@ proof.
 case: st => ph ct0 b0 m /= ->.
 case: lc => [|d1 [|d2 [|d3 l]]] //=; 2: by move=> h; have : false by smt(List.size_ge0).
 move=> hz hr hh.
-have hct : ct_dec (SD.SIB.decl_to_ints (List (map Int (ct_enc ct)))) = ct.
-- by rewrite /= -map_comp /(\o) /= map_id ct_encK.
+have hct : ct_dec (decl_to_ints (ints_decl (ct_enc ct))) = ct.
+- by rewrite ints_declK ct_encK.
 rewrite /ct_leak /c_leak /oileak /= /pstep /= hct /=.
 case: zf hz hr hh => [|i] hz hr hh /=; last first.
 - by have := hz i; rewrite (: i <> -1) 1:/#.
@@ -346,8 +327,8 @@ local lemma lt_rel_init lt0 t0 : lt_rel lt0 lt0 (t0_leak t0).
 proof. by rewrite /lt_rel /t0_leak /=; exists witness witness. qed.
 
 local lemma lt_rel_iter lt0 lt l ct (lc : leakage) c zf rf hf :
-  lt_rel lt0 lt l => size lc = 2 => okf zf => (zf = None => okf rf) =>
-  (zf = None => rf = None => okf hf) =>
+  lt_rel lt0 lt l => size lc = 2 => ge0o zf => (zf = None => ge0o rf) =>
+  (zf = None => rf = None => ge0o hf) =>
   lt_rel lt0 lt.[ct <- SD.SIB.leak_to_stream lc]
     (l ++ ct_leak ct ++ lc ++ c_leak c ++ oileak zf ++
      (if zf = None then oileak rf ++ (if rf = None then oileak hf else []) else [])).
@@ -681,7 +662,7 @@ proof. by move=> hI hx hq hb s; apply ginv_sign_old => //; apply hI. qed.
 (* [lt_rel_iter] in the three exits of an iteration, with the leakage
    appended item by item as in the signing loops *)
 local lemma lt_rel_z lt0 lt l ct (lc : leakage) c zf :
-  lt_rel lt0 lt l => size lc = 2 => okf zf => zf <> None =>
+  lt_rel lt0 lt l => size lc = 2 => ge0o zf => zf <> None =>
   lt_rel lt0 lt.[ct <- SD.SIB.leak_to_stream lc]
     (lcat (lcat (lcat (lcat l (ct_leak ct)) lc) (c_leak c)) (oileak zf)).
 proof.
@@ -691,7 +672,7 @@ by rewrite hn /= -!catA cats0.
 qed.
 
 local lemma lt_rel_r0 lt0 lt l ct (lc : leakage) c zf rf :
-  lt_rel lt0 lt l => size lc = 2 => zf = None => okf rf => rf <> None =>
+  lt_rel lt0 lt l => size lc = 2 => zf = None => ge0o rf => rf <> None =>
   lt_rel lt0 lt.[ct <- SD.SIB.leak_to_stream lc]
     (lcat (lcat (lcat (lcat (lcat l (ct_leak ct)) lc) (c_leak c)) (oileak zf)) (oileak rf)).
 proof.
@@ -703,7 +684,7 @@ by rewrite hz hn /= -!catA cats0.
 qed.
 
 local lemma lt_rel_h lt0 lt l ct (lc : leakage) c zf rf hf :
-  lt_rel lt0 lt l => size lc = 2 => zf = None => rf = None => okf hf =>
+  lt_rel lt0 lt l => size lc = 2 => zf = None => rf = None => ge0o hf =>
   lt_rel lt0 lt.[ct <- SD.SIB.leak_to_stream lc]
     (lcat (lcat (lcat (lcat (lcat (lcat l (ct_leak ct)) lc) (c_leak c)) (oileak zf))
            (oileak rf)) (oileak hf)).
@@ -715,13 +696,13 @@ have := lt_rel_iter _ _ _ ct _ c zf rf hf h hs _ _ _; 1: by rewrite hz.
 by rewrite hz hr /= -!catA.
 qed.
 
-local lemma okf_z z : okf (check_z z).
+local lemma okf_z z : ge0o (check_z z).
 proof. by move=> i /check_z_range. qed.
 
-local lemma okf_r0 w0 : okf (check_r0 w0).
+local lemma okf_r0 w0 : ge0o (check_r0 w0).
 proof. by move=> i /check_r0_range. qed.
 
-local lemma okf_h h : okf (check_hint h).
+local lemma okf_h h : ge0o (check_hint h).
 proof. by move=> i /check_hint_range. qed.
 
 (* Relation between the signing oracle [O_CMA1] of G2 (key [skA], queries
@@ -971,7 +952,7 @@ seq 14 27 : (={glob A, glob XASim, glob RA, SD.XOF.m, LX.RO.m, HctT.tinv, HctT.l
   t1{2} = RedSt.t1{2} /\ rho{2} = RA.rho{2}).
 - inline *; auto => /> &2 r _.
   rewrite mem_empty get_set_sameE /= ginv_init /=.
-  by rewrite /inv_mu; smt(emptyE mem_empty).
+  by rewrite /inv_mu fcollPn; smt(mem_empty).
 seq 1 1 : (#pre /\ m{1} = m0{2} /\ sig{1} = sig0{2}).
 - call (: ={glob XASim, glob RA, SD.XOF.m, LX.RO.m, HctT.tinv, HctT.leakT, ROtr.RO.m, glob HmuB} /\
      red_rel O_CMA1.sk{1} O_CMA1.qs{1} RA.rho{2} RA.mA{2} RedSt.tr{2} RedSt.t1{2} SKD.sk{2}
@@ -1122,10 +1103,6 @@ qed.
    are not counted. *)
 local op red_cnt (xs : (SD.DID.W * mu_t) fset) (tinv : (ctilde, high list * mu_t) fmap) =
   forall ct x, tinv.[ct] = Some x => x \in xs.
-
-local lemma red_cnt_mem xs tinv ct x :
-  red_cnt xs tinv => tinv.[ct] = Some x => x \in xs.
-proof. by move=> h; apply h. qed.
 
 local lemma red_cnt_xs xs tinv y : red_cnt xs tinv => red_cnt (xs `|` fset1 y) tinv.
 proof. by move=> h ct x /h hx; rewrite in_fsetU hx. qed.

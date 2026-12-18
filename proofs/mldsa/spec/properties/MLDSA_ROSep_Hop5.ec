@@ -56,6 +56,43 @@ module MLDSA_RO_DS4(H : BlockOracle, G : Oracle) = {
   proc verify = MLDSA_RO_DS3(H, G).verify
 }.
 
+(* G4: the seed blocks are sampled directly, ExpandS and K are constants
+   (hop 5.1) *)
+module MLDSA_RO_DS4L(H : BlockOracle, G : Oracle) = {
+  proc keygen() : (BytesPK.t * leakage) * BytesSK.t = {
+    var eps,sk,rho,_A,al,s1,s2,ss,sl,t,t1,t0,pk,tr,bs,r0,r1,leakage;
+    RO_S.RO.init();
+    RO_rhopp.RO.init();
+    RO_v.RO.init();
+    eps <$ dxi;
+    St5.epsp <- Bytes34.of_list (Bytes32.to_list eps ++ [W8.of_int kvec;W8.of_int lvec]);
+    r0 <$ dblock;
+    r1 <$ dblock;
+    St5.r1 <- r1;
+    rho <- Bytes32.of_list (take 32 r0);
+    leakage <- rho_leak rho;
+    (_A,al) <@ ExpandA(XOFA_O(G)).sample(rho);
+    (ss,sl) <@ ExpandSL(XOFS_O(RO_S.RO)).sample(cS);
+    (s1,s2) <- ss;
+    leakage <- lcat leakage sl;
+    t <- invnttv (ntt_mulmxv _A (nttv s1)) + s2;
+    (t1,t0) <- Power2Round t;
+    pk <@ PkEncDec.pkEncode(rho,t1);
+    bs <@ Squeeze(H).squeeze(BytesPK.to_list pk, 64);
+    tr <- Bytes64.of_list bs;
+    sk <@ SkEncDec.skEncode(rho,cK,tr,s1,s2,t0);
+    return ((pk, leakage),sk);
+  }
+
+  proc sign = MLDSA_RO_DS3(H, G).sign
+
+  proc verify(pk : BytesPK.t * leakage, m : W8.t list, sigma : BytesSig.t) : bool = {
+    var b;
+    b <@ MLDSA_RO_DS3(H, G).verify(pk.`1, m, sigma);
+    return b;
+  }
+}.
+
 (* bad4 over-approximated by the data of G4: xi, the second seed block r1 = rho'_hi || K,
    and the values of RO_rhopp *)
 op bad5 (tr : Bytes64.t) (mrest : (W8.t list * int, W8.t list) fmap) (epsp : Bytes34.t)
@@ -210,20 +247,20 @@ by proc; inline ReadByte(RO_S.RO).read; wp; call (getS5 rp); auto => /> &1 &2 hp
   rewrite Bytes66.size_to_list hp hs.
 qed.
 
-equiv rbp5 (rp : Bytes64.t) : RejBoundedPoly(XOFS_O(RO_S.RO)).sample ~ RejBoundedPoly(XOFS_O(RO_S.RO)).sample :
+equiv rbp5 (rp : Bytes64.t) : RejBoundedPolyL(XOFS_O(RO_S.RO)).sample ~ RejBoundedPolyL(XOFS_O(RO_S.RO)).sample :
   seedS rp rho{1} rho{2} /\ renS rp RO_S.RO.m{1} RO_S.RO.m{2}
   ==> ={res} /\ renS rp RO_S.RO.m{1} RO_S.RO.m{2}.
 proof.
-by proc; while (={j, a, XOFS_O.pos} /\ seedS rp XOFS_O.seed{1} XOFS_O.seed{2} /\
+by proc; while (={j, a, bs, XOFS_O.pos} /\ seedS rp XOFS_O.seed{1} XOFS_O.seed{2} /\
                 renS rp RO_S.RO.m{1} RO_S.RO.m{2});
    [wp; call (next5 rp); auto => /> | inline *; auto => />].
 qed.
 
-equiv expandS5 (rp : Bytes64.t) : ExpandS(XOFS_O(RO_S.RO)).sample ~ ExpandS(XOFS_O(RO_S.RO)).sample :
+equiv expandS5 (rp : Bytes64.t) : ExpandSL(XOFS_O(RO_S.RO)).sample ~ ExpandSL(XOFS_O(RO_S.RO)).sample :
   rho{1} = rp /\ rho{2} = cS /\ renS rp RO_S.RO.m{1} RO_S.RO.m{2}
   ==> ={res} /\ renS rp RO_S.RO.m{1} RO_S.RO.m{2}.
 proof.
-by proc; do 2! (while (={r, s1, s2} /\ rho{1} = rp /\ rho{2} = cS /\ renS rp RO_S.RO.m{1} RO_S.RO.m{2});
+by proc; do 2! (while (={r, s1, s2, sl} /\ rho{1} = rp /\ rho{2} = cS /\ renS rp RO_S.RO.m{1} RO_S.RO.m{2});
                 [by wp; call (rbp5 rp); auto => />; smt(seedS_of) | wp]); auto => />.
 qed.
 
@@ -301,7 +338,7 @@ qed.
 
 (* The two blocks of the seed query are fresh samples r0, r1; rho' = r0[32..64] || r1[0..32] and
    K = r1[32..64] are then used only by ExpandS and in the secret key *)
-equiv keygen5 : MLDSA_RO_DS3(RoutedH, DS2.RO2.RO).keygen ~ MLDSA_RO_DS4(RoutedH, DS2.RO2.RO).keygen :
+equiv keygen5 : MLDSA_RO_DS3L(RoutedH, DS2.RO2.RO).keygen ~ MLDSA_RO_DS4L(RoutedH, DS2.RO2.RO).keygen :
   ={glob DS2.RO2.RO, glob XOFA_O, glob RoutedH}
   ==> res{2}.`1 = res{1}.`1 /\ res{2}.`2 = setK res{1}.`2 cK /\
       take 32 (drop 32 (BytesSK.to_list res{1}.`2)) = drop 32 St5.r1{2} /\
@@ -365,16 +402,16 @@ qed.
 
 section.
 
-declare module A <: DS2.Adversary {
-  -DS2.RO1.RO, -DS2.RO2.RO, -DS2.EUF_CMA, -XOFA_O, -XOFS_O, -MLDSA_RO_DS1, -RoutedH,
+declare module A <: DS2L.Adversary {
+  -DS2.RO1.RO, -DS2.RO2.RO, -DS2.EUF_CMA, -DS2L.EUF_CMA, -XOFA_O, -XOFS_O, -MLDSA_RO_DS1, -RoutedH,
   -DS5.RO2.RO, -DS5.RO3.RO, -DS5.RO4.RO, -DS5.RO5.RO, -RO_rest.RO, -RO_pad.RO,
   -RO_seed.RO, -RO_S.RO, -RO_rhopp.RO, -RO_v.RO, -CountH, -CountS, -St5 }.
 
 (* Hop 5.1, exact: the seed blocks are direct samples, ExpandS and K are constants in the scheme *)
 lemma hop5_1 &m :
-  Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS3, A).main() @ &m :
+  Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS3L, A).main() @ &m :
        res \/ bad4 RoutedH.tr RO_rest.RO.m RO_seed.RO.m RO_S.RO.m RO_rhopp.RO.m] <=
-  Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS4, A).main() @ &m :
+  Pr[DS2L.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS4L, A).main() @ &m :
        res \/ bad5 RoutedH.tr RO_rest.RO.m St5.epsp St5.r1 RO_rhopp.RO.m].
 proof.
 byequiv (: ={glob A, glob XOFA_O} ==>
@@ -382,9 +419,9 @@ byequiv (: ={glob A, glob XOFA_O} ==>
            res{2} \/ bad5 RoutedH.tr{2} RO_rest.RO.m{2} St5.epsp{2} St5.r1{2} RO_rhopp.RO.m{2}) => //.
 proc; call (: ={pk, m, sigma, glob DS2.RO2.RO, glob XOFA_O, glob RoutedH} ==> ={res, glob RoutedH});
   1: by sim.
-call (: ={glob DS2.RO2.RO, glob XOFA_O, glob RoutedH, RO_v.RO.m, DS2.EUF_CMA.qs} /\
-        DS2.EUF_CMA.sk{2} = setK DS2.EUF_CMA.sk{1} cK /\
-        take 32 (drop 32 (BytesSK.to_list DS2.EUF_CMA.sk{1})) = drop 32 St5.r1{2} /\
+call (: ={glob DS2.RO2.RO, glob XOFA_O, glob RoutedH, RO_v.RO.m, DS2L.EUF_CMA.qs} /\
+        DS2L.EUF_CMA.sk{2} = setK DS2L.EUF_CMA.sk{1} cK /\
+        take 32 (drop 32 (BytesSK.to_list DS2L.EUF_CMA.sk{1})) = drop 32 St5.r1{2} /\
         inv5 St5.epsp{2} St5.r1{2} RO_seed.RO.m{1} RO_S.RO.m{1} RO_rhopp.RO.m{1} RO_rhopp.RO.m{2}).
 + by proc; exlim St5.r1{2} => r1; call (sign5 (drop 32 r1)); auto => />.
 + by proc; auto.
@@ -1249,7 +1286,10 @@ have h3 : Pr[RO_lp.MainD(D6, RO_lp.LRO).distinguish() @ &m : res] <=
 smt().
 qed.
 
-(* Hop 5: the hidden inputs xi, rho', K and rho'' are eliminated; bad4 is bounded *)
+(* Hops 5.2 and the bound of bad5: from G4, reached from the game with the
+   leakage of key generation by hops 1 to 5.1 and the bridge G4L_G4W
+   (MLDSA_ROSep_Hop18), the hidden inputs rho'' are eliminated and bad5 is
+   bounded *)
 lemma hop5 (qH qS : int) &m : 0 <= qH => 0 <= qS =>
   (forall (H1 <: DS2.POracle1 {-A}) (H2 <: DS2.POracle2 {-A}) (O <: DS2.SOracle {-A}),
      islossless H1.get => islossless H2.get => islossless O.sign =>
@@ -1258,14 +1298,12 @@ lemma hop5 (qH qS : int) &m : 0 <= qH => 0 <= qS =>
           (O <: DS2.SOracle {-A, -CountH, -CountS}),
      hoare [A(CountH(H), G, CountS(O)).forge :
               CountH.c = 0 /\ CountS.c = 0 ==> CountH.c <= qH /\ CountS.c <= qS]) =>
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : res] <=
+  Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS4, A).main() @ &m :
+       res \/ bad5 RoutedH.tr RO_rest.RO.m St5.epsp St5.r1 RO_rhopp.RO.m] <=
   Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS5R, A).main() @ &m : res] +
-  2%r * p512 + (qH + qS * (1 + kappa_max) + 2)%r * p512 +
   ((qS * (qS + qH + 1))%r * p512 + (3 * qH + qS + 4)%r * p256).
 proof.
 move=> hqH hqS A_ll A_count.
-have h4 := hop4 A qH qS &m hqH hqS A_ll A_count.
-have h51 := hop5_1 A &m.
 have h52 := hop5_2 &m A_ll.
 have hb := hop5_bad qH qS &m hqH hqS A_count.
 have hor : Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS5R, A).main() @ &m :

@@ -401,10 +401,10 @@ lemma hop6 (qH qS : int) &m : 0 <= qH => 0 <= qS =>
           (O <: DS2.SOracle {-A, -CountH, -CountS}),
      hoare [A(CountH(H), G, CountS(O)).forge :
               CountH.c = 0 /\ CountS.c = 0 ==> CountH.c <= qH /\ CountS.c <= qS]) =>
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : res] <=
+  Pr[DS2.EUF_CMA(RoutedH, DS2.RO2.RO, MLDSA_RO_DS4, A).main() @ &m :
+       res \/ bad5 RoutedH.tr RO_rest.RO.m St5.epsp St5.r1 RO_rhopp.RO.m] <=
   Pr[DS5.EUF_CMA(DS5.RO1.RO, DS5.RO2.RO, DS5.RO3.RO, DS5.RO4.RO, DS5.RO5.RO, MLDSA_RO_DS6, Router(A)).main()
        @ &m : res] +
-  2%r * p512 + (qH + qS * (1 + kappa_max) + 2)%r * p512 +
   ((qS * (qS + qH + 1))%r * p512 + (3 * qH + qS + 4)%r * p256).
 proof.
 move=> hqH hqS A_ll A_count.

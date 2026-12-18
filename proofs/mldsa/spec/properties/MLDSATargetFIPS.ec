@@ -35,9 +35,7 @@ op seed_dec (l : int list) : Bytes32.t = Bytes32.of_list (map W8.of_int l).
 
 lemma seed_encK : cancel seed_enc seed_dec.
 proof.
-move=> rho; rewrite /seed_dec /seed_enc -map_comp.
-rewrite (eq_map _ idfun); 1: by move=> b; rewrite /(\o) W8.to_uintK.
-by rewrite map_id Bytes32.to_listK.
+by move=> rho; rewrite /seed_dec /seed_enc map_to_uintK Bytes32.to_listK.
 qed.
 
 (* The probability of one output: 2^-512 for 64 bytes, 2^-(2 lambda) for c~ *)
@@ -90,15 +88,10 @@ op hint_weight (h : bool list list) (i : int) =
    of the hint: the index of the first polynomial at which the accumulated
    weight exceeds w_hint (None when the hint is accepted). *)
 op hint_fail_idx (h : bool list list) : int option =
-  let i = find (fun i => w_hint < hint_weight h (i + 1)) (range 0 kvec) in
-  if i < kvec then Some i else None.
+  ListExtra.first_fail (fun i => w_hint < hint_weight h (i + 1)) kvec.
 
 lemma hint_fail_idx_range h i : hint_fail_idx h = Some i => 0 <= i < kvec.
-proof.
-rewrite /hint_fail_idx /=.
-case: (find (fun i => w_hint < hint_weight h (i + 1)) (range 0 kvec) < kvec) => //= hlt <-.
-by rewrite hlt find_ge0.
-qed.
+proof. by rewrite /hint_fail_idx => /ListExtra.first_fail_bound. qed.
 
 lemma hint_weight_le h i j : 0 <= i <= j => hint_weight h i <= hint_weight h j.
 proof.
@@ -122,15 +115,9 @@ qed.
 lemma hint_fail_idx_total h :
   size h = kvec => hint_fail_idx h = None <=> count idfun (flatten h) <= w_hint.
 proof.
-move=> sz; rewrite -hint_weight_total // /hint_fail_idx /=.
-have -> : (find (fun i => w_hint < hint_weight h (i + 1)) (range 0 kvec) < kvec) =
-          has (fun i => w_hint < hint_weight h (i + 1)) (range 0 kvec).
-- by rewrite has_find size_range; smt(gt0_k).
-case: (has (fun i => w_hint < hint_weight h (i + 1)) (range 0 kvec)) => /= hh.
-- move/hasP: hh => [i [/mem_range rg_i hi]].
-  by have := hint_weight_le h (i + 1) kvec _; smt().
-have := hh; rewrite hasPn => /(_ (kvec - 1) _); 1: by rewrite mem_range; smt(gt0_k).
-by move=> /= /lezNgt.
+move=> sz; rewrite -hint_weight_total // /hint_fail_idx ListExtra.first_fail_noneP /=; split.
+- by move=> /(_ (kvec - 1) _) /=; smt(gt0_k).
+by move=> hw i hi; have := hint_weight_le h (i + 1) kvec _; smt().
 qed.
 
 (* The canonical rejection tests: short-circuit cascades over the
@@ -481,22 +468,11 @@ qed.
 (* The declassification of c~ of the target is the one of the
    specification (its bytes) *)
 lemma ct_leakE (ct : BytesCT.t) : MP.T.ct_leak ct = ctilde_leak ct.
-proof. by rewrite /MP.T.ct_leak /ctilde_leak. qed.
+proof. by []. qed.
 
 (* The declassification of rho of the target is the one of the
    specification (its bytes) *)
 lemma rho_leakE (rho : Bytes32.t) : MP.T.rho_leak rho = rho_leak rho.
-proof. by rewrite /MP.T.rho_leak /rho_leak /bytes_decl /seed_enc -map_comp. qed.
-
-(* The leakage of the candidates of one entry of A is the same in the
-   target and in the specification *)
-lemma cands_leakE (vs : int list) : MP.T.cands_leak vs = rej_leak vs.
-proof. by rewrite /MP.T.cands_leak /rej_leak. qed.
-
-(* The leakage of the sign bytes of the SampleInBall of the target is the
-   one of the specification *)
-lemma bytes_leakE (s : Bytes8.t) :
-  MP.T.SIB.bytes_leak (Bytes8.to_list s) = signs_leak s.
-proof. by rewrite /MP.T.SIB.bytes_leak /signs_leak /bytes_decl /to_int. qed.
+proof. by []. qed.
 
 end MLDSATargetFIPS.

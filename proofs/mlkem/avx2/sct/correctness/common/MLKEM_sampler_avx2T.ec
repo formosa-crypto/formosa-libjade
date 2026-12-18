@@ -273,7 +273,7 @@ pose K := needed_blocks seed.
 have geK3 : 3 <= K by apply needed_blocks_ge3.
 proc.
 (* the copy of the first 256 samples *)
-while (0 <= i <= 16 /\ inc = 16 /\
+while (0 <= i <= 16 /\
        (forall j, 0 <= j < 256 => samples.[j] = (unlift_polyu (parse _rho _j _i)).[j]) /\
        forall j, 0 <= j < 16 * i => pol.[j] = samples.[j]) (16 - i).
 - move=> z; auto => &hr |> ge0i _ hs hp lti; split; 2: smt().
