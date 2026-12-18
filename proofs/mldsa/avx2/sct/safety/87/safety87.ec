@@ -1837,7 +1837,7 @@ pose Pm := fun k => W32.to_sint (BArray1024.get32 _challenge k) < 0.
 have hsum : cnz _challenge = size (ipos Pp 256) + size (ipos Pm 256) by exact: cnz_sign.
 have hmono : forall (P : int -> bool) a, 0 <= a <= 256 => size (ipos P a) <= size (ipos P 256).
 + by move=> P a ha; apply size_ipos_mono.
-seq 15 : (j = 256 /\ challenge = _challenge /\ cnz _challenge = 60
+seq 14 : (j = 256 /\ challenge = _challenge /\ cnz _challenge = 60
     /\ to_uint n_plus = size (ipos Pp 256) /\ n_minus = 60 - size (ipos Pm 256)
     /\ slots positions b_positions (to_uint n_plus) n_minus
     /\ valid trace_polynomial____challenge_positions).

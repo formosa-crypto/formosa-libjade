@@ -1092,7 +1092,6 @@ module M = {
     var offset:int;
     var j:int;
     positions <- witness;
-    positions <- witness;
     ms <- (init_msf);
     zeros <- (set0_256);
     n_plus <- (W64.of_int 0);
@@ -1211,10 +1210,10 @@ module M = {
                                          doubled:W32.t Array256.t,
                                          positions:W32.t Array_tau1.t) : 
   W32.t Array256.t = {
-    var acc:W256.t Array8.t;
     var ms:W64.t;
     var n_plus:W64.t;
     var r:int;
+    var acc:W256.t Array8.t;
     var condition:bool;
     var position:W64.t;
     var chunk:int;
@@ -1222,7 +1221,6 @@ module M = {
     var half:W128.t;
     var m:int;
     var element:int;
-    acc <- witness;
     acc <- witness;
     ms <- (init_msf);
     n_plus <- (zeroextu64 positions.[P.tau]);
@@ -1301,16 +1299,15 @@ module M = {
                                          doubled:W32.t Array512.t,
                                          positions:W32.t Array_tau1.t, ms:W64.t) : 
   W32.t Array256.t * W64.t = {
-    var acc:W256.t Array8.t;
     var n_plus:W64.t;
     var r:int;
+    var acc:W256.t Array8.t;
     var condition:bool;
     var position:W64.t;
     var chunk:int;
     var rotated:W256.t;
     var m:int;
     var element:int;
-    acc <- witness;
     acc <- witness;
     n_plus <- (zeroextu64 positions.[P.tau]);
     n_plus <- (protect_64 n_plus ms);
@@ -16408,15 +16405,14 @@ module M = {
   W32.t Array_kpolys.t * W64.t = {
     var ct0_norm_check_result_row:W64.t;
     var ct0_norm_check_result:W64.t;
-    var ct0:W32.t Array256.t;
     var ms:W64.t;
+    var ct0:W32.t Array256.t;
     var base:int;
     var aux:W32.t Array256.t;
     var aux_0:W64.t;
     aux <- witness;
     ct0 <- witness;
     ct0_norm_check_result <- (W64.of_int 0);
-    ct0 <- witness;
     base <- 0;
     if ((infinity_norm_check_result <> (W64.of_int 0))) {
       base <- (P.kvec * 256);

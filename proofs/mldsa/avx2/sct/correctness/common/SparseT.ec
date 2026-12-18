@@ -696,7 +696,7 @@ lemma polynomial____sparse_multiply_16_ok
     doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s ==> prod_ok res _s _pos 256 ].
 proof.
 proc.
-seq 6 : (doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
+seq 5 : (doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
   /\ to_uint n_plus = to_uint _pos.[tau] /\ chunk = 0).
 + by auto => />; rewrite /SLH64.protect_64 W2u32.to_uint_zeroextu64.
 while (0 <= chunk <= 2 /\ doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
@@ -893,7 +893,7 @@ lemma polynomial____sparse_multiply_32_ok
     doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s ==> prod_ok res.`1 _s _pos 256 ].
 proof.
 proc.
-seq 5 : (doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s
+seq 4 : (doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s
   /\ to_uint n_plus = to_uint _pos.[tau] /\ chunk = 0).
 + by auto => />; rewrite /SLH64.protect_64 W2u32.to_uint_zeroextu64.
 while (0 <= chunk <= 4 /\ doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s

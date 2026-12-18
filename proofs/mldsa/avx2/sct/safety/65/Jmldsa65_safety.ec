@@ -2627,7 +2627,6 @@ module M = {
     (trace_polynomial____challenge_positions ++
     [(Assert, (BArray1024.is_init b_challenge 0 1024))]);
     b_positions <- (BArray200.init_arr (W8.of_int 0));
-    positions <- witness;
     ms <- (init_msf);
     zeros <- (set0_256);
     n_plus <- (W64.of_int 0);
@@ -2836,10 +2835,10 @@ module M = {
                                          b_positions:BArray200.t) : BArray1024.t *
                                                                     BArray1024.t *
                                                                     trace = {
-    var acc:BArray256.t;
     var ms:W64.t;
     var n_plus:W64.t;
     var r:int;
+    var acc:BArray256.t;
     var condition:bool;
     var position:W64.t;
     var chunk:int;
@@ -2858,7 +2857,6 @@ module M = {
      ((BArray1024.is_init b_doubled 0 1024) /\
      (BArray200.is_init b_positions 0 200)))]);
     b_acc <- (BArray256.init_arr (W8.of_int 0));
-    acc <- witness;
     ms <- (init_msf);
     n_plus <- (zeroextu64 (BArray200.get32 positions 49));
     n_plus <- (protect_64 n_plus ms);
@@ -3070,9 +3068,9 @@ module M = {
                                          positions:BArray200.t,
                                          b_positions:BArray200.t, ms:W64.t) : 
   BArray1024.t * BArray1024.t * W64.t * trace = {
-    var acc:BArray256.t;
     var n_plus:W64.t;
     var r:int;
+    var acc:BArray256.t;
     var condition:bool;
     var position:W64.t;
     var chunk:int;
@@ -3090,7 +3088,6 @@ module M = {
      ((BArray2048.is_init b_doubled 0 2048) /\
      (BArray200.is_init b_positions 0 200)))]);
     b_acc <- (BArray256.init_arr (W8.of_int 0));
-    acc <- witness;
     n_plus <- (zeroextu64 (BArray200.get32 positions 49));
     n_plus <- (protect_64 n_plus ms);
     chunk <- 0;
@@ -56805,8 +56802,8 @@ module M = {
     var aux_1:W64.t;
     var ct0_norm_check_result_row:W64.t;
     var ct0_norm_check_result:W64.t;
-    var ct0:BArray1024.t;
     var ms:W64.t;
+    var ct0:BArray1024.t;
     var base:int;
     var param:W64.t;
     var param_0:BArray200.t;
@@ -56855,7 +56852,6 @@ module M = {
      ((infinity_norm_check_result = (W64.of_int 0)) ? 6144 : 0))))]);
     b_ct0 <- (BArray1024.init_arr (W8.of_int 0));
     ct0_norm_check_result <- (W64.of_int 0);
-    ct0 <- witness;
     base <- 0;
     if ((infinity_norm_check_result <> (W64.of_int 0))) {
       base <- 1536;

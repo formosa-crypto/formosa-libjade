@@ -227,10 +227,6 @@ inline fn __apply_ct0_and_check_norm(
     #[msf] reg u64 ms;
 
     ct0_norm_check_result = 0;
-    // The scratch buffer only ever holds c*t0, a function of public data.
-    // Without this (no code is generated for it) the checker would type the
-    // uninitialised buffer, and everything derived from it, as secret.
-    ArrayInit(ct0);
     base = 0;
     if (infinity_norm_check_result != 0) {
         base = ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL;
