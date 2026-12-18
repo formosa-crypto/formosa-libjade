@@ -1269,14 +1269,14 @@ while (leak_inv rho{1} t0h{1} leakage{1} leak{2} /\
      by smt().
    + by move => _ _ _ r _ Hdom; smt().
  sp 3 0.
- seq 0 6 : (#pre /\
+ seq 0 7 : (#pre /\
      lifts_wpolykvec (kvec_unflatten256 w0{2}) = w0{1} /\
      lifts_wpolykvec (kvec_unflatten256 w1{2}) = w1{1} /\
      wpolykvec_srng (kvec_unflatten256 w0{2}) gamma2 gamma2 /\
      wpolykvec_urng (kvec_unflatten256 w1{2}) ((q-1) %/ (2*gamma2))).
-   seq 0 2 : (#pre /\ mask_as_ntt{2} = mask{2}).
+   seq 0 3 : (#pre /\ mask_as_ntt{2} = mask{2}).
    + conseq (_: true ==> mask_as_ntt{2} = mask{2}); 1: smt().
-     sp 0 1.
+     sp 0 2.
      while{2} (0 <= j{2} <= lpolys_bytes /\ j{2} %% 32 = 0 /\
                (forall i, 0 <= i < j{2} %/ 4 => mask_as_ntt{2}.[i] = mask{2}.[i]))
               (lpolys_bytes - j{2}).
