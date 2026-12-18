@@ -108,7 +108,7 @@ namespace signature {
 
     #[safety =
        { requires = is_arr_init(commitment_hash,0,COMMITMENT_HASH_SIZE)
-                 && is_arr_init(signer_response,0,4 * (COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL))
+                 && is_arr_init(z_encoded,0,GAMMA1_ENCODED_SIZE)
                  && is_arr_init(hint_bits,0,32 * ROWS_IN_MATRIX_A)
        , ensures = is_arr_init(signature,0,SIGNATURE_SIZE)
        }
@@ -117,7 +117,7 @@ namespace signature {
     fn __encode(
         reg ptr u8[SIGNATURE_SIZE] signature,
         reg ptr u8[COMMITMENT_HASH_SIZE] commitment_hash,
-        reg ptr u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] signer_response,
+        reg ptr u8[GAMMA1_ENCODED_SIZE] z_encoded,
         reg ptr u8[ROWS_IN_MATRIX_A * 32] hint_bits
     ) -> reg ptr u8[SIGNATURE_SIZE]
     {
@@ -131,8 +131,13 @@ namespace signature {
             i += 16;
         }
 
-        signature[START_OF_GAMMA1 : GAMMA1_ENCODED_SIZE] = 
-           gamma1::__encode(signature[START_OF_GAMMA1 : GAMMA1_ENCODED_SIZE], signer_response);
+        // z, already encoded
+        i = 0;
+        while (i < GAMMA1_ENCODED_SIZE) {
+            bytes = z_encoded.[:u128 i];
+            signature.[:u128 START_OF_GAMMA1 + i] = bytes;
+            i += 16;
+        }
 
         signature = __encode_hint(signature, hint_bits);
 

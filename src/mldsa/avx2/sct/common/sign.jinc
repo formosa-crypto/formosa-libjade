@@ -3,7 +3,7 @@
 // Function hierarchy (mirrors mldsa-native):
 //   __sign_internal                      ← outer rejection-sampling loop
 //     derive_seed_for_mask               ← H(K || rnd || μ)
-//     __compute_z_and_check_norm         ← mld_compute_pack_z: z = y + c*s1, norm check
+//     __compute_z_and_check_norm         ← mld_compute_pack_z: z = y + c*s1, norm check, encoding
 //     __apply_cs2_and_check_norm         ← w0_minus_cs2[i] = w0[i] - c*s2[i], norm check
 //     __apply_ct0_and_check_norm         ← w0_minus_cs2_plus_ct0[i] = w0_minus_cs2[i] + c*t0[i], norm check
 //     __make_hint_vector                 ← make_hint for all rows, as bits, check total hint count
@@ -109,15 +109,17 @@ inline fn __compute_signer_response_element(
     return signer_response_element, infinity_norm_check_result;
 }
 
-// Compute z = mask + c*s1 for each column element, check infinity norm.
-// Mirrors mld_compute_pack_z from mldsa-native.
-// Returns updated signer_response and norm check result (0 = pass, non-zero = fail).
+// Compute z = mask + c*s1 one polynomial at a time, check its infinity norm,
+// and encode it into z_encoded (the z part of the signature) as it goes.
+// Mirrors mld_compute_pack_z from mldsa-native. The polynomials after the
+// first failing one are not computed.
+// Returns the encoded z and the norm check result (0 = pass, non-zero = fail).
 #[safety =
-   { args = { s1_doubled, challenge_positions, mask, signer_response, norm_check_result_in }
+   { args = { s1_doubled, challenge_positions, mask, z_encoded, norm_check_result_in }
    , requires = is_arr_init(s1_doubled,0,4 * (COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL))
              && is_arr_init(challenge_positions,0,4 * (ONES_IN_VERIFIER_CHALLENGE + 1))
              && is_arr_init(mask,0,4 * (COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL))
-   , ensures = is_arr_init(signer_response,0,(infinity_norm_check_result == 0 ? 4 * (COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL) : 0))
+   , ensures = is_arr_init(z_encoded,0,(infinity_norm_check_result == 0 ? GAMMA1_ENCODED_SIZE : 0))
             && (norm_check_result_in == 0 || infinity_norm_check_result != 0)
    }
  ]
@@ -125,10 +127,11 @@ inline fn __compute_z_and_check_norm(
     reg ptr u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] s1_doubled,
     #[spill_to_mmx] reg ptr u32[ONES_IN_VERIFIER_CHALLENGE + 1] challenge_positions,
     reg ptr u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] mask,
-    reg ptr u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] signer_response,
+    reg ptr u8[GAMMA1_ENCODED_SIZE] z_encoded,
     reg u64 infinity_norm_check_result
-) -> reg ptr u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL], reg u64 {
-    reg ui64 base;
+) -> reg ptr u8[GAMMA1_ENCODED_SIZE], reg u64 {
+    stack u32[COEFFICIENTS_IN_POLYNOMIAL] z_polynomial;
+    reg ui64 base encoded_base;
 
     base = 0;
     while {
@@ -138,16 +141,25 @@ inline fn __compute_z_and_check_norm(
             base = COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL;
         }
     } (base < COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL) {
-        signer_response[base : COEFFICIENTS_IN_POLYNOMIAL], infinity_norm_check_result =
+        z_polynomial, infinity_norm_check_result =
             __compute_signer_response_element(
                 s1_doubled[base : COEFFICIENTS_IN_POLYNOMIAL],
                 challenge_positions,
                 mask[base : COEFFICIENTS_IN_POLYNOMIAL],
-                signer_response[base : COEFFICIENTS_IN_POLYNOMIAL]
+                z_polynomial
             );
+        // the encoded polynomial starts at base / 256 * ENCODED_GAMMA1_POLYNOMIAL_SIZE
+        // (the register of the index is recomputed: none is free for it)
+        encoded_base = base;
+        encoded_base >>= LOG_2_COEFFICIENTS_IN_POLYNOMIAL;
+        encoded_base *= ENCODED_GAMMA1_POLYNOMIAL_SIZE;
+        z_encoded[encoded_base : ENCODED_GAMMA1_POLYNOMIAL_SIZE] =
+            gamma1::__encode_polynomial(
+                z_encoded[encoded_base : ENCODED_GAMMA1_POLYNOMIAL_SIZE],
+                z_polynomial);
         base = base + COEFFICIENTS_IN_POLYNOMIAL;
     }
-    return signer_response, infinity_norm_check_result;
+    return z_encoded, infinity_norm_check_result;
 }
 
 // For each row i: compute cs2_i = c * s2_i, write w0_minus_cs2[i] = w0[i] - cs2_i,
@@ -373,7 +385,8 @@ fn __sign_internal(
     reg u16 domain_separator_for_mask;
     stack u8[64] seed_for_mask;
 
-    stack u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] signer_response;
+    // z, encoded polynomial by polynomial as it passes its test
+    stack u8[GAMMA1_ENCODED_SIZE] z_encoded;
 
     // the hint, one bit per coefficient
     stack u8[ROWS_IN_MATRIX_A * 32] hint_bits;
@@ -540,8 +553,8 @@ fn __sign_internal(
         infinity_norm_check_result = 0;
 
         // b1: compute z = mask + c*s1, reject if z reveals the secret (mirrors mld_compute_pack_z).
-        signer_response, infinity_norm_check_result =
-            __compute_z_and_check_norm(s1_doubled, challenge_positions, mask, signer_response, infinity_norm_check_result);
+        z_encoded, infinity_norm_check_result =
+            __compute_z_and_check_norm(s1_doubled, challenge_positions, mask, z_encoded, infinity_norm_check_result);
 
         // b2: compute w0_minus_cs2[i] = w0[i] - c*s2[i] for each row, check norm
         // (only once z passed).
@@ -604,8 +617,8 @@ fn __sign_internal(
     if (last_norm_check_result == 0) {
         () = #declassify(hint_bits);
         () = #declassify(commitment_hash);
-        () = #declassify(signer_response);
-        signature = signature::__encode(signature, commitment_hash, signer_response, hint_bits);
+        () = #declassify(z_encoded);
+        signature = signature::__encode(signature, commitment_hash, z_encoded, hint_bits);
     } else {
         signature = signature::__zero(signature);
     }
