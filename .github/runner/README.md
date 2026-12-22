@@ -275,6 +275,15 @@ runner are built to contain that:
 - **No forged reuse.** A run reuses the results of an earlier run on the same
   tree through marker artifacts; only the markers of runs on this repo's own
   branches count, since a fork's PR can upload an artifact of any name.
+- **The event is allowed by a policy of the repository.** GitHub's default
+  Actions policy blocks `pull_request_target` in public repositories (since
+  2026-12-02; a blocked run ends in `startup_failure` before any job). The
+  repository's Actions policy "pull_request_target of the fork gate"
+  (Settings, Actions, Policies) allows the events push, pull_request,
+  pull_request_target and workflow_dispatch for bench.yml, checks.yml,
+  proofs.yml and safe-to-test.yml, and nothing else. A new workflow that
+  uses `pull_request_target` must be added to it, and a new event used by
+  one of these four too.
 - **Nothing persists but the store.** One fresh container per job, and the
   PAT dropped before the agent starts: a job leaves nothing to the next one
   in the runner. The host's Nix store is mounted read-only and written only
