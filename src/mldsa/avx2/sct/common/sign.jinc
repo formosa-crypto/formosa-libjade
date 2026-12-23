@@ -6,7 +6,7 @@
 //     __compute_z_and_check_norm         ← mld_compute_pack_z: z = y + c*s1, norm check
 //     __apply_cs2_and_check_norm         ← w0_minus_cs2[i] = w0[i] - c*s2[i], norm check
 //     __apply_ct0_and_check_norm         ← w0_minus_cs2_plus_ct0[i] = w0_minus_cs2[i] + c*t0[i], norm check
-//     __make_hint_vector                 ← make_hint for all rows, check total hint count
+//     __make_hint_vector                 ← make_hint for all rows, as bits, check total hint count
 //
 // Leakage discipline (the signing procedure declassifies only what the
 // speculative constant-time checker needs; the model of the security proof,
@@ -265,33 +265,35 @@ inline fn __apply_ct0_and_check_norm(
     return w0_minus_cs2_plus_ct0, ct0_norm_check_result_row;
 }
 
-// Compute make_hint for each row using w0_minus_cs2_plus_ct0 and w1,
-// accumulate total hint bits, and check the total against MAX_ONES_IN_HINT.
-// If the total exceeds MAX_ONES_IN_HINT, sets norm check result to failure.
+// Compute make_hint for each row from w0_minus_cs2_plus_ct0 and the positions
+// of the non-zero coefficients of w1, one bit per coefficient in both the
+// input mask and the hint, accumulate the total hint weight, and check the
+// total against MAX_ONES_IN_HINT. If the total exceeds MAX_ONES_IN_HINT, sets
+// norm check result to failure.
 // Passes through any prior norm failure unchanged.
 #[safety =
-   { args = { w0_minus_cs2_plus_ct0, w1, hint, norm_check_result_in }
-   , requires = is_arr_init(w1,0,4 * (ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL))
+   { args = { w0_minus_cs2_plus_ct0, w1_nonzero, hint_bits, norm_check_result_in }
+   , requires = is_arr_init(w1_nonzero,0,32 * ROWS_IN_MATRIX_A)
              && is_arr_init(w0_minus_cs2_plus_ct0,0,(norm_check_result_in == 0 ? 4 * (ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL) : 0))
-   , ensures = is_arr_init(hint,0,(infinity_norm_check_result == 0 ? 4 * (ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL) : 0))
+   , ensures = is_arr_init(hint_bits,0,(infinity_norm_check_result == 0 ? 32 * ROWS_IN_MATRIX_A : 0))
             && (norm_check_result_in == 0 || infinity_norm_check_result != 0)
    }
  ]
 inline fn __make_hint_vector(
     reg ptr u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w0_minus_cs2_plus_ct0,
-    reg ptr u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w1,
-    reg ptr u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] hint,
+    reg ptr u8[ROWS_IN_MATRIX_A * 32] w1_nonzero,
+    reg ptr u8[ROWS_IN_MATRIX_A * 32] hint_bits,
     reg u64 infinity_norm_check_result
-) -> reg ptr u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL], reg u64 {
+) -> reg ptr u8[ROWS_IN_MATRIX_A * 32], reg u64 {
     reg ui64 total_ones_in_hint ones_in_hint;
     reg u64 hint_count_fail_64;
-    reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] hint_element;
     reg bool hint_count_exceeded;
     reg u8 hint_count_fail;
-    reg ui64 base;
+    reg ui64 base bits_base;
 
     total_ones_in_hint = 0;
     base = 0;
+    bits_base = 0;
     while {
         () = #declassify(infinity_norm_check_result);
         _ = #init_msf();
@@ -299,20 +301,19 @@ inline fn __make_hint_vector(
             base = ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL;
         }
     } (base < ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL) {
-        hint_element = hint[base : COEFFICIENTS_IN_POLYNOMIAL];
-        hint_element, ones_in_hint = polynomial::__make_hint(
-            hint_element,
+        hint_bits[bits_base : 32], ones_in_hint = polynomial::__make_hint(
+            hint_bits[bits_base : 32],
             w0_minus_cs2_plus_ct0[base : COEFFICIENTS_IN_POLYNOMIAL],
-            w1[base : COEFFICIENTS_IN_POLYNOMIAL]);
-        hint[base : COEFFICIENTS_IN_POLYNOMIAL] = hint_element;
+            w1_nonzero[bits_base : 32]);
         total_ones_in_hint += ones_in_hint;
         base = base + COEFFICIENTS_IN_POLYNOMIAL;
+        bits_base = bits_base + 32;
         hint_count_exceeded = total_ones_in_hint > MAX_ONES_IN_HINT;
         hint_count_fail = #SETcc(hint_count_exceeded);
         hint_count_fail_64 = (64u)(8u) hint_count_fail;
         infinity_norm_check_result |= hint_count_fail_64;
     }
-    return hint, infinity_norm_check_result;
+    return hint_bits, infinity_norm_check_result;
 }
 
 // Maximum value of domain_separator_for_mask before a __mask call.
@@ -367,9 +368,14 @@ fn __sign_internal(
 
     stack u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] signer_response;
 
-    stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] hint;
+    // the hint, one bit per coefficient
+    stack u8[ROWS_IN_MATRIX_A * 32] hint_bits;
 
-    stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w1;
+    // one polynomial of w1 at a time, encoded into the commitment as soon as
+    // it is decomposed; the hint only needs the positions of its non-zero
+    // coefficients, one bit per coefficient
+    stack u32[COEFFICIENTS_IN_POLYNOMIAL] w1_polynomial;
+    stack u8[ROWS_IN_MATRIX_A * 32] w1_nonzero;
     stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w0_minus_cs2;
     stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w0_minus_cs2_plus_ct0;
     stack u8[ENCODED_COMMITMENT_SIZE] commitment_encoded;
@@ -486,10 +492,20 @@ fn __sign_internal(
         w = column_vector::invert_ntt_montgomery(w);
 
         // decompose brings the (-q, q) representative to [0, q) itself; w
-        // holds the low parts from here on
-        w, w1 = column_vector::__decompose(w);
-
-        commitment_encoded = commitment::__encode(w1);
+        // holds the low parts from here on. The high parts are encoded into
+        // the commitment one polynomial at a time, and only the positions
+        // of their non-zero coefficients are kept, for the hint.
+        for i = 0 to ROWS_IN_MATRIX_A {
+            w[i * COEFFICIENTS_IN_POLYNOMIAL : COEFFICIENTS_IN_POLYNOMIAL], w1_polynomial =
+                polynomial::decompose(
+                    w[i * COEFFICIENTS_IN_POLYNOMIAL : COEFFICIENTS_IN_POLYNOMIAL],
+                    w1_polynomial);
+            commitment_encoded[i * ENCODED_COMMITMENT_POLYNOMIAL_SIZE : ENCODED_COMMITMENT_POLYNOMIAL_SIZE] =
+                commitment::__encode_polynomial(
+                    commitment_encoded[i * ENCODED_COMMITMENT_POLYNOMIAL_SIZE : ENCODED_COMMITMENT_POLYNOMIAL_SIZE],
+                    w1_polynomial);
+            w1_nonzero[i * 32 : 32] = polynomial::__nonzero_mask(w1_nonzero[i * 32 : 32], w1_polynomial);
+        }
 
         () = #spill(domain_separator_for_mask);
         commitment_hash = __derive_commitment_hash(commitment_hash, message_representative, commitment_encoded);
@@ -526,8 +542,8 @@ fn __sign_internal(
         // and c*t0 passed: the hint is computed only on the range of
         // w0 - c*s2 + c*t0 that the norm tests establish).
         w0_minus_cs2_plus_ct0 = w0_minus_cs2_plus_ct0;
-        hint, infinity_norm_check_result =
-            __make_hint_vector(w0_minus_cs2_plus_ct0, w1, hint, infinity_norm_check_result);
+        hint_bits, infinity_norm_check_result =
+            __make_hint_vector(w0_minus_cs2_plus_ct0, w1_nonzero, hint_bits, infinity_norm_check_result);
 
         // Branchless loop-exit flag: pass (0) → exit (1), fail (1) → continue (0).
         // infinity_norm_check_result is always 0 or 1 (SETcc values ORed together).
@@ -563,9 +579,9 @@ fn __sign_internal(
     // declassified in the loop; z and h are the output, and the encoded
     // signature is a function of the three.
     if (last_norm_check_result == 0) {
-        () = #declassify(hint);
+        () = #declassify(hint_bits);
         () = #declassify(signer_response);
-        signature = signature::__encode(signature, commitment_hash, signer_response, hint);
+        signature = signature::__encode(signature, commitment_hash, signer_response, hint_bits);
         () = #declassify(signature);
     } else {
         signature = signature::__zero(signature);

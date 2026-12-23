@@ -1,25 +1,65 @@
 namespace polynomial {
+    // bit j of a byte of a mask selects lane j of eight 32-bit lanes
+    u256 LANE_BITS = (8u32)[1, 2, 4, 8, 16, 32, 64, 128];
+
+    // The non-zero coefficients of a polynomial, one bit per coefficient:
+    // bit j of byte i is set when coefficient 8 * i + j is not zero.
+    #[safety =
+       { requires = is_arr_init(polynomial,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
+       , ensures = is_arr_init(mask,0,32)
+       }
+     ]
+    inline
+    fn __nonzero_mask(
+        reg ptr u8[32] mask,
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] polynomial
+    ) -> reg ptr u8[32]
+    {
+        reg u256 coefficients zeros equal_to_zero;
+        reg u64 nonzero;
+        reg ui64 i offset;
+
+        zeros = #set0_256();
+        i = 0;
+        offset = 0;
+        while (i < 32) {
+            coefficients = polynomial.[:u256 offset];
+            equal_to_zero = #VPCMPEQ_8u32(coefficients, zeros);
+            nonzero = __lane_signs(equal_to_zero);
+            nonzero ^= 0xFF;
+            mask[i] = (8u) nonzero;
+            i += 1;
+            offset += 32;
+        }
+
+        return mask;
+    }
+
+    // The hint of a polynomial, one bit per coefficient (bit j of byte i for
+    // coefficient 8 * i + j), from the low parts and the positions of the
+    // non-zero high parts (a mask of the same shape), with its weight.
     #[safety =
        { requires = is_arr_init(low_coefficients,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
-                 && is_arr_init(high_coefficients,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
-       , ensures = is_arr_init(hints,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
+                 && is_arr_init(high_nonzero,0,32)
+       , ensures = is_arr_init(hints,0,32)
                 && weight <= COEFFICIENTS_IN_POLYNOMIAL
        }
      ]
     inline
     fn __make_hint(
-        #[spill_to_mmx] reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] hints,
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] low_coefficients high_coefficients
-    ) -> reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL], reg ui64
+        #[spill_to_mmx] reg ptr u8[32] hints,
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] low_coefficients,
+        reg ptr u8[32] high_nonzero
+    ) -> reg ptr u8[32], reg ui64
     {
         reg u256 hint_block;
         reg u256 low abs_low high;
-        reg u256 gamma2 minus_gamma2;
+        reg u256 gamma2 minus_gamma2 lane_bits;
         reg u256 low_out_of_bounds;
         reg u256 low_equals_minus_gamma2_and_high_is_nonzero;
 
-        reg ui64 offset;
-        reg u64 temp;
+        reg ui64 offset i;
+        reg u64 temp bits;
         reg u32 signs;
         reg u64 num_hints;
         reg ui64 weight;
@@ -32,27 +72,34 @@ namespace polynomial {
         minus_gamma2 = (256u)#VMOV_64(temp);
         minus_gamma2 = #VPBROADCAST_8u32(minus_gamma2);
 
+        lane_bits = LANE_BITS;
+
         weight = 0;
         offset = 0;
+        i = 0;
         while (offset < BYTES_PER_UNCOMPRESSED_POLYNOMIAL) {
             low = low_coefficients.[:u256 offset];
-            high = high_coefficients.[:u256 offset];
+
+            // the byte of the mask spread over the lanes: all ones where the
+            // high part is not zero
+            temp = (64u) high_nonzero[i];
+            high = (256u)#VMOV_64(temp);
+            high = #VPBROADCAST_8u32(high);
+            high = #VPAND_256(high, lane_bits);
+            high = #VPCMPEQ_8u32(high, lane_bits);
 
             abs_low = #VPABS_8u32(low);
             low_out_of_bounds = #VPCMPGT_8u32(abs_low, gamma2);
 
             low_equals_minus_gamma2_and_high_is_nonzero = #VPCMPEQ_8u32(low, minus_gamma2);
             low_equals_minus_gamma2_and_high_is_nonzero =
-                #VPSIGN_8u32(
-                    low_equals_minus_gamma2_and_high_is_nonzero,
-                    high);
+                #VPAND_256(low_equals_minus_gamma2_and_high_is_nonzero, high);
 
             hint_block = #VPOR_256(
                 low_out_of_bounds,
                 low_equals_minus_gamma2_and_high_is_nonzero
             );
 
-            // TODO: We could also handle serializing the hint here.
             // The hint bits stay secret: only the weight test of the caller is
             // declassified (the hint itself is public only once it is part of
             // an accepted signature). The count uses DOIT instructions only:
@@ -64,11 +111,12 @@ namespace polynomial {
             signs *= 0x11111111;
             signs >>= 28;
             num_hints = (64u)signs;
-
-            hint_block = #VPSRL_8u32(hint_block, 31);
-            hints.[:u256 offset] = hint_block;
             weight += (64ui)num_hints;
 
+            bits = __lane_signs(hint_block);
+            hints[i] = (8u) bits;
+
+            i += 1;
             offset += 32;
         }
 
