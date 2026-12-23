@@ -14,14 +14,13 @@ namespace polynomial {
     };
     #[safety =
        { requires = is_arr_init(polynomial,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
-       , ensures = is_arr_init(lows,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
+       , ensures = is_arr_init(polynomial,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
                 && is_arr_init(highs,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
        }
      ]
     fn decompose_gamma2_32 (
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] lows,
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] highs,
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] polynomial
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] polynomial,
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] highs
     ) -> reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL],
          reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL]
     {
@@ -74,13 +73,13 @@ namespace polynomial {
             comparisons = #VPAND_256(comparisons, modulus);
             lower = #VPSUB_8u32(lower, comparisons);
 
-            lows.[:u256 offset] = lower;
+            polynomial.[:u256 offset] = lower;
             highs.[:u256 offset] = upper;
 
             offset += 32;
         }
 
-        return lows, highs;
+        return polynomial, highs;
     }
 
     fn use_hints_gamma2_32(
@@ -92,7 +91,7 @@ namespace polynomial {
         reg u256 high low low_lanes_which_are_zero;
         reg u256 mask;
 
-        stack u32[COEFFICIENTS_IN_POLYNOMIAL] highs lows;
+        stack u32[COEFFICIENTS_IN_POLYNOMIAL] highs;
 
         reg ui64 offset;
 
@@ -100,11 +99,11 @@ namespace polynomial {
 
         mask = CONSTANTS_TABLE_gamma2_32[0]; // 15
 
-        lows, highs = decompose_gamma2_32(lows, highs, commitment);
+        commitment, highs = decompose_gamma2_32(commitment, highs);
 
         offset = 0;
         while (offset < BYTES_PER_UNCOMPRESSED_POLYNOMIAL) {
-            low = lows.[:u256 offset];
+            low = commitment.[:u256 offset];
             hints = hint_polynomial.[:u256 offset];
 
             low_lanes_which_are_zero = #VPCMPEQ_8u32(low, zeros);
@@ -134,14 +133,13 @@ namespace polynomial {
     };
     #[safety =
        { requires = is_arr_init(polynomial,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
-       , ensures = is_arr_init(lows,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
+       , ensures = is_arr_init(polynomial,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
                 && is_arr_init(highs,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
        }
      ]
     fn decompose_gamma2_88 (
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] lows,
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] highs,
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] polynomial
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] polynomial,
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] highs
     ) -> reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL],
          reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL]
     {
@@ -197,13 +195,13 @@ namespace polynomial {
             coefficients = #VPAND_256(coefficients, modulus);
             lower = #VPSUB_8u32(lower, coefficients);
 
-            lows.[:u256 offset] = lower;
+            polynomial.[:u256 offset] = lower;
             highs.[:u256 offset] = upper;
 
             offset += 32;
         }
 
-        return lows, highs;
+        return polynomial, highs;
     }
 
     fn use_hints_gamma2_88(
@@ -215,7 +213,7 @@ namespace polynomial {
         reg u256 high low t;
         reg u256 max;
 
-        stack u32[COEFFICIENTS_IN_POLYNOMIAL] highs lows;
+        stack u32[COEFFICIENTS_IN_POLYNOMIAL] highs;
 
         reg ui64 offset;
 
@@ -223,11 +221,11 @@ namespace polynomial {
 
         zeros = #set0_256();
 
-        lows, highs = decompose_gamma2_88(lows, highs, commitment);
+        commitment, highs = decompose_gamma2_88(commitment, highs);
 
         offset = 0;
         while (offset < BYTES_PER_UNCOMPRESSED_POLYNOMIAL) {
-            low = lows.[:u256 offset];
+            low = commitment.[:u256 offset];
             high = highs.[:u256 offset];
             hints = hint_polynomial.[:u256 offset];
 
@@ -260,27 +258,27 @@ namespace polynomial {
     // or gamma2 = (q - 1) / 88 (ML-DSA-44)
 
     // Decompose a polynomial whose coefficients are representatives in
-    // (-q, q): the pass first adds the modulus to the negative ones.
+    // (-q, q): the pass first adds the modulus to the negative ones. The low
+    // parts replace the coefficients, the high parts go to the second array.
     #[safety =
        { requires = is_arr_init(polynomial,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
-       , ensures = is_arr_init(lows,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
+       , ensures = is_arr_init(polynomial,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
                 && is_arr_init(highs,0,4 * COEFFICIENTS_IN_POLYNOMIAL)
        }
      ]
     inline
     fn decompose(
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] lows,
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] highs,
-        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] polynomial
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] polynomial,
+        reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] highs
     ) -> reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL],
          reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL]
     {
         if (GAMMA2 == (MODULUS - 1) / 88) {
-            lows, highs = decompose_gamma2_88(lows, highs, polynomial);
+            polynomial, highs = decompose_gamma2_88(polynomial, highs);
         } else {
-            lows, highs = decompose_gamma2_32(lows, highs, polynomial);
+            polynomial, highs = decompose_gamma2_32(polynomial, highs);
         }
-        return lows, highs;
+        return polynomial, highs;
     }
 
     inline
