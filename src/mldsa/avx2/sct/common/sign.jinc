@@ -212,7 +212,7 @@ param int CT0_NORM_BOUND =
 // It declassifies nothing: the flag of the c*t0 test enters the flag
 // declassified by the hint test.
 #[safety =
-   { requires = is_arr_init(t0_doubled,0,4 * (ROWS_IN_MATRIX_A * 2 * COEFFICIENTS_IN_POLYNOMIAL))
+   { requires = is_arr_init(t0_doubled,0,4 * (ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL))
              && is_arr_init(challenge_positions,0,4 * (ONES_IN_VERIFIER_CHALLENGE + 1))
              && is_arr_init(w0_minus_cs2,0,(infinity_norm_check_result == 0 ? 4 * (ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL) : 0))
    , ensures = is_arr_init(w0_minus_cs2_plus_ct0,0,(infinity_norm_check_result == 0 ? 4 * (ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL) : 0))
@@ -221,7 +221,7 @@ param int CT0_NORM_BOUND =
 inline fn __apply_ct0_and_check_norm(
     reg ptr u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w0_minus_cs2_plus_ct0,
     reg ptr u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] w0_minus_cs2,
-    reg ptr u32[ROWS_IN_MATRIX_A * 2 * COEFFICIENTS_IN_POLYNOMIAL] t0_doubled,
+    reg ptr u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] t0_doubled,
     #[spill_to_mmx] reg ptr u32[ONES_IN_VERIFIER_CHALLENGE + 1] challenge_positions,
     reg u64 infinity_norm_check_result
 ) -> reg ptr u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL], reg u64 {
@@ -242,9 +242,9 @@ inline fn __apply_ct0_and_check_norm(
         // product (public values, but loaded from memory); the pass that
         // follows has loops of its own and does not keep it.
         ms = #init_msf();
-        ct0, ms = polynomial::__sparse_multiply_32(
+        ct0, ms = polynomial::__sparse_multiply_16_32(
                     ct0,
-                    t0_doubled[base * 2 : 2 * COEFFICIENTS_IN_POLYNOMIAL],
+                    t0_doubled[base : COEFFICIENTS_IN_POLYNOMIAL],
                     challenge_positions,
                     ms);
         // w0_minus_cs2_plus_ct0[i] = w0_minus_cs2[i] + reduce32(ct0), with the
@@ -356,7 +356,7 @@ fn __sign_internal(
     // (16-bit lanes, held in u32 arrays indexed like the polynomials)
     stack u32[COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] s1_doubled;
     stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] s2_doubled;
-    stack u32[ROWS_IN_MATRIX_A * 2 * COEFFICIENTS_IN_POLYNOMIAL] t0_doubled;
+    stack u32[ROWS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] t0_doubled;
     stack u32[ONES_IN_VERIFIER_CHALLENGE + 1] challenge_positions;
 
     stack u32[ROWS_IN_MATRIX_A * COLUMNS_IN_MATRIX_A * COEFFICIENTS_IN_POLYNOMIAL] matrix_A;
@@ -444,9 +444,9 @@ fn __sign_internal(
             polynomial::__double_16(
                 s2_doubled[i * COEFFICIENTS_IN_POLYNOMIAL : COEFFICIENTS_IN_POLYNOMIAL],
                 s2[i * COEFFICIENTS_IN_POLYNOMIAL : COEFFICIENTS_IN_POLYNOMIAL]);
-        t0_doubled[i * 2 * COEFFICIENTS_IN_POLYNOMIAL : 2 * COEFFICIENTS_IN_POLYNOMIAL] =
-            polynomial::__double_32(
-                t0_doubled[i * 2 * COEFFICIENTS_IN_POLYNOMIAL : 2 * COEFFICIENTS_IN_POLYNOMIAL],
+        t0_doubled[i * COEFFICIENTS_IN_POLYNOMIAL : COEFFICIENTS_IN_POLYNOMIAL] =
+            polynomial::__double_16(
+                t0_doubled[i * COEFFICIENTS_IN_POLYNOMIAL : COEFFICIENTS_IN_POLYNOMIAL],
                 t0[i * COEFFICIENTS_IN_POLYNOMIAL : COEFFICIENTS_IN_POLYNOMIAL]);
     }
 
