@@ -1643,7 +1643,7 @@ equiv veceq_poly_frommont:
   Mvec.poly_frommont ~M._poly_frommont: ={rp} ==> ={res}.
 proof.
   proc.
-  while(={rp, i, qx16, qinvx16, dmontx16} /\ aux{1} = inc{2}).
+  while(={rp, i, qx16, qinvx16, dmontx16} /\ aux{1} = 256 %/ 16).
   inline *.
   wp. skip. auto => />.
   wp. skip. auto => />.

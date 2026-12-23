@@ -175,15 +175,10 @@ axiom check_z_shift (v : vector) :
 op check_hw (h : hint_t list) = check_hint h = None.
 
 (* Declassification of a challenge and of t0 *)
-op c_leak (c : Rq) : leakage = [List (map Int (ofRq c))].
+op c_leak (c : Rq) : leakage = ints_leak (ofRq c).
 
 op t0_leak (t0 : vector) : leakage =
-  [List (map (fun p => List (map Int (ofRq p))) (tolist t0))].
-
-(* Declassification of the candidates read by ExpandA for one entry of the
-   matrix (the integers of the 3-byte chunks, top bit dropped, accepted or
-   rejected) *)
-op cands_leak (vs : int list) : leakage = [List (map Int vs)].
+  [List (map (fun p => ints_decl (ofRq p)) (tolist t0))].
 
 type M.       (* messages      *)
 type seed.    (* rho           *)
@@ -198,7 +193,7 @@ op ct_dec : int list -> ctilde.
 axiom ct_encK : cancel ct_enc ct_dec.
 
 (* Declassification of [c~] *)
-op ct_leak (ct : ctilde) : leakage = [List (map Int (ct_enc ct))].
+op ct_leak (ct : ctilde) : leakage = ints_leak (ct_enc ct).
 
 (* Encoding of the seed [rho] as a list of integers (FIPS 204: its bytes),
    with a left inverse, and its declassification ([rho] is part of the
@@ -207,7 +202,7 @@ op rho_enc : seed -> int list.
 op rho_dec : int list -> seed.
 axiom rho_encK : cancel rho_enc rho_dec.
 
-op rho_leak (rho : seed) : leakage = [List (map Int (rho_enc rho))].
+op rho_leak (rho : seed) : leakage = ints_leak (rho_enc rho).
 
 op [lossless full uniform] dseed : seed distr.
 
@@ -329,7 +324,7 @@ module ExpandA (X : XOF_A) = {
       while (s < l) {
         (a, vs) <@ poly((rho, r, s));
         mA <- updm mA r s a;
-        la <- lcat la (cands_leak vs);
+        la <- lcat la (ints_leak vs);
         s <- s + 1;
       }
       r <- r + 1;

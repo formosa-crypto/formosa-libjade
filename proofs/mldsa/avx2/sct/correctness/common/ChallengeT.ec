@@ -1,5 +1,5 @@
 require import AllCore List IntDiv IntMin BitEncoding.
-from Jasmin require import JModel_x86.
+from Jasmin require import JModel_x86 JLeakage.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 from CryptoSpecs require import Keccak1600_Spec.
 from JazzEC require import Array25 Array28 Array136 Array256 WArray136 WArray1024.
@@ -132,40 +132,75 @@ proof. by islossless. qed.
 hint solve 0 lossless : shake256_absorb_commitment_hash_ll.
 
 (* -------------------------------------------------------------------- *)
+(* the leakage of the code: the zeroed output, then the first k blocks   *)
+(* of the SHAKE256 stream (each squeezed block is declassified)          *)
+op chal_blocks (n : W8.t list) (k : int) : leakages =
+  Leak_arrW32 (nseq 256 W32.zero)
+  :: map (fun j => Leak_arrW8 (shake256_slice n (136 * j) 136)) (iota_ 0 k).
+
+lemma chal_blocksS (n : W8.t list) (k : int) : 0 <= k =>
+  chal_blocks n (k + 1) = chal_blocks n k ++ [Leak_arrW8 (shake256_slice n (136 * k) 136)].
+proof. by move=> ge0k; rewrite /chal_blocks iotaSr // map_rcons cats1. qed.
+
+(* the code reads the stream up to the final position of [sib_iter], so  *)
+(* it squeezes the blocks holding the bytes 0 .. that position - 1       *)
+op chal_leak (s : W8.t Array_ctilde.t) : leakages =
+  chal_blocks (to_list s)
+    (((sib_iter (BytesCT.of_list (to_list s)) tau).`3 - 1) %/ 136 + 1).
+
+(* -------------------------------------------------------------------- *)
 (* the code's position in the SHAKE256 stream: block kb is buffered,     *)
-(* the sponge has squeezed blocks 0..kb, and p = 136 * kb + off          *)
-op xof_at (n : W8.t list) (p : int) (st : W64.t Array28.t) (blk : W8.t Array136.t) (off : W64.t) =
+(* the sponge has squeezed blocks 0..kb, and p = 136 * kb + off; the     *)
+(* leakage lk holds the zeroed output and the blocks 0..kb               *)
+op xof_at (n : W8.t list) (p : int) (st : W64.t Array28.t) (blk : W8.t Array136.t) (off : W64.t)
+          (lk : leakages) =
   exists kb, 0 <= kb
     /\ lanes_of st \sha3one mk_read (136 * (kb + 1)) n
     /\ Array136.to_list blk = shake256_slice n (136 * kb) 136
-    /\ to_uint off <= 136 /\ p = 136 * kb + to_uint off.
+    /\ to_uint off <= 136 /\ p = 136 * kb + to_uint off
+    /\ lk = chal_blocks n (kb + 1).
+
+(* after a byte read the offset is positive: the leakage is then a      *)
+(* function of the position                                              *)
+op xof_rd (n : W8.t list) (p : int) (st : W64.t Array28.t) (blk : W8.t Array136.t) (off : W64.t)
+          (lk : leakages) =
+  xof_at n p st blk off lk /\ 0 < to_uint off.
+
+lemma xof_rd_leak (n : W8.t list) (p : int) st blk (off : W64.t) lk :
+  xof_rd n p st blk off lk => lk = chal_blocks n ((p - 1) %/ 136 + 1).
+proof.
+move=> [[kb [h0 [_ [_ [hle [hp ->]]]]]] hpos].
+by rewrite (_ : (p - 1) %/ 136 = kb) // hp; smt().
+qed.
 
 (* reading the buffered byte at a position below the block end           *)
-lemma xof_read (s : W8.t Array_ctilde.t) (p : int) st blk (off : W64.t) :
-  xof_at (to_list s) p st blk off => to_uint off < 136 =>
+lemma xof_read (s : W8.t Array_ctilde.t) (p : int) st blk (off : W64.t) lk :
+  xof_at (to_list s) p st blk off lk => to_uint off < 136 =>
      to_uint (zeroextu64 blk.[to_uint off]) = sib_byte (BytesCT.of_list (to_list s)) p
-  /\ xof_at (to_list s) (p + 1) st blk (off + W64.one).
+  /\ xof_rd (to_list s) (p + 1) st blk (off + W64.one) lk.
 proof.
-move=> [kb [ge0kb [hst [hblk [hle ->]]]]] hlt.
+move=> [kb [ge0kb [hst [hblk [hle [-> hlk]]]]]] hlt.
 have h1 : to_uint (off + W64.one) = to_uint off + 1 by rewrite to_uintD_small /= /#.
 split.
 - rewrite /zeroextu64 W64.of_uintK sib_byteE.
   have := blk_byteE _ _ kb (to_uint off) hblk _; 1: smt(W64.to_uint_cmp).
   move=> <-; have /= hb := W8.to_uint_cmp blk.[to_uint off]; rewrite pmod_small //; split; smt().
-by exists kb; rewrite h1 hst hblk /= /#.
+rewrite /xof_rd h1; split; 2: smt(W64.to_uint_cmp).
+by exists kb; rewrite hst hblk hlk /= /#.
 qed.
 
 (* refilling at the block end squeezes the next block                   *)
-lemma squeeze_refillP (n : W8.t list) (p : int) :
+lemma squeeze_refillP (n : W8.t list) (p : int) (lk : leakages) :
   hoare[ M.shake256_squeezeblock :
      exists kb, 0 <= kb /\ lanes_of st \sha3one mk_read (136 * (kb + 1)) n
-                /\ p = 136 * (kb + 1)
-     ==> xof_at n p res.`1 res.`2 W64.zero ].
+                /\ p = 136 * (kb + 1) /\ lk = chal_blocks n (kb + 1)
+     ==> xof_at n p res.`1 res.`2 W64.zero (lk ++ [Leak_arrW8 (Array136.to_list res.`2)]) ].
 proof.
 elim* => kb.
 conseq (shake256_squeezeblockP n (kb + 1)).
 - by move=> &hr [h0 [hs _]]; split => // /#.
-move=> &hr [h0 [hs hp]] r [hr1 hr2]; exists (kb + 1); rewrite hr1 hr2 /= hp /#.
+move=> &hr [h0 [hs [hp hlk]]] r [hr1 hr2]; exists (kb + 1); rewrite hr1 hr2 /= hp.
+by rewrite hlk -chal_blocksS 1:/#; smt().
 qed.
 
 (* the part of the loop state that a byte read leaves alone              *)
@@ -179,27 +214,27 @@ op ch_frame (ct : BytesCT.t) (i0 : int) (i signs : W64.t) (out : W32.t Array256.
 (* -------------------------------------------------------------------- *)
 lemma sample____challengeP (s : W8.t Array_ctilde.t) :
   phoare [ M.sample____challenge : seed = s ==>
-     lifts_wpoly res = (sampleInBall (BytesCT.of_list (to_list s))).`1
-  /\ wpoly_srng 1 1 res ] = 1%r.
+     lifts_wpoly res.`2 = (sampleInBall (BytesCT.of_list (to_list s))).`1
+  /\ wpoly_srng 1 1 res.`2 /\ res.`1 = chal_leak s ] = 1%r.
 proof.
 pose n := to_list s; pose ct := BytesCT.of_list n.
 have hok := sib_terminates ct.
 have ht := tau_bound.
 proc.
 (* zeroing, absorb, first block, sign bits *)
-seq 12 : (true) 1%r 1%r 0%r 0%r
+seq 15 : (true) 1%r 1%r 0%r 0%r
   (to_uint i = 256 - tau /\ condition_loop = (i \ult W64.of_int 256)
-   /\ xof_at n (sib_iter ct 0).`3 state xof_block xof_offset
+   /\ xof_rd n (sib_iter ct 0).`3 state xof_block xof_offset leak
    /\ (forall b, 0 <= b < 64 => signs.[b] = (sib_signs ct).[b])
    /\ lifts_wpoly output_challenge = (sib_iter ct 0).`1 /\ wpoly_srng 1 1 output_challenge).
-- seq 5 : (seed = s /\ forall k, 0 <= k < 256 => output_challenge.[k] = W32.zero).
-  + while (seed = s /\ 0 <= to_uint i <= 1024 /\ 32 %| to_uint i /\ zeros_256 = set0_256
+- seq 6 : (seed = s /\ leak = [] /\ forall k, 0 <= k < 256 => output_challenge.[k] = W32.zero).
+  + while (seed = s /\ leak = [] /\ 0 <= to_uint i <= 1024 /\ 32 %| to_uint i /\ zeros_256 = set0_256
            /\ forall k, 0 <= k < to_uint i %/ 4 => output_challenge.[k] = W32.zero).
-    * auto=> &hr [#] hs ge0 le1024 hdvd hz0 hz hlt /=.
+    * auto=> &hr [#] hs hl0 ge0 le1024 hdvd hz0 hz hlt /=.
       have hlt' : to_uint i{hr} < 1024 by move: hlt; rewrite W64.ultE of_uintK /=.
       have hle : to_uint i{hr} <= 992 by move: hdvd hlt' => /dvdzP [q ->] /#.
       have hi : to_uint (i{hr} + W64.of_int 32) = to_uint i{hr} + 32 by rewrite to_uintD_small /#.
-      rewrite hi hs hz0 /=; do 2! (split; 1: smt()).
+      rewrite hi hs hl0 hz0 /=; do 2! (split; 1: smt()).
       move=> k rgk; rewrite (Avx2red.wpoly_set256_alignedE (to_uint i{hr})) 1,2:/#.
       rewrite Array256.filliE 1:/# /=.
       case: (to_uint i{hr} %/ 4 <= k < to_uint i{hr} %/ 4 + 8) => hr; last by apply hz => /#.
@@ -208,11 +243,15 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
       move=> i0 o0; rewrite W64.ultE of_uintK /= => hge [#] _ hle _ hz k rgk.
       by apply hz; smt().
   wp; ecall (shake256_squeezeblockP n 0); ecall (shake256_absorb_commitment_hashP s).
-  auto=> &hr [-> hz] st hst; split; 1: by rewrite /= -mk_absorbed_read0.
+  auto=> &hr [-> [hl0 hz]] st hst; split; 1: by rewrite /= -mk_absorbed_read0.
   move=> _ r [hr1 hr2].
   have hit0 : sib_iter ct 0 = (poly_zero, [], 8) by rewrite /sib_iter iota0.
+  have hz0 : Array256.to_list output_challenge{hr} = nseq 256 W32.zero.
+  - apply (eq_from_nth witness); 1: by rewrite Array256.size_to_list size_nseq.
+    move=> k; rewrite Array256.size_to_list => rgk.
+    by rewrite Array256.get_to_list nth_nseq // hz.
   rewrite hit0 /=; split; 1: by rewrite pmod_small; smt(tau_bound).
-  split; 1: by exists 0 => /=; rewrite hr1 hr2.
+  split; 1: by split => //; exists 0 => /=; rewrite hr1 hr2 hl0 hz0 /chal_blocks /= iota1.
   split.
   - move=> b rgb; rewrite /ct /n (sib_signsE s r.`2 b) //.
     exact (get64_bitE r.`2 b rgb).
@@ -220,7 +259,7 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
   - apply Array256.tP => k rgk; rewrite /lifts_wpoly Array256.mapiE // hz //= /poly_zero Array256.createiE //.
     by rewrite W32.to_sintE /smod /= incoeff0.
   by rewrite /wpoly_srng Array256.allP => k rgk /=; rewrite hz //= W32.to_sintE /smod.
-- wp; call shake256_squeezeblock_ll; call shake256_absorb_commitment_hash_ll.
+- wp; call shake256_squeezeblock_ll; call shake256_absorb_commitment_hash_ll; wp.
   while (0 <= to_uint i <= 1024 /\ 32 %| to_uint i) (1024 - to_uint i).
   + move=> z; auto => &hr [[[h0 hd] h1] hlt] /=.
     move: h1; rewrite W64.ultE of_uintK /= => h1.
@@ -229,7 +268,7 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
   by auto => /> i0; rewrite W64.ultE of_uintK /=; smt(W64.to_uint_cmp).
 (* the outer loop: one coefficient per iteration *)
 - while (256 - tau <= to_uint i <= 256 /\ condition_loop = (i \ult W64.of_int 256)
-    /\ xof_at n (sib_iter ct (to_uint i - (256 - tau))).`3 state xof_block xof_offset
+    /\ xof_rd n (sib_iter ct (to_uint i - (256 - tau))).`3 state xof_block xof_offset leak
     /\ (forall b, 0 <= b < 64 - (to_uint i - (256 - tau)) =>
           signs.[b] = (sib_signs ct).[to_uint i - (256 - tau) + b])
     /\ lifts_wpoly output_challenge = (sib_iter ct (to_uint i - (256 - tau))).`1
@@ -239,10 +278,11 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
     * rewrite hi (_ : 256 - tau - (256 - tau) = 0) 1:#ring hx hl hr /=.
       split; 1: smt().
       by move=> b rgb; rewrite hs.
-    move=> cl i0 o0 s0 st0 xb xo; split; 1: by move=> [#] h1 h2 -> *; rewrite W64.ultE of_uintK /= /#.
-    move=> hcl [#] h1 h2 hcl' _ _ hlo hro.
+    move=> cl i0 lk o0 s0 st0 xb xo; split; 1: by move=> [#] h1 h2 -> *; rewrite W64.ultE of_uintK /= /#.
+    move=> hcl [#] h1 h2 hcl' hxo _ hlo hro.
     have hi0 : to_uint i0 = 256 by move: hcl hcl'; rewrite W64.ultE of_uintK /= /#.
-    by rewrite hlo hro /sampleInBall hi0 (_ : 256 - (256 - tau) = tau) 1:#ring.
+    rewrite hlo hro /sampleInBall hi0 (_ : 256 - (256 - tau) = tau) 1:#ring /=.
+    by move: hxo; rewrite hi0 (_ : 256 - (256 - tau) = tau) 1:#ring => /xof_rd_leak.
   + move=> z; exlim (to_uint i) => i0.
     case @[ambient]: (256 - tau <= i0 < 256) => hi0; last first.
     * conseq (_ : false ==> _) => // &hr [hi [[[#] h1 h2 hcl _ _ _ _] hc] _].
@@ -254,22 +294,22 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
       by rewrite /p0 (_ : 256 - tau + m = i0) 1:/#.
     pose P := p0 + sib_skip ct i0 p0 + 1.
     conseq (_ : ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
-                /\ xof_at n p0 state xof_block xof_offset ==> _).
+                /\ xof_at n p0 state xof_block xof_offset leak ==> _).
     * move=> &hr [hi [[[#] h1 h2 hcl hx hs hl hr] hc] hz].
       move: hx hs hl; rewrite -hi => hx hs hl.
       split; 1: by rewrite /ch_frame; split; [smt() | split; [exact hs | split; [exact hl | exact hr]]].
-      by split; [smt() | exact hx].
+      by split; [smt() | by case: hx].
     (* the first byte read: position p0 *)
     seq 7 : (true) 1%r 1%r 0%r 0%r
       (ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
-       /\ xof_at n (p0 + 1) state xof_block xof_offset
+       /\ xof_rd n (p0 + 1) state xof_block xof_offset leak
        /\ to_uint sample_at = sib_byte ct p0
        /\ condition_resample = (i \ult sample_at)).
     * seq 3 : (ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
-               /\ xof_at n p0 state xof_block xof_offset /\ to_uint xof_offset < 136).
+               /\ xof_at n p0 state xof_block xof_offset leak /\ to_uint xof_offset < 136).
       - seq 2 : (#pre /\ condition_refill = (W64.of_int 136 \ule xof_offset)); 1: by auto.
         if.
-        + wp; call (squeeze_refillP n p0).
+        + wp; ecall (squeeze_refillP n p0 leak).
           skip => &hr [[[hf [hz hx]] hcr] hc]; case: hx => kb [h0 [hst [hb [hle hp]]]].
           have ho : to_uint xof_offset{hr} = 136 by move: hc; rewrite hcr W64.uleE /= /#.
           split; 1: by exists kb; rewrite hst /= h0 /= hp ho /#.
@@ -278,32 +318,32 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
         move: hc; rewrite hcr W64.uleE /= -ltzNge => hc.
         by case: hx => kb [_ [_ [_ [hle _]]]]; smt().
       auto => &hr [hf [hz [hx hlt]]].
-      have [hb hx'] := xof_read s p0 _ _ _ hx hlt.
+      have [hb hx'] := xof_read s p0 _ _ _ _ hx hlt.
       by rewrite /SLH64.protect_64 /= hf hz hx' hb.
     * by islossless.
     * (* the rejection loop: it stops at position P *)
       seq 1 : (ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
-               /\ xof_at n P state xof_block xof_offset
+               /\ xof_rd n P state xof_block xof_offset leak
                /\ to_uint sample_at = sib_byte ct (P - 1)) 1%r 1%r 0%r 0%r.
       - by conseq (: _ ==> true).
       - while (ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
                /\ condition_resample = (i \ult sample_at)
-               /\ exists p, p0 < p <= P /\ xof_at n p state xof_block xof_offset
+               /\ exists p, p0 < p <= P /\ xof_rd n p state xof_block xof_offset leak
                     /\ to_uint sample_at = sib_byte ct (p - 1)
                     /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t))
-              (P - argmax idfun (fun p => p <= P /\ (p0 < p /\ xof_at n p state xof_block xof_offset
+              (P - argmax idfun (fun p => p <= P /\ (p0 < p /\ xof_rd n p state xof_block xof_offset leak
                     /\ to_uint sample_at = sib_byte ct (p - 1)
                     /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t)))); last first.
         + skip => &hr [hf [hz [hx [hb hc]]]]; split.
           * rewrite hf hz hc /=; exists (p0 + 1); rewrite hx /= hb; smt().
-          move=> cr sa st0 xb xo; split.
+          move=> cr lk sa st0 xb xo; split.
           * move=> [hf' [hz' [-> [p [rgp [hxp [hbp hmp]]]]]]] hv.
-            have ge0p : 0 <= p by case: hxp => kb [h0 [_ [_ [_ ->]]]]; smt(W64.to_uint_cmp).
-            have := argmax_bounded (fun p => p0 < p /\ xof_at n p st0 xb xo
+            have ge0p : 0 <= p by case: hxp => [[kb [h0 [_ [_ [_ [-> _]]]]]] _]; smt(W64.to_uint_cmp).
+            have := argmax_bounded (fun p => p0 < p /\ xof_rd n p st0 xb xo lk
                       /\ to_uint sa = sib_byte ct (p - 1)
                       /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t)) P p _ _; 1,2: smt().
             move=> /= [rgm [[_ [_ [hbm _]]] _]].
-            have hmP : argmax idfun (fun p => p <= P /\ (p0 < p /\ xof_at n p st0 xb xo
+            have hmP : argmax idfun (fun p => p <= P /\ (p0 < p /\ xof_rd n p st0 xb xo lk
                       /\ to_uint sa = sib_byte ct (p - 1)
                       /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t))) = P by smt().
             move: hbm; rewrite hmP /P (_ : p0 + sib_skip ct i0 p0 + 1 - 1 = p0 + sib_skip ct i0 p0) 1:#ring => hbm.
@@ -317,14 +357,14 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
           by rewrite hf' hz' /= -hpP hxp hbp.
         (* one rejected byte: from the largest consistent position p *)
         move=> z'.
-        exlim (argmax idfun (fun p => p <= P /\ (p0 < p /\ xof_at n p state xof_block xof_offset
+        exlim (argmax idfun (fun p => p <= P /\ (p0 < p /\ xof_rd n p state xof_block xof_offset leak
                   /\ to_uint sample_at = sib_byte ct (p - 1)
                   /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t)))) => p.
         case @[ambient]: (p0 < p < P /\ z' = P - p /\ (forall t, p0 <= t < p => i0 < sib_byte ct t)) => hp; last first.
         + conseq (_ : false ==> _) => // &hr [hpa [[[hf [hz [hcr [q [rgq [hxq [hbq hmq]]]]]]] hg] hv]].
           apply: hp.
-          have ge0q : 0 <= q by case: hxq => kb [h0 [_ [_ [_ ->]]]]; smt(W64.to_uint_cmp).
-          have := argmax_bounded (fun p => p0 < p /\ xof_at n p state{hr} xof_block{hr} xof_offset{hr}
+          have ge0q : 0 <= q by case: hxq => [[kb [h0 [_ [_ [_ [-> _]]]]]] _]; smt(W64.to_uint_cmp).
+          have := argmax_bounded (fun p => p0 < p /\ xof_rd n p state{hr} xof_block{hr} xof_offset{hr} leak{hr}
                     /\ to_uint sample_at{hr} = sib_byte ct (p - 1)
                     /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t)) P q _ _; 1,2: smt().
           rewrite /= -hpa => [[rgm [[hm1 [_ [hbm hmm]]] _]]].
@@ -334,24 +374,24 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
           * by rewrite -hv -hpa.
           by move=> t rgt; case: (t = p - 1) => [->//|ne]; apply hmm => /#.
         conseq (_ : ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
-                    /\ xof_at n p state xof_block xof_offset ==> _).
+                    /\ xof_at n p state xof_block xof_offset leak ==> _).
         + move=> &hr [hpa [[[hf [hz [hcr [q [rgq [hxq [hbq hmq]]]]]]] hg] hv]].
-          have ge0q : 0 <= q by case: hxq => kb [h0 [_ [_ [_ ->]]]]; smt(W64.to_uint_cmp).
-          have := argmax_bounded (fun p => p0 < p /\ xof_at n p state{hr} xof_block{hr} xof_offset{hr}
+          have ge0q : 0 <= q by case: hxq => [[kb [h0 [_ [_ [_ [-> _]]]]]] _]; smt(W64.to_uint_cmp).
+          have := argmax_bounded (fun p => p0 < p /\ xof_rd n p state{hr} xof_block{hr} xof_offset{hr} leak{hr}
                     /\ to_uint sample_at{hr} = sib_byte ct (p - 1)
                     /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t)) P q _ _; 1,2: smt().
           rewrite /= -hpa => [[rgm [[hm1 [hxm _]] _]]].
-          by rewrite hf hz hxm.
+          by rewrite hf hz /=; case: hxm.
         seq 7 : (true) 1%r 1%r 0%r 0%r
           (ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
-           /\ xof_at n (p + 1) state xof_block xof_offset
+           /\ xof_rd n (p + 1) state xof_block xof_offset leak
            /\ to_uint sample_at = sib_byte ct p
            /\ condition_resample = (i \ult sample_at)).
         + seq 3 : (ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
-                   /\ xof_at n p state xof_block xof_offset /\ to_uint xof_offset < 136).
+                   /\ xof_at n p state xof_block xof_offset leak /\ to_uint xof_offset < 136).
           * seq 2 : (#pre /\ condition_refill = (W64.of_int 136 \ule xof_offset)); 1: by auto.
             if.
-            - wp; call (squeeze_refillP n p).
+            - wp; ecall (squeeze_refillP n p leak).
               skip => &hr [[[hf [hz hx]] hcr] hc]; case: hx => kb [h0 [hst [hb [hle hp']]]].
               have ho : to_uint xof_offset{hr} = 136 by move: hc; rewrite hcr W64.uleE /= /#.
               split; 1: by exists kb; rewrite hst /= h0 /= hp' ho /#.
@@ -360,13 +400,13 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
             move: hc; rewrite hcr W64.uleE /= -ltzNge => hc.
             by case: hx => kb [_ [_ [_ [hle _]]]]; smt().
           auto => &hr [hf [hz [hx hlt]]].
-          have [hb hx'] := xof_read s p _ _ _ hx hlt.
+          have [hb hx'] := xof_read s p _ _ _ _ hx hlt.
           by rewrite /SLH64.protect_64 /= hf hz hx' hb.
         + by islossless.
         + skip => &hr [hf [hz [hx [hb hc]]]]; split.
           * rewrite hf hz hc /=; exists (p + 1); rewrite hx hb /=; smt().
-          have ge0p : 0 <= p + 1 by case: hx => kb [h0 [_ [_ [_ ->]]]]; smt(W64.to_uint_cmp).
-          have := argmax_bounded (fun p => p0 < p /\ xof_at n p state{hr} xof_block{hr} xof_offset{hr}
+          have ge0p : 0 <= p + 1 by case: hx => [[kb [h0 [_ [_ [_ [-> _]]]]]] _]; smt(W64.to_uint_cmp).
+          have := argmax_bounded (fun p => p0 < p /\ xof_rd n p state{hr} xof_block{hr} xof_offset{hr} leak{hr}
                     /\ to_uint sample_at{hr} = sib_byte ct (p - 1)
                     /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t)) P (p + 1) _ _; 1: smt().
           * by rewrite /= hx hb /=; smt().
@@ -405,16 +445,16 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
         hoare.
         while (ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
                /\ condition_resample = (i \ult sample_at)
-               /\ exists p, p0 < p <= P /\ xof_at n p state xof_block xof_offset
+               /\ exists p, p0 < p <= P /\ xof_rd n p state xof_block xof_offset leak
                     /\ to_uint sample_at = sib_byte ct (p - 1)
                     /\ (forall t, p0 <= t < p - 1 => i0 < sib_byte ct t)).
         + conseq (_ : exists p, ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
                      /\ (p0 < p < P /\ (forall t, p0 <= t < p => i0 < sib_byte ct t))
-                     /\ xof_at n p state xof_block xof_offset ==> _).
+                     /\ xof_at n p state xof_block xof_offset leak ==> _).
           * move=> &hr [[hf [hz [hcr [p [rgp [hxp [hbp hmp]]]]]]] hg]; exists p.
             have hgp : i0 < sib_byte ct (p - 1).
             - by rewrite -hbp; move: hg; rewrite hcr W64.ultE; case: hf => -> _.
-            rewrite hf hz hxp /=; split; 2: by move=> t rgt; case: (t = p - 1) => [->//|ne]; apply hmp => /#.
+            rewrite hf hz /=; case: (hxp) => -> _ /=; split; 2: by move=> t rgt; case: (t = p - 1) => [->//|ne]; apply hmp => /#.
             split; 1: smt().
             move=> _; rewrite ltz_def; split; 2: smt().
             apply/negP => heq; move: hgp; rewrite -heq /P.
@@ -422,10 +462,10 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
           elim* => p.
           seq 3 : (ch_frame ct i0 i signs output_challenge /\ 256 - to_uint i = z
                    /\ (p0 < p < P /\ (forall t, p0 <= t < p => i0 < sib_byte ct t))
-                   /\ xof_at n p state xof_block xof_offset /\ to_uint xof_offset < 136).
+                   /\ xof_at n p state xof_block xof_offset leak /\ to_uint xof_offset < 136).
           * seq 2 : (#pre /\ condition_refill = (W64.of_int 136 \ule xof_offset)); 1: by auto.
             if.
-            - wp; call (squeeze_refillP n p).
+            - wp; ecall (squeeze_refillP n p leak).
               skip => &hr [[[hf [hz [hp hx]]] hcr] hc]; case: hx => kb [h0 [hst [hb [hle hp']]]].
               have ho : to_uint xof_offset{hr} = 136 by move: hc; rewrite hcr W64.uleE /= /#.
               split; 1: by exists kb; rewrite hst /= h0 /= hp' ho /#.
@@ -434,11 +474,11 @@ seq 12 : (true) 1%r 1%r 0%r 0%r
             move: hc; rewrite hcr W64.uleE /= -ltzNge => hc.
             by case: hx => kb [_ [_ [_ [hle _]]]]; smt().
           auto => &hr [hf [hz [[rgp hmp] [hx hlt]]]].
-          have [hb hx'] := xof_read s p _ _ _ hx hlt.
+          have [hb hx'] := xof_read s p _ _ _ _ hx hlt.
           rewrite /SLH64.protect_64 /= hf hz /=; exists (p + 1); rewrite hx' hb /=; smt().
         skip => &hr [hf [hz [hx [hb hc]]]]; split.
         + rewrite hf hz hc /=; exists (p0 + 1); rewrite hx /= hb; smt().
-        move=> cr sa st0 xb xo hnc [hf' [hz' [hcr [p [rgp [hxp [hbp hmp]]]]]]].
+        move=> cr lk sa st0 xb xo hnc [hf' [hz' [hcr [p [rgp [hxp [hbp hmp]]]]]]].
         have hpP : p = P.
         + case: (p = P) => // hne.
           have := hm0 (p - 1 - p0) _; 1: smt().
@@ -458,45 +498,48 @@ qed.
    Post also includes wpoly_srng 1 1 — sampleInBall emits a polynomial whose
    coefficients are in {-1, 0, 1} (with exactly tau nonzero entries), so the
    signed range is tight at [-1, 1]. *)
-lemma sample_challenge_correct :
+lemma sample_challenge_correct (s : W8.t Array_ctilde.t) :
     equiv [ SampleInBall(MLDSA_XOF_SIB).sample ~ M.sample____challenge :
-       arg{1} = BytesCT.of_list (to_list arg{2}.`2)
+       arg{1} = BytesCT.of_list (to_list arg{2}.`2) /\ arg{2}.`2 = s
        ==>
-       lifts_wpoly res{2} = res{1}.`1 /\
-       wpoly_srng 1 1 res{2}
+       lifts_wpoly res{2}.`2 = res{1}.`1 /\
+       wpoly_srng 1 1 res{2}.`2 /\
+       res{2}.`1 = chal_leak s
     ].
 proof.
-proc*; exlim rho{1}, seed{2} => ct s.
+proc*; exlim rho{1} => ct.
 ecall{2} (sample____challengeP s); ecall{1} (SampleInBall_correct ct).
 by auto=> />.
 qed.
 
 (* The same equivalence with the l1 bound of the spec challenge (tau nonzero
    coefficients, each +-1): what bounds ||c t0||_inf in the signing proof. *)
-lemma sample_challenge_correct_l1 :
+lemma sample_challenge_correct_l1 (s : W8.t Array_ctilde.t) :
     equiv [ SampleInBall(MLDSA_XOF_SIB).sample ~ M.sample____challenge :
-       arg{1} = BytesCT.of_list (to_list arg{2}.`2)
+       arg{1} = BytesCT.of_list (to_list arg{2}.`2) /\ arg{2}.`2 = s
        ==>
-       lifts_wpoly res{2} = res{1}.`1 /\
-       wpoly_srng 1 1 res{2} /\
+       lifts_wpoly res{2}.`2 = res{1}.`1 /\
+       wpoly_srng 1 1 res{2}.`2 /\
+       res{2}.`1 = chal_leak s /\
        l1 res{1}.`1 <= tau
     ].
 proof.
-proc*; exlim rho{1}, seed{2} => ct s.
+proc*; exlim rho{1} => ct.
 ecall{2} (sample____challengeP s); ecall{1} (SampleInBall_correct ct).
 by auto=> />; smt(sampleInBall_norm).
 qed.
 
-lemma sample_challenge_correct_l1eq :
+lemma sample_challenge_correct_l1eq (s : W8.t Array_ctilde.t) :
     equiv [ SampleInBall(MLDSA_XOF_SIB).sample ~ M.sample____challenge :
-       arg{1} = BytesCT.of_list (to_list arg{2}.`2)
+       arg{1} = BytesCT.of_list (to_list arg{2}.`2) /\ arg{2}.`2 = s
        ==>
-       lifts_wpoly res{2} = res{1}.`1 /\
-       wpoly_srng 1 1 res{2} /\
+       lifts_wpoly res{2}.`2 = res{1}.`1 /\
+       wpoly_srng 1 1 res{2}.`2 /\
+       res{2}.`1 = chal_leak s /\
        l1 res{1}.`1 = tau
     ].
 proof.
-proc*; exlim rho{1}, seed{2} => ct s.
+proc*; exlim rho{1} => ct.
 ecall{2} (sample____challengeP s); ecall{1} (SampleInBall_correct ct).
 by auto=> />; smt(sampleInBall_l1).
 qed.

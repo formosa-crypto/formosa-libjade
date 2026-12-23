@@ -11,6 +11,29 @@ the advantage against the specification is bounded by MLWE,
 SelfTargetMSIS, the Fiat-Shamir-with-aborts terms and the collision terms
 of the hash functions.
 
+The adversary receives the leakage of key generation with the public key
+(`keygen_derand_leak`: the bytes of rho and the acceptance pattern of
+ExpandS): the game is `DS2L.EUF_CMA`, whose public key type is
+`BytesPK.t * leakage` (MLDSA_ROSep.ec). Hops 1 to 5.1 (`hop1`, ..., `hop4`,
+`hop5_1`) are played on this game, with the schemes `MLDSA_RO_DS`,
+`MLDSA_RO_DS1L`, ..., `MLDSA_RO_DS4L` (key generation with its leakage,
+around the signing and verification of `MLDSA_RO_DS1`, ..., `MLDSA_RO_DS4`).
+In G4 ExpandS reads a fresh hidden oracle on a constant seed, so the
+leakage of key generation is simulated from the public key by the
+adversary `WrapF(A)` (`G4L_G4W`, MLDSA_ROSep_Hop18.ec). Hops 5.2 to 17
+(`hop5`, ..., `hop11`, `hop17` and the equalities `G11_G12`, ...,
+`G15_G16`) are played without that leakage, against `WrapF(A)`, and the
+reduction to the target is `B(WrapF(A))`.
+
+The standard game, where the adversary receives the public key alone, is
+`DS2.EUF_CMA` with the scheme `MLDSA_RO_STD` (key generation by
+`keygen_derand`, MLDSA_Security.ec). It is the game above against the
+adversary `DropL(A)`, which ignores the leakage of key generation
+(`EUF_CMA_DropL`), so the theorem holds there with the same bound, for
+the reduction `B(WrapF(DropL(A)))`: `mldsa_secure_std`, and
+`mldsa44_secure_std`, `mldsa65_secure_std`, `mldsa87_secure_std` for the
+parameter sets.
+
 The specification and the hops use the flat leakage model of
 `security/utils/Leakage.ec`: the trace of a signing is the `lcat` of the
 declassified values (once, the bytes of rho (`rho_leak`), the leakage of

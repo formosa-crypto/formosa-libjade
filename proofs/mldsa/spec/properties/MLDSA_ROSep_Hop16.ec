@@ -45,21 +45,31 @@ have hlj : nth 0 (nth [] l i) j \in nth [] l i by apply mem_nth; smt().
 move/List.allP: halli => /(_ _ hlj); smt().
 qed.
 
-lemma pk_dec_enc (rho : Bytes32.t) (l : int list list) : t1_valid l => pk_dec (pk_enc (rho, l)) = (rho, l).
+lemma pk_enc_to_list (rho : Bytes32.t) (l : int list list) :
+  BytesPK.to_list (pk_enc (rho, l)) =
+  Bytes32.to_list rho ++ flatten (map (fun (p : Rq.poly) => SimpleBitPack p 1023) (KArray.to_list (poly_of_t1 l))).
 proof.
-move=> hv; have /= H := param_sets.
-rewrite /pk_dec /pk_enc /=.
+have /= H := param_sets.
 have hb : RealExp.ilog 2 1023 + 1 = 10 by rewrite (_ : RealExp.ilog 2 1023 = 9) // RealExp.ilog_eq.
 pose xs := map (fun (p : Rq.poly) => SimpleBitPack p 1023) (KArray.to_list (poly_of_t1 l)).
 have hxs : forall x, x \in xs => size x = 320 by move=> x /mapP [p [_ ->]]; rewrite size_SimpleBitPack // hb.
 have hsz : size (Bytes32.to_list rho ++ flatten xs) = 32 + 320 * kvec
   by rewrite size_cat Bytes32.size_to_list (size_flatten_ctt 320) // /xs size_map KArray.size_to_list.
-rewrite -/xs BytesPK.of_listK; 1: by rewrite hsz; smt().
-split; 1: by rewrite take_cat Bytes32.size_to_list /= ?take0 ?cats0 Bytes32.to_listK.
-have -> : pk_t1 (BytesPK.of_list (Bytes32.to_list rho ++ flatten xs)) = poly_of_t1 l; 2: by apply t1_of_poly.
-apply KArray.ext_eq => i hi; rewrite /pk_t1 KArray.initiE //= BytesPK.of_listK; 1: by rewrite hsz; smt().
+by rewrite /pk_enc /= -/xs BytesPK.of_listK; 1: by rewrite hsz; smt().
+qed.
+
+lemma pk_enc_rho (rho : Bytes32.t) (l : int list list) : (pk_dec (pk_enc (rho, l))).`1 = rho.
+proof. by rewrite /pk_dec /= pk_enc_to_list take_cat Bytes32.size_to_list /= ?take0 ?cats0 Bytes32.to_listK. qed.
+
+lemma pk_dec_enc (rho : Bytes32.t) (l : int list list) : t1_valid l => pk_dec (pk_enc (rho, l)) = (rho, l).
+proof.
+move=> hv; have /= H := param_sets.
+have hb : RealExp.ilog 2 1023 + 1 = 10 by rewrite (_ : RealExp.ilog 2 1023 = 9) // RealExp.ilog_eq.
+rewrite /pk_dec /=; split; 1: by apply (pk_enc_rho rho l).
+have -> : pk_t1 (pk_enc (rho, l)) = poly_of_t1 l; 2: by apply t1_of_poly.
+apply KArray.ext_eq => i hi; rewrite /pk_t1 KArray.initiE //= pk_enc_to_list.
 rewrite drop_cat Bytes32.size_to_list /=.
-rewrite ifF 1:/# /xs (JWordList.take_drop_flatten (fun (p : Rq.poly) => SimpleBitPack p 1023) _ 320) //;
+rewrite ifF 1:/# (JWordList.take_drop_flatten (fun (p : Rq.poly) => SimpleBitPack p 1023) _ 320) //;
   1: by move=> x; rewrite size_SimpleBitPack // hb.
 + by rewrite KArray.size_to_list.
 have <- : nth witness (KArray.to_list (poly_of_t1 l)) i = (poly_of_t1 l).[i] by smt(KArray.get_to_list).

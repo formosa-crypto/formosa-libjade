@@ -1,8 +1,8 @@
 // Products by the challenge in the time domain.
 //
 // The challenge c has ONES_IN_VERIFIER_CHALLENGE (TAU) coefficients equal to
-// +1 or -1 and the others zero, and it is public once sampled (the signing
-// loop declassifies it). The product c * s in R_q = Z_q[X] / (X^256 + 1) is
+// +1 or -1 and the others zero, and it is public once sampled (a function
+// of the declassified c~). The product c * s in R_q = Z_q[X] / (X^256 + 1) is
 // then a signed sum of TAU rotations of s, computed exactly on the integers:
 // no NTT of s, c or the product, and no modular reduction, the sums staying
 // far below 2^31 (|c * s| <= TAU * eta for s1, s2 and TAU * 2^(d-1) for t0).
@@ -40,12 +40,6 @@ namespace polynomial {
         reg u64 mask position n_plus;
         reg ui64 offset j n_minus;
         reg bool condition_group condition_bit;
-
-        // The array only ever holds positions of the public challenge; the
-        // entries are written by data-dependent loops, which the speculative
-        // constant-time checker cannot see fill it (without this it would
-        // type the uninitialised array, hence the positions, as secret).
-        ArrayInit(positions);
 
         ms = #init_msf();
         zeros = #set0_256();
@@ -95,6 +89,7 @@ namespace polynomial {
         }
         ms = #update_msf(!condition_group, ms);
         positions[TAU] = (32u) n_plus;
+        () = #declassify(positions);
 
         return positions;
     }
@@ -181,11 +176,6 @@ namespace polynomial {
         reg bool condition;
         inline int chunk r;
 
-        // The checker types an array, even of registers, from its
-        // uninitialised state (secret) joined with its writes: the
-        // accumulators would be secret whatever they hold.
-        ArrayInit(acc);
-
         ms = #init_msf();
         n_plus = (64u) positions[TAU];
         n_plus = #protect(n_plus, ms);
@@ -261,9 +251,6 @@ namespace polynomial {
         reg ui64 m element;
         reg bool condition;
         inline int chunk r;
-
-        // (see __sparse_multiply_16 about the accumulators)
-        ArrayInit(acc);
 
         n_plus = (64u) positions[TAU];
         n_plus = #protect(n_plus, ms);

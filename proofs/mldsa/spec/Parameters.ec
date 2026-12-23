@@ -58,6 +58,8 @@ lemma gamma2_cases : gamma2 = 95232 \/ gamma2 = 261888.
 proof. by have := param_sets; rewrite /gamma2 /=; smt(). qed.
 
 lemma gt0_eta : 0 < Eta by smt(param_sets).
+lemma eta_bound : 0 < Eta <= 4 by smt(param_sets).
+lemma eta_cases : Eta = 2 \/ Eta = 4 by smt(param_sets).
 lemma gt0_k   : 0 < kvec by smt(param_sets).
 lemma gt0_l   : 0 < lvec by smt(param_sets).
 lemma gt0_beta : 0 < Beta by smt(param_sets).

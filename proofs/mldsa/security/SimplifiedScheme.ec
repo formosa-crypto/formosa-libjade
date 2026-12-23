@@ -86,7 +86,7 @@ op ct_enc : ctilde -> int list.
 op ct_dec : int list -> ctilde.
 axiom ct_encK : cancel ct_enc ct_dec.
 
-op ct_decl (ct : ctilde) : decl = List (map Int (ct_enc ct)).
+op ct_decl (ct : ctilde) : decl = ints_decl (ct_enc ct).
 
 (* Declassification of [c~] *)
 op ct_leak (ct : ctilde) : leakage = [ct_decl ct].
@@ -112,12 +112,11 @@ exact (to_concrete_inj_in _ _ szx hx szy hy eq_xy).
 qed.
 
 (* [c~] can be read back from its leakage *)
-op ct_of_leak (l : leakage) : ctilde = ct_dec (SIB.decl_to_ints (head (Int 0) l)).
+op ct_of_leak (l : leakage) : ctilde = ct_dec (decl_to_ints (head (Int 0) l)).
 
 lemma ct_of_leakK (ct : ctilde) : ct_of_leak (ct_leak ct) = ct.
 proof.
-rewrite /ct_of_leak /ct_leak /ct_decl /= -map_comp -{2}(ct_encK ct); congr.
-by rewrite -{2}(List.map_id (ct_enc ct)); apply List.eq_map.
+by have := ints_declK (ct_enc ct); rewrite /ct_of_leak /ct_leak /ct_decl /= => ->; exact ct_encK.
 qed.
 
 (* The challenges of the simplified scheme are the outputs of the ideal
@@ -406,7 +405,7 @@ op check_hw (h : hint_t list) = check_hint h = None.
 op Rq_enc : Rq -> int list.
 
 (* Declassification of a challenge and of t0 *)
-op c_leak (c : Rq) : leakage = [List (map Int (Rq_enc c))].
+op c_leak (c : Rq) : leakage = ints_leak (Rq_enc c).
 
 op t0_leak (t0 : vector) : leakage =
   [List (map (fun p => List (map Int (Rq_enc p))) (tolist t0))].

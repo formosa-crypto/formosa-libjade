@@ -25,10 +25,18 @@
       url = "gitlab:jasmin-lang/jasmin-compiler/c1cae60e0d053c9e478d1e662b609242796202c4";
       flake = false;
     };
+    # The jasmin2ec of the correctness models and the Jasmin library of
+    # EasyCrypt: the extracted compiler of Jasmin main (jasmin 9f34afb48),
+    # for the declassify model (`-m declassify`), which no release ships
+    # yet. The assembly is still compiled by the release's jasminc.
+    jasmin-main = {
+      url = "gitlab:jasmin-lang/jasmin-compiler/0d41f6c8eb8eeec01df7a59f89a764c60f1b9cfe";
+      flake = false;
+    };
   };
 
   outputs =
-    { self, opam-nix, nixpkgs, flake-utils, opam-repository, jasmin-safety }:
+    { self, opam-nix, nixpkgs, flake-utils, opam-repository, jasmin-safety, jasmin-main }:
     flake-utils.lib.eachDefaultSystem (system:
       let
         pkgs = nixpkgs.legacyPackages.${system};
@@ -93,22 +101,31 @@
           }
         );
 
-        # The safety-assert2 compiler, built like the release. Its opam file
+        # A development compiler (an extracted compiler of the
+        # jasmin-compiler repository), built like the release. Its opam file
         # declares a conflict with ez-conf-lib (the release's does not),
         # which forces the solver onto apron/mlgmpidl versions older than the
         # conf-*-paths packages; the conflict is dropped.
-        jasminSafetySrc = pkgs.runCommand "jasmin-safety-assert2-src" { } ''
-          cp -r ${jasmin-safety} $out
-          chmod -R u+w $out
-          sed -i '/^conflicts: \[/,/^\]/d' $out/jasmin.opam
-        '';
-        safetyScope' = on.buildOpamProject' { repos = [ opam-repository ]; } jasminSafetySrc {
-          ocaml-base-compiler = ocamlVersion;
-        };
-        safetyScope = safetyScope'.overrideScope ezConfFixups;
-        # Installed under its own name, next to the release's jasmin2ec.
+        jasminDev = name: src:
+          let
+            src' = pkgs.runCommand "jasmin-${name}-src" { } ''
+              cp -r ${src} $out
+              chmod -R u+w $out
+              sed -i '/^conflicts: \[/,/^\]/d' $out/jasmin.opam
+            '';
+            devScope = on.buildOpamProject' { repos = [ opam-repository ]; } src' {
+              ocaml-base-compiler = ocamlVersion;
+            };
+          in
+          (devScope.overrideScope ezConfFixups).jasmin;
+        jasminSafety = jasminDev "safety-assert2" jasmin-safety;
+        jasminMain = jasminDev "main" jasmin-main;
+        # Each installed under its own name, next to the release's jasmin2ec.
         jasmin2ecSafety = pkgs.writeShellScriptBin "jasmin2ec-safety" ''
-          exec ${safetyScope.jasmin}/bin/jasmin2ec "$@"
+          exec ${jasminSafety}/bin/jasmin2ec "$@"
+        '';
+        jasmin2ecMain = pkgs.writeShellScriptBin "jasmin2ec-main" ''
+          exec ${jasminMain}/bin/jasmin2ec "$@"
         '';
 
         # proofs/*/easycrypt.project pins Z3@4.13; nixpkgs dropped that
@@ -126,10 +143,11 @@
         # Under opam, the jasmin package drops a jasmin.conf into easycrypt's
         # config site (shared prefix); the nix store has no shared prefix, so
         # expose the Jasmin eclib through an easycrypt.conf on XDG_CONFIG_DIRS
-        # instead (read-only; why3.conf stays in the user's XDG home).
+        # instead (read-only; why3.conf stays in the user's XDG home). The
+        # eclib is the one of Jasmin main, like the jasmin2ec of the models.
         ecJasminConf = pkgs.writeTextDir "easycrypt/easycrypt.conf" ''
           [general]
-          idirs=Jasmin:${scope.jasmin}/lib/easycrypt/jasmin
+          idirs=Jasmin:${jasminMain}/lib/easycrypt/jasmin
         '';
       in
       {
@@ -152,11 +170,13 @@
           buildInputs = nixpkgs.lib.optionals pkgs.stdenv.isLinux [ pkgs.valgrind ];
         };
 
-        # Extraction of the EasyCrypt models: the release's jasmin2ec for the
-        # correctness models, jasmin2ec-safety for the safety models.
+        # Extraction of the EasyCrypt models (jasmin2ec-main for the
+        # correctness models, jasmin2ec-safety for the safety models) and of
+        # the assembly (the release's jasminc).
         devShells.extraction = pkgs.mkShell {
           packages = [
             scope.jasmin
+            jasmin2ecMain
             jasmin2ecSafety
             pkgs.python3
             pkgs.gnumake

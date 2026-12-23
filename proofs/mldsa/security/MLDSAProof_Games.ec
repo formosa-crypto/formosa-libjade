@@ -426,6 +426,10 @@ clone PROM.FullRO as LX with
 op hrng (m : (SD.xin, SD.xout) fmap) (ct : ctilde) =
   exists x, m.[SD.XH x] = Some (SD.OH ct).
 
+(* [x] is a preimage of [c~] in the commitment hash part of the random
+   oracle of SimplifiedScheme *)
+op hm (m : (SD.xin, SD.xout) fmap) x ct = m.[SD.XH x] = Some (SD.OH ct).
+
 (* [Hct] (WPD2) is the commitment hash part ([XH] queries) of the random
    oracle [SD.XOF] of SimplifiedScheme. [sample] is the query of the signer,
    [get] the query of the adversary (and of the verification), which also
@@ -593,12 +597,12 @@ module G2 (A : Adv_EFCMA) = {
    updated. *)
 op pstep (st : int * ctilde * decl * (ctilde, byte list) fmap) (d : decl) =
   let (ph, ct, b, m) = st in
-  if ph = 0 then (1, ct_dec (SD.SIB.decl_to_ints d), b, m)
+  if ph = 0 then (1, ct_dec (decl_to_ints d), b, m)
   else if ph = 1 then (2, ct, d, m)
   else if ph = 2 then (3, ct, b, m.[ct <- SD.SIB.leak_to_stream [b; d]])
   else if ph = 3 then (4, ct, b, m)
-  else if ph = 4 then ((if SD.SIB.decl_to_int d = -1 then 5 else 0), ct, b, m)
-  else if ph = 5 then ((if SD.SIB.decl_to_int d = -1 then 6 else 0), ct, b, m)
+  else if ph = 4 then ((if decl_to_int d = -1 then 5 else 0), ct, b, m)
+  else if ph = 5 then ((if decl_to_int d = -1 then 6 else 0), ct, b, m)
   else (0, ct, b, m).
 
 op upd_leakT (m : (ctilde, byte list) fmap) (l : leakage) : (ctilde, byte list) fmap =
@@ -709,7 +713,6 @@ op bound_mu = (qHmu + qS + 1)%r ^ 2 * eps_mu.
 (* The random oracle of SimplifiedScheme                                *)
 (* -------------------------------------------------------------------- *)
 
-lemma dxout_XB y : SD.dxout (SD.XB y) = dmap dB SD.OB by [].
 lemma dxout_XH x : SD.dxout (SD.XH x) = dmap dct SD.OH by [].
 
 (* The byte part of the random oracle of SimplifiedScheme, as a table on
@@ -738,9 +741,6 @@ proof.
 apply fmap_eqP => z; rewrite xbprojE !get_setE xbprojE.
 by case: (z = y) => [-> // | hne]; rewrite (: SD.XB z <> SD.XB y) 1:/#.
 qed.
-
-lemma xbproj_setH m x o : xbproj m.[SD.XH x <- o] = xbproj m.
-proof. by apply fmap_eqP => z; rewrite !xbprojE get_setE. qed.
 
 lemma mu1_dOB b : mu1 (dmap dB SD.OB) (SD.OB b) = mu1 dB b.
 proof. by rewrite (in_dmap1E_can _ _ SD.ob) //= => y _ []. qed.

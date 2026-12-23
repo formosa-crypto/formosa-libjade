@@ -510,16 +510,16 @@ wp; conseq (_ : _ ==> matrix = M0).
 case (kvec * kvec %% 4 = 1).
 + rcondt 2; 1: by conseq (: true ==> true) => //.
   wp; call (sample_last _sd); wp.
-  while (0 <= i <= inc /\ inc = kvec * kvec %/ 4 /\ rho = _sd /\
+  while (0 <= i <= kvec * kvec %/ 4 /\ rho = _sd /\
          transposed = W64.of_int (b2i b) /\ kvec * kvec %% 4 = 1 /\
-         forall pos, 0 <= pos < 4 * i => blk matrix pos = blk M0 pos) (inc - i).
+         forall pos, 0 <= pos < 4 * i => blk matrix pos = blk M0 pos) (kvec * kvec %/ 4 - i).
   + move=> z; exlim i => i0.
     have h0 : (0 <= i0 < kvec * kvec %/ 4) \/ !(0 <= i0 < kvec * kvec %/ 4) by smt().
     move: h0 => [hi0|hi0]; last by exfalso => &hr /#.
     wp; call (sample_four _sd i0 b hi0).
-    auto => &hr [#] <- i0' ik hinc hrho htr hx ih ilt vz.
+    auto => &hr [#] <- i0' ik hrho htr hx ih ilt vz.
     split; 1: done.
-    move=> _ r hr; do split; 1..6,8: smt().
+    move=> _ r hr; do split; 1..5,7: smt().
     move=> pos posb; rewrite blk_set4 1,2:/# hr.
     case: (4 * i0 <= pos < 4 * i0 + 4) => h; last by apply ih => /#.
     apply Array256.tP => k kb; rewrite Array256.initiE //= blkE //.
@@ -537,16 +537,16 @@ case (kvec * kvec %% 4 = 1).
   rewrite e2 divzMDl 1:#smt:(gt0_k) divz_small 1:#smt:(gt0_k).
   by rewrite modzMDl modz_small 1:#smt:(gt0_k) /= Mb_diag.
 rcondf 2; 1: by conseq (: true ==> true) => //.
-while (0 <= i <= inc /\ inc = kvec * kvec %/ 4 /\ rho = _sd /\
-       transposed = W64.of_int (b2i b) /\ kvec * kvec = 4 * inc /\
-       forall pos, 0 <= pos < 4 * i => blk matrix pos = blk M0 pos) (inc - i).
+while (0 <= i <= kvec * kvec %/ 4 /\ rho = _sd /\
+       transposed = W64.of_int (b2i b) /\ kvec * kvec = 4 * (kvec * kvec %/ 4) /\
+       forall pos, 0 <= pos < 4 * i => blk matrix pos = blk M0 pos) (kvec * kvec %/ 4 - i).
 + move=> z; exlim i => i0.
   have h0 : (0 <= i0 < kvec * kvec %/ 4) \/ !(0 <= i0 < kvec * kvec %/ 4) by smt().
   move: h0 => [hi0|hi0]; last by exfalso => &hr /#.
   wp; call (sample_four _sd i0 b hi0).
-  auto => &hr [#] <- i0' ik hinc hrho htr hx ih ilt vz.
+  auto => &hr [#] <- i0' ik hrho htr hx ih ilt vz.
   split; 1: done.
-  move=> _ r hr; do split; 1..6,8: smt().
+  move=> _ r hr; do split; 1..5,7: smt().
   move=> pos posb; rewrite blk_set4 1,2:/# hr.
   case: (4 * i0 <= pos < 4 * i0 + 4) => h; last by apply ih => /#.
   apply Array256.tP => k kb; rewrite Array256.initiE //= blkE //.

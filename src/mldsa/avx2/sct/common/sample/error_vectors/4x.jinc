@@ -52,10 +52,16 @@ namespace error_4x {
         return state, b0, b1, b2, b3;
     }
 
+    // The polynomials of the 4 lanes of SHAKE256, with the domain separators
+    // starting_domain_separator + i. Only the first `polynomials` lanes (3 or
+    // 4) are rejection sampled: when the polynomial of the fourth lane is
+    // discarded, its stream is squeezed but not read, and none of its
+    // acceptance bits is declassified.
     inline
     fn __sample_polynomials(
         reg ptr u8[SEED_FOR_ERROR_VECTORS_SIZE] rho_prime,
-        reg u16 starting_domain_separator
+        reg u16 starting_domain_separator,
+        inline int polynomials
     ) -> stack u32[COEFFICIENTS_IN_POLYNOMIAL],
          stack u32[COEFFICIENTS_IN_POLYNOMIAL],
          stack u32[COEFFICIENTS_IN_POLYNOMIAL],
@@ -96,8 +102,10 @@ namespace error_4x {
         polynomial2, filled = rejection_sample_multiple_blocks(polynomial2, buf2);
         filled2 = filled;
 
-        polynomial3, filled = rejection_sample_multiple_blocks(polynomial3, buf3);
-        filled3 = filled;
+        #[inline] if (polynomials == 4) {
+            polynomial3, filled = rejection_sample_multiple_blocks(polynomial3, buf3);
+            filled3 = filled;
+        }
 
         stop_sampling = 1;
         if (filled0 < COEFFICIENTS_IN_POLYNOMIAL) {
@@ -106,25 +114,48 @@ namespace error_4x {
             stop_sampling = 0;
         } else if (filled2 < COEFFICIENTS_IN_POLYNOMIAL) {
             stop_sampling = 0;
-        } else if (filled3 < COEFFICIENTS_IN_POLYNOMIAL) {
-            stop_sampling = 0;
+        } else {
+            #[inline] if (polynomials == 4) {
+                if (filled3 < COEFFICIENTS_IN_POLYNOMIAL) {
+                    stop_sampling = 0;
+                }
+            }
         }
 
         while (stop_sampling != 1) {
-            () = #spill(filled0, filled1, filled2, filled3);
-            xof_state,
-            buf0[0:SHAKE256_RATE],
-            buf1[0:SHAKE256_RATE],
-            buf2[0:SHAKE256_RATE],
-            buf3[0:SHAKE256_RATE]
-            = shake256_squeezeblock4x(
+            // the counters of the sampled lanes are kept on the stack across
+            // the permutation
+            #[inline] if (polynomials == 4) {
+                () = #spill(filled0, filled1, filled2, filled3);
                 xof_state,
                 buf0[0:SHAKE256_RATE],
                 buf1[0:SHAKE256_RATE],
                 buf2[0:SHAKE256_RATE],
                 buf3[0:SHAKE256_RATE]
-            );
-            () = #unspill(filled0, filled1, filled2, filled3);
+                = shake256_squeezeblock4x(
+                    xof_state,
+                    buf0[0:SHAKE256_RATE],
+                    buf1[0:SHAKE256_RATE],
+                    buf2[0:SHAKE256_RATE],
+                    buf3[0:SHAKE256_RATE]
+                );
+                () = #unspill(filled0, filled1, filled2, filled3);
+            } else {
+                () = #spill(filled0, filled1, filled2);
+                xof_state,
+                buf0[0:SHAKE256_RATE],
+                buf1[0:SHAKE256_RATE],
+                buf2[0:SHAKE256_RATE],
+                buf3[0:SHAKE256_RATE]
+                = shake256_squeezeblock4x(
+                    xof_state,
+                    buf0[0:SHAKE256_RATE],
+                    buf1[0:SHAKE256_RATE],
+                    buf2[0:SHAKE256_RATE],
+                    buf3[0:SHAKE256_RATE]
+                );
+                () = #unspill(filled0, filled1, filled2);
+            }
             _ = #init_msf();
 
             if (filled0 < COEFFICIENTS_IN_POLYNOMIAL) {
@@ -145,10 +176,12 @@ namespace error_4x {
                 filled2 = filled;
             }
 
-            if (filled3 < COEFFICIENTS_IN_POLYNOMIAL) {
-                filled = filled3;
-                polynomial3, filled = rejection_sample_one_block(polynomial3, filled, buf3[0:SHAKE256_RATE]);
-                filled3 = filled;
+            #[inline] if (polynomials == 4) {
+                if (filled3 < COEFFICIENTS_IN_POLYNOMIAL) {
+                    filled = filled3;
+                    polynomial3, filled = rejection_sample_one_block(polynomial3, filled, buf3[0:SHAKE256_RATE]);
+                    filled3 = filled;
+                }
             }
 
             stop_sampling = 1;
@@ -158,9 +191,20 @@ namespace error_4x {
                 stop_sampling = 0;
             } else if (filled2 < COEFFICIENTS_IN_POLYNOMIAL) {
                 stop_sampling = 0;
-            } else if (filled3 < COEFFICIENTS_IN_POLYNOMIAL) {
-                stop_sampling = 0;
+            } else {
+                #[inline] if (polynomials == 4) {
+                    if (filled3 < COEFFICIENTS_IN_POLYNOMIAL) {
+                        stop_sampling = 0;
+                    }
+                }
             }
+        }
+
+        // the fourth result is discarded by the caller when it is not sampled:
+        // it is defined for the safety contract, and the copy is dead code
+        // once the function is inlined
+        #[inline] if (polynomials == 3) {
+            polynomial3 = #copy(polynomial2);
         }
 
         return polynomial0, polynomial1, polynomial2, polynomial3;

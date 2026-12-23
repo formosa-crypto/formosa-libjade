@@ -113,9 +113,6 @@ module Hctw(Hct : DST.POracle5) = {
   }
 }.
 
-lemma dB_dword : Byte.dB = W8.dword.
-proof. exact Byte.dB_dword. qed.
-
 lemma highbits_shift_gen (c : int) :
   0 <= c < hb_range => highbits (2 * gamma2) (incoeff (c * (2 * gamma2))) = c.
 proof.
@@ -127,9 +124,6 @@ rewrite /cmod /mod_to_cmod /= modzMl /= ifT; 1: smt().
 by rewrite incoeff0 ZModpRing.subr0 hx mulzK /#.
 qed.
 
-lemma highbits_shift (c : int) : 0 <= c <= 15 => highbits (2 * gamma2) (incoeff (c * (2 * gamma2))) = c.
-proof. by move=> hc; apply highbits_shift_gen; smt(hb_range_cases). qed.
-
 lemma w1_img_gen (p : poly) :
   (forall j, 0 <= j < n => asint p.[j] < hb_range) =>
   Supplementary.image (poly_highbits (2 * gamma2)) (map asint (Array256.to_list p)).
@@ -140,11 +134,6 @@ move=> i; rewrite size_mkseq => hi.
 rewrite nth_mkseq 1:/# /= (nth_map witness) ?Array256.size_to_list 1:/# Array256.get_to_list poly2algiE 1:/#
         Array256.mapiE 1:/# /= highbits_shift_gen //; smt(ge0_asint).
 qed.
-
-lemma w1_img (p : poly) :
-  (forall j, 0 <= j < n => asint p.[j] <= 15) =>
-  Supplementary.image (poly_highbits (2 * gamma2)) (map asint (Array256.to_list p)).
-proof. by move=> hp; apply w1_img_gen => j hj; smt(hb_range_cases). qed.
 
 lemma w1_key_nth (w : polykvec) i :
   0 <= i < kvec => nth witness (w1_key w) i = DV.HL.S.insubd (map asint (Array256.to_list w.[i])).
@@ -237,7 +226,7 @@ equiv xa_get_w : DS5.RO1.RO.get ~ XAw(DST.RO1.RO).get :
 proof.
 proc; inline *; if{2}.
 + wp; rnd; auto => />.
-  move=> &1 &2 hr hs; rewrite dB_dword /= => rL _.
+  move=> &1 &2 hr hs; rewrite Byte.dB_dword /= => rL _.
   have he := hr x{2}; rewrite hs /= in he.
   split; 1: exact W8.dword_fu.
   move=> _; split => hin; split => hin'.
@@ -267,7 +256,7 @@ equiv xc_get : RO_xc.RO.get ~ XCw(DST.RO2.RO).get :
   ==> ={res} /\ rel_xc RO_xc.RO.m{1} DST.RO2.RO.m{2}.
 proof.
 proc; inline *; wp; rnd; auto => />.
-move=> &1 &2 hs hr; rewrite dB_dword /= => rL _.
+move=> &1 &2 hs hr; rewrite Byte.dB_dword /= => rL _.
 have he := hr x{2}; rewrite hs /= in he.
 split; 1: exact W8.dword_fu.
 move=> _; split => hin; split => hin'.

@@ -121,7 +121,7 @@ proof.
 move=> rgg; proc.
 seq 8 : (polynomial = p /\ g = g_ /\ blk p g_ r0 r1 r2 r3 r4 r5 r6 r7).
 - auto => />.
-  by rewrite (get256_vecE p _ (64 * g_)) 1,2:/# !(get256_blkE p g_).
+  by rewrite (: 32 * (8 * g_) = 4 * (64 * g_)) 1:/# wpoly_get256_aligned 1:/# !(get256_blkE p g_).
 pose p0 := ireduce_level p 0.
 seq 12 : (polynomial = p /\ g = g_ /\ blk p0 g_ r0 r1 r2 r3 r4 r5 r6 r7).
 - ecall (gs_butterfly_2P p (32 * g_ + 24) (32 * g_ + 28) (64 * g_ + 48) (64 * g_ + 56)
@@ -201,7 +201,7 @@ hint +listred.
 move=> rgj; proc.
 seq 8 : (polynomial = p /\ j = j_ /\ col p j_ r0 r1 r2 r3 r4 r5 r6 r7).
 - auto => />.
-  by rewrite (get256_vecE p _ (8 * j_)) 1,2:/# !(get256_colE p j_).
+  by rewrite (: 32 * j_ = 4 * (8 * j_)) 1:/# wpoly_get256_aligned 1:/# !(get256_colE p j_).
 pose p5 := ireduce_level p 5.
 seq 12 : (polynomial = p /\ j = j_ /\ col p5 j_ r0 r1 r2 r3 r4 r5 r6 r7).
 - ecall (gs_butterflyP p 5 3 (8 * j_) (8 * j_ + 192) (8 * j_ + 224) _ _ _ _ _ _); 2..7: smt().
@@ -257,7 +257,7 @@ seq 2 : (polynomial = R).
 while (0 <= i <= 4 /\
   polynomial = merge (fun t => t %/ 8 %% 4 < i) R (ifinal (ilevels R 5 7))); last first.
 - auto => />; split; first by rewrite merge_none 1:/#.
-  by move=> i ? 2?; rewrite merge_all 1:/# /R invtree7E.
+  by move=> i ? 2?; rewrite merge_all 1:/# /R invtreeE -ilevels_split.
 exlim polynomial, i => p i_.
 case@[ambient]: (0 <= i_ < 4) => rgi; last first.
 - by conseq (_ : false ==> _); [smt() | exfalso].

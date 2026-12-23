@@ -4,7 +4,9 @@ require import AllCore CoreUtils List List_extra IntDiv IntMin BitEncoding.
 import BitChunking.
 
 (* -------------------------------------------------------------------- *)
-from Jasmin require import JWord JModel_x86.
+from Jasmin require import JWord JModel_x86 JLeakage.
+from CryptoSpecs require Keccak1600_Spec.
+from Keccak require Keccak1600_avx2x4.
 
 require import JWordExtra JModelExtra.
 require import Agree.
@@ -119,7 +121,40 @@ call (absorb_2_final_avx2x4_128P (to_list rho_) ds_).
 by skip => &hr |> hst h0 h1 h2 h3; rewrite Array32.size_to_list.
 qed.
 
+(* -------------------------------------------------------------------- *)
+(* the interleaved state of four lanes that absorbed ns, and its        *)
+(* characterisation by [\sha3for]                                       *)
+op absorbed4x (ns : W8.t list Array4.t) : sha3x4 =
+  let a = Keccak1600_Spec.ABSORB1600 Keccak1600_Spec.SHAKE_DS_BYTE 168 in
+  Keccak1600_avx2x4.st4x_pack (a ns.[0], a ns.[1], a ns.[2], a ns.[3]).
 
+lemma sha3for_absorbedE (st : sha3x4) (ns : W8.t list Array4.t) :
+  st \sha3for Array4.map mk_absorbed ns => st = absorbed4x ns.
+proof.
+rewrite sha3forE /sha3_lanes => h.
+rewrite -(Keccak1600_avx2x4.st4x_unpackK st) /absorbed4x /Keccak1600_avx2x4.st4x_unpack /=.
+move: (h 0 _) (h 1 _) (h 2 _) (h 3 _) => //.
+by rewrite /sha3_lane !Array4.mapiE //= /mk_absorbed /= !iter0 // => -> -> -> ->.
+qed.
+
+(* -------------------------------------------------------------------- *)
+(* a squeezed buffer: the first 840 bytes of the lane stream, then the  *)
+(* zero padding word the code stores after them                         *)
+op A_buf (n : W8.t list) : W8.t Array848.t =
+  Array848.of_list W8.zero (shake128_slice n 0 840).
+
+lemma set64_padE (b : W8.t Array848.t) :
+  Array848.init
+    (WArray848.get8 (WArray848.set64_direct (WArray848.init8 (Array848."_.[_]" b)) 840 (W64.of_int 0)))
+  = Array848.of_list W8.zero (Array848.sub b 0 840).
+proof.
+apply Array848.ext_eq => k rgk; rewrite initiE // Array848.get_of_list //=.
+case: (k < 840) => hk.
+- rewrite /Array848.sub nth_mkseq 1:/# /= ifF 1:/#.
+  by rewrite /WArray848.get8 WArray848.initiE 1:/#.
+rewrite nth_default; 1: by rewrite size_sub /#.
+by rewrite ifT 1:/# W8u8.get_zero.
+qed.
 
 (* -------------------------------------------------------------------- *)
 (* a 64-bit store at the padding offset leaves the first 840 bytes *)
@@ -143,7 +178,8 @@ lemma matrix_A____shake128_squeeze_multiple_blocks_4xP (data : W8.t list Array4.
          res.`1 \sha3for Array4.map (mk_read (168 * 5)) data
       /\ (forall i, 0 <= i < 4 =>
             let b = nth witness [res.`2; res.`3; res.`4; res.`5] i in
-            Array848.sub b 0 840 = shake128_slice data.[i] 0 840)
+            Array848.sub b 0 840 = shake128_slice data.[i] 0 840
+         /\ b = A_buf data.[i])
   ].
 proof.
 proc.
@@ -177,7 +213,7 @@ have ->>: i0 = 5 by smt().
 split; first by exact hrel.
 move=> j hj0 hj4.
 (have [->|[->|[->|->]]] /=: j = 0 \/ j = 1 \/ j = 2 \/ j = 3 by smt());
-  by rewrite sub840_set64_padE /#.
+  by rewrite sub840_set64_padE set64_padE /A_buf /#.
 qed.
 
 (* -------------------------------------------------------------------- *)
@@ -303,17 +339,6 @@ have -> : w2bits (W32.bits2w (map accept cs)) = map accept cs ++ nseq 24 false.
   case: (i < 8) => hc; 1: by done.
   by rewrite nth_default ?size_map ?sz8 1:/# nth_nseq /#.
 by rewrite bs2int_cat bs2int_nseq_false.
-qed.
-
-(* the lane mask: PEXT keeps bit 4k+3 of the byte mask, the msb of the  *)
-(* dword lane k                                                         *)
-lemma lane_signs_bit (i : int) :
-  (W64.of_int 2290649224).[i] = (0 <= i < 32 /\ i %% 4 = 3).
-proof.
-rewrite W64.of_intwE /int_bit; case: (0 <= i < 64) => hi /=; last by smt().
-have : i \in iota_ 0 64 by rewrite mem_iota /#.
-rewrite -iotaredE /=; do 63! (case=> [-> // |]).
-by move=> ->.
 qed.
 
 lemma pext_lane_signs (c : W256.t) :
@@ -1044,18 +1069,35 @@ by rewrite /a_stop /= !W64.ultE /= => 4?; rewrite !ltzNge /#.
 qed.
 
 (* -------------------------------------------------------------------- *)
+(* the leak of one call of the four-lane sampler: the interleaved state *)
+(* after the absorption of rho || ds_i in lane i, then the four buffers *)
+(* after the first squeeze                                              *)
+op A_nonce (rho_ : rho) (ds : W16.t) : W8.t list =
+  to_list rho_ ++ W2u8.to_list ds.
+
+op sample4_leak (rho_ : rho) (ds : W16.t Array4.t) : leakages =
+  let ns = Array4.map (A_nonce rho_) ds in
+  [Leak_arrW256 (Array25.to_list (absorbed4x ns));
+   Leak_arrW8 (Array848.to_list (A_buf ns.[0]));
+   Leak_arrW8 (Array848.to_list (A_buf ns.[1]));
+   Leak_arrW8 (Array848.to_list (A_buf ns.[2]));
+   Leak_arrW8 (Array848.to_list (A_buf ns.[3]))].
+
+(* -------------------------------------------------------------------- *)
 lemma matrix_A____sample_4_polynomialsP
-  (rho_ : rho) (rcs : (int * int) option list)
+  (rho_ : rho) (ds_ : W16.t Array4.t) (rcs : (int * int) option list)
 : (forall ds, stream_ok (to_list rho_ ++ W2u8.to_list ds)) =>
   phoare[
   M.matrix_A____sample_4_polynomials :
          rho = rho_
+      /\ domain_separators = ds_
       /\ (forall i, 0 <= i < 4 =>
            domain_separators.[i] =
              odflt domain_separators.[i] (omap A_ds (nth None rcs i)))
     ==>
-         forall i, 0 <= i < 4 =>
-           let resi = nth witness [res.`1; res.`2; res.`3; res.`4] i in
+         res.`1 = sample4_leak rho_ ds_
+      /\ forall i, 0 <= i < 4 =>
+           let resi = nth witness [res.`2; res.`3; res.`4; res.`5] i in
            odflt true (omap (fun rc => resi = Apoly rho_ rc) (nth None rcs i))
 ] = 1%r.
 proof.
@@ -1066,38 +1108,58 @@ proc change [^stop_sampling<- .. ^stop_sampling<- & +1] : {
   stop_sampling <- a_stop [filled0; filled1; filled2; filled3];
 }; first by auto=> &hr @/a_stop |> *.
 
-exlim domain_separators => ds_.
 proc change <1 : { rho<- rho_; domain_separators <- ds_; }; first by auto.
 do 2! (cfold 1); wp -2.
 pose Ads i := odflt ds_.[i] (omap A_ds (nth None rcs i)).
 pose nonce i := to_list rho_ ++ W2u8.to_list ds_.[i].
 case@[ambient]: (forall i, 0 <= i < 4 => ds_.[i] = Ads i) => hds_; last first.
 - conseq (_ : false ==> _) => //.
-  by move=> &hr [#] ->> _ h; apply: hds_ => i rgi; rewrite /Ads -h.
+  by move=> &hr [#] ->> ->> h; apply: hds_ => i rgi; rewrite /Ads -h.
 pose data := Array4.init nonce.
 
 (* up to the loop: partial correctness, then losslessness              *)
 seq ^while : (true) 1%r 1%r 0%r 0%r
   (a_inv nonce 5 xof_state [polynomial0; polynomial1; polynomial2; polynomial3]
                            [filled0; filled1; filled2; filled3]
-   /\ stop_sampling = a_stop [filled0; filled1; filled2; filled3]).
+   /\ stop_sampling = a_stop [filled0; filled1; filled2; filled3]
+   /\ leak = sample4_leak rho_ ds_).
 - (* Initial absorption *)
-  sp; seq 1 : (xof_state \sha3for Array4.init (mk_absorbed \o nonce)).
+  have hdata : data = Array4.map (A_nonce rho_) ds_.
+  - by apply Array4.ext_eq => i rgi; rewrite mapiE // initiE.
+  sp; seq 1 : (xof_state \sha3for Array4.init (mk_absorbed \o nonce) /\ leak = []).
   - ecall (matrix_A__shake128_absorb_34_4xP rho_ ds_) => /=.
-    auto=> &hr _ rst; apply/sha3for_eqR/Array4.ext_eq=> i ?.
+    auto=> &hr |> _ rst; apply/sha3for_eqR/Array4.ext_eq=> i ?.
     by rewrite mapiE -1:initiE.
+
+  (* the absorbed state is leaked *)
+  seq 1 : (xof_state \sha3for Array4.init (mk_absorbed \o nonce)
+    /\ leak = [Leak_arrW256 (Array25.to_list (absorbed4x data))]).
+  - auto=> &hr |> hst; rewrite (sha3for_absorbedE _ data) //.
+    by apply: sha3for_eqR hst; apply Array4.ext_eq => i rgi; rewrite mapiE // !initiE.
 
   (* Squeeze first blocks *)
   seq 1: (
        xof_state \sha3for Array4.init (mk_read (168 * 5) \o nonce)
+    /\ leak = [Leak_arrW256 (Array25.to_list (absorbed4x data))]
     /\ (forall i, 0 <= i < 4 =>
           let b = nth witness [buf0; buf1; buf2; buf3] i in
-          Array848.sub b 0 840 = shake128_slice data.[i] 0 840)).
+          Array848.sub b 0 840 = shake128_slice data.[i] 0 840
+       /\ b = A_buf data.[i])).
   - ecall ->> (matrix_A____shake128_squeeze_multiple_blocks_4xP data) => /=.
     - move=> &hr |>; apply: sha3for_eqR.
       by apply: Array4.ext_eq; smt(Array4.mapiE Array4.initiE).
     auto=> |> &hr + ?; apply/sha3for_eqR/Array4.ext_eq.
     by move=> i rgi; rewrite mapiE // !initiE.
+
+  (* the four buffers are leaked *)
+  seq 4: (
+       xof_state \sha3for Array4.init (mk_read (168 * 5) \o nonce)
+    /\ leak = sample4_leak rho_ ds_
+    /\ (forall i, 0 <= i < 4 =>
+          let b = nth witness [buf0; buf1; buf2; buf3] i in
+          Array848.sub b 0 840 = shake128_slice data.[i] 0 840)).
+  - auto=> &hr |> hst h; split; last by smt().
+    by move: (h 0 _) (h 1 _) (h 2 _) (h 3 _) => // /= [_ ->] [_ ->] [_ ->] [_ ->].
 
   seq ^stop_sampling<- : (#{/~{buf0, buf1, buf2, buf3}}pre /\
     (forall i, 0 <= i < 4 =>
@@ -1124,7 +1186,7 @@ seq ^while : (true) 1%r 1%r 0%r 0%r
   by auto=> &hr |> hxf h; rewrite /a_inv hxf /=.
 - wp; do 4! (call matrix_A__rejection_sample_multiple_blocks_ll; wp).
   call matrix_A____shake128_squeeze_multiple_blocks_4x_ll.
-  by call matrix_A__shake128_absorb_34_4x_ll; auto.
+  by wp; call matrix_A__shake128_absorb_34_4x_ll; auto.
 
 (* the sampling loop                                                    *)
 - pose K := max 5 (max (max (stream_fuel (nonce 0)) (stream_fuel (nonce 1)))
@@ -1136,21 +1198,22 @@ seq ^while : (true) 1%r 1%r 0%r 0%r
   while (   (exists k, 0 <= k <= K /\ a_inv nonce k xof_state
                  [polynomial0; polynomial1; polynomial2; polynomial3]
                  [filled0; filled1; filled2; filled3])
-         /\ stop_sampling = a_stop [filled0; filled1; filled2; filled3])
+         /\ stop_sampling = a_stop [filled0; filled1; filled2; filled3]
+         /\ leak = sample4_leak rho_ ds_)
         (K - argmax idfun (fun k => k <= K /\ a_inv nonce k xof_state
                  [polynomial0; polynomial1; polynomial2; polynomial3]
                  [filled0; filled1; filled2; filled3])); last first.
-  - auto=> &hr [hinv hstop]; split.
-    - by split=> //; exists 5; rewrite hinv /=; smt().
+  - auto=> &hr [hinv [hstop hlk]]; split.
+    - by do! split=> //; exists 5; rewrite hinv /=; smt().
     move=> f0 f1 f2 f3 p0 p1 p2 p3 st xf; split.
     (* the variant is exhausted: every lane is full *)
-    - move=> [[k [rgk hk]] ->] hv.
+    - move=> [[k [rgk hk]] [-> _]] hv.
       have := argmax_bounded (fun k => a_inv nonce k xf [p0; p1; p2; p3] [f0; f1; f2; f3]) K k rgk hk.
       move=> /= [rgm [hm _]].
       have hmK : argmax idfun (fun k => k <= K /\ a_inv nonce k xf [p0; p1; p2; p3] [f0; f1; f2; f3]) = K by smt().
       move: hm; rewrite hmK => hm.
       by apply (a_inv_full nonce K xf [p0; p1; p2; p3]) => // i rgi; apply hK.
-    clear hinv hstop; move=> -> [[k [rgk [hxf h]]] hstop].
+    clear hinv hstop; move=> -> [[k [rgk [hxf h]]] [hstop ->]] /=.
     (* the stop flag forces every lane to 256 coefficients *)
     have {hstop} [#] hb0 hb1 hb2 hb3 : 256 <= to_uint f0 /\ 256 <= to_uint f1
                                     /\ 256 <= to_uint f2 /\ 256 <= to_uint f3.
@@ -1196,7 +1259,7 @@ seq ^while : (true) 1%r 1%r 0%r 0%r
             [polynomial0; polynomial1; polynomial2; polynomial3]
             [filled0; filled1; filled2; filled3])) => k.
   case @[ambient]: (0 <= k < K /\ z = K - k) => hkz; last first.
-  - conseq (_ : false ==> _) => // &hr [->> [[[[k0 [rgk0 hk0]] hstop] hne] hz]].
+  - conseq (_ : false ==> _) => // &hr [->> [[[[k0 [rgk0 hk0]] [hstop _]] hne] hz]].
     apply: hkz; have := argmax_bounded (fun k => a_inv nonce k xof_state{hr}
        [polynomial0{hr}; polynomial1{hr}; polynomial2{hr}; polynomial3{hr}]
        [filled0{hr}; filled1{hr}; filled2{hr}; filled3{hr}]) K k0 rgk0 hk0.
@@ -1211,7 +1274,8 @@ seq ^while : (true) 1%r 1%r 0%r 0%r
     (a_inv nonce (k + 1) xof_state
        [polynomial0; polynomial1; polynomial2; polynomial3]
        [filled0; filled1; filled2; filled3]
-     /\ stop_sampling = a_stop [filled0; filled1; filled2; filled3]).
+     /\ stop_sampling = a_stop [filled0; filled1; filled2; filled3]
+     /\ leak = sample4_leak rho_ ds_).
   - conseq (_ : (0 <= k
         /\ xof_state \sha3for Array4.init (mk_read (168 * k) \o nonce)
         /\ (forall i, 0 <= i < 4 =>
@@ -1219,12 +1283,17 @@ seq ^while : (true) 1%r 1%r 0%r 0%r
               let f = nth witness [filled0; filled1; filled2; filled3] i in
               reject_ok data.[i] (168 * k) p (to_uint f))
         /\ stop_sampling = a_stop [filled0; filled1; filled2; filled3])
-        /\ stop_sampling <> W32.one ==> _).
-    - move=> &hr [->> [[[[k0 [rgk0 hk0]] hstop] hne] _]].
+        /\ stop_sampling <> W32.one ==>
+          a_inv nonce (k + 1) xof_state
+            [polynomial0; polynomial1; polynomial2; polynomial3]
+            [filled0; filled1; filled2; filled3]
+       /\ stop_sampling = a_stop [filled0; filled1; filled2; filled3]).
+    - move=> &hr [->> [[[[k0 [rgk0 hk0]] [hstop _]] hne] _]].
       have := argmax_bounded (fun k => a_inv nonce k xof_state{hr}
          [polynomial0{hr}; polynomial1{hr}; polynomial2{hr}; polynomial3{hr}]
          [filled0{hr}; filled1{hr}; filled2{hr}; filled3{hr}]) K k0 rgk0 hk0.
       by move=> /= [rgm [[hxf h] _]]; do! split => //; smt().
+    - by move=> &hr />.
     clear hok hoks hK hkz hds_.
 
     proc rewrite 3 injecta_848E.
@@ -1360,7 +1429,7 @@ seq ^while : (true) 1%r 1%r 0%r 0%r
   - wp; do 4! (call matrix_A__rejection_sample_one_block_ll; wp).
     by call shake128_squeezeblock4x_ll; auto.
   (* the variant decreases: k + 1 is consistent *)
-  - skip=> &hr [hinv hstop]; split; 1: by split=> //; exists (k + 1); smt().
+  - skip=> &hr [hinv [hstop hlk]]; split; 1: by do! split=> //; exists (k + 1); smt().
     have := argmax_bounded (fun k => a_inv nonce k xof_state{hr}
        [polynomial0{hr}; polynomial1{hr}; polynomial2{hr}; polynomial3{hr}]
        [filled0{hr}; filled1{hr}; filled2{hr}; filled3{hr}]) K (k + 1) _ hinv; 1: smt().
@@ -1373,27 +1442,29 @@ qed.
 
 (* -------------------------------------------------------------------- *)
 lemma matrix_A____sample_4_polynomialsH
-  (rho_ : rho) (rcs : (int * int) option list)
+  (rho_ : rho) (ds_ : W16.t Array4.t) (rcs : (int * int) option list)
 : (forall ds, stream_ok (to_list rho_ ++ W2u8.to_list ds)) =>
   hoare[
   M.matrix_A____sample_4_polynomials :
          rho = rho_
+      /\ domain_separators = ds_
       /\ (forall i, 0 <= i < 4 =>
            domain_separators.[i] =
              odflt domain_separators.[i] (omap A_ds (nth None rcs i)))
     ==>
-         forall i, 0 <= i < 4 =>
-           let resi = nth witness [res.`1; res.`2; res.`3; res.`4] i in
+         res.`1 = sample4_leak rho_ ds_
+      /\ forall i, 0 <= i < 4 =>
+           let resi = nth witness [res.`2; res.`3; res.`4; res.`5] i in
            odflt true (omap (fun rc => resi = Apoly rho_ rc) (nth None rcs i))
 ].
-proof. by move=> hok; conseq (matrix_A____sample_4_polynomialsP rho_ rcs hok). qed.
+proof. by move=> hok; conseq (matrix_A____sample_4_polynomialsP rho_ ds_ rcs hok). qed.
 
 lemma matrix_A____sample_4_polynomials_ll :
   (forall (rho_ : rho) ds, stream_ok (to_list rho_ ++ W2u8.to_list ds)) =>
   islossless M.matrix_A____sample_4_polynomials.
 proof.
-move=> hok; proc*; exlim rho => rho_.
-call (matrix_A____sample_4_polynomialsP rho_ [None; None; None; None] (hok rho_)).
+move=> hok; proc*; exlim rho, domain_separators => rho_ ds_.
+call (matrix_A____sample_4_polynomialsP rho_ ds_ [None; None; None; None] (hok rho_)).
 by auto=> />; smt().
 qed.
 
@@ -1422,36 +1493,73 @@ by rewrite !w256_ofint_bits8E; [smt() | smt() | rewrite /= [_ %/ 256]pdiv_small 
 qed.
 
 (* -------------------------------------------------------------------- *)
+(* the domain separators of the four entries from index t on, and those *)
+(* of the two-polynomial tail: its lanes 2 and 3 keep the separators of  *)
+(* the last chunk                                                        *)
+op A_dss (t : int) : W16.t Array4.t =
+  Array4.init (fun i => A_ds (A_rc_of_index (t + i))).
+
+op A_dss_tail : W16.t Array4.t =
+  Array4.init (fun i => A_ds (A_rc_of_index
+    (if i < 2 then kvec * lvec - 2 + i else kvec * lvec - 6 + i))).
+
+(* the leak of the matrix-A sampler: the leaks of its four-lane calls    *)
+op chunks_leak (rho_ : rho) (n : int) : leakages =
+  flatten (map (fun c => sample4_leak rho_ (A_dss (4 * c))) (iota_ 0 n)).
+
+op matA_leak (rho_ : rho) : leakages =
+     chunks_leak rho_ (kvec * lvec %/ 4)
+  ++ (if kvec * lvec %% 4 = 2 then sample4_leak rho_ A_dss_tail else []).
+
+lemma chunks_leakS (rho_ : rho) (n : int) : 0 <= n =>
+  chunks_leak rho_ (n + 1) = chunks_leak rho_ n ++ sample4_leak rho_ (A_dss (4 * n)).
+proof.
+by move=> ge0n; rewrite /chunks_leak iotaSr // map_rcons flatten_rcons.
+qed.
+
+(* -------------------------------------------------------------------- *)
 lemma sample____matrix_A_P (rho_ : rho) :
   (forall ds, stream_ok (to_list rho_ ++ W2u8.to_list ds)) =>
   hoare[M.sample____matrix_A :
-  rho = rho_ ==> A_valid_up_to rho_ res (kvec * lvec)
+  rho = rho_ ==> res.`1 = matA_leak rho_ /\ A_valid_up_to rho_ res.`2 (kvec * lvec)
 ].
 proof.
 move=> hok; proc.
-seq  5 : #pre  ; first by auto.
-seq  2 : (rho = rho_ /\ seed = rho).
+seq  8 : (#pre /\ leak = []); first by auto.
+seq  2 : (rho = rho_ /\ seed = rho /\ leak = []).
 - auto => &hr |>; apply Array32.tP => i hi; rewrite initiE //= hi /=.
   rewrite WArray32.WArray32.get256E pack32bE 1:/# W32u8.Pack.initiE 1:/# /=.
   by rewrite /init8 WArray32.WArray32.initiE 1:/#.
 (* the chunks of four polynomials *)
-seq 3 : (rho = rho_ /\ seed = rho /\ A_valid_up_to rho matrix_A (4 * (kvec * lvec %/ 4))).
-- while (rho = rho_ /\ seed = rho /\ inc = kvec * lvec %/ 4
-    /\ 0 <= chunk <= inc
+seq 2 : (rho = rho_ /\ seed = rho /\ A_valid_up_to rho matrix_A (4 * (kvec * lvec %/ 4))
+         /\ leak = chunks_leak rho (kvec * lvec %/ 4)
+         /\ domain_separators = A_dss (4 * (kvec * lvec %/ 4 - 1))).
+- while (rho = rho_ /\ seed = rho
+    /\ 0 <= chunk <= kvec * lvec %/ 4
     /\ A_valid_up_to rho matrix_A (4 * chunk)
-  ); last by auto=> &hr |>; smt(gt0_k gt0_l).
+    /\ leak = chunks_leak rho chunk
+    /\ (0 < chunk => domain_separators = A_dss (4 * (chunk - 1)))
+  ); last first.
+  - auto=> &hr |>; split; 1: by rewrite /chunks_leak iota0; smt(gt0_k gt0_l).
+    by move=> *; smt(gt0_k gt0_l param_sets).
+  conseq (_ : rho = rho_ /\ seed = rho
+    /\ 0 <= chunk < kvec * lvec %/ 4
+    /\ A_valid_up_to rho matrix_A (4 * chunk)
+    /\ leak = chunks_leak rho chunk ==> _); 1: smt().
   wp -1 => /=; cfold 1; kill -1; first by auto.
   seq 3 : (#pre
+    /\ domain_separators = A_dss (4 * chunk)
+    /\ leak_c = sample4_leak rho (A_dss (4 * chunk))
     /\ aux   = Apoly rho (A_rc_of_index (4 * chunk    ))
     /\ aux_0 = Apoly rho (A_rc_of_index (4 * chunk + 1))
     /\ aux_1 = Apoly rho (A_rc_of_index (4 * chunk + 2))
     /\ aux_2 = Apoly rho (A_rc_of_index (4 * chunk + 3))
   ); last first.
-  - proc rewrite 1 replace_256_klE.
-    proc rewrite 2 replace_256_klE.
+  - proc rewrite 2 replace_256_klE.
     proc rewrite 3 replace_256_klE.
     proc rewrite 4 replace_256_klE.
-    do 2! (hoare split; last by auto=> /#); auto=> &hr |> 4?.
+    proc rewrite 5 replace_256_klE.
+    auto=> &hr |> 3?; rewrite chunks_leakS //=.
     split; 1: smt().
     pose tp i := Apoly rho{hr} (A_rc_of_index (4 * chunk{hr} + i)).
     pose pa := update_polys matrix_A{hr} (4 * chunk{hr}) (mkseq tp 4).
@@ -1478,58 +1586,73 @@ seq 3 : (rho = rho_ /\ seed = rho /\ A_valid_up_to rho matrix_A (4 * (kvec * lve
     rewrite ds_entryE; 1: smt(divz_eq).
     by case: (i < lane{hr}) => ?; rewrite get_set_if //#.
   exlim chunk => chunk_.
-  call (matrix_A____sample_4_polynomialsH rho_
+  call (matrix_A____sample_4_polynomialsH rho_ (A_dss (4 * chunk_))
     (mkseq (fun i => Some (A_rc_of_index (4 * chunk_ + i))) 4) hok
   ).
-  - auto=> &hr |> 4? dsE; split.
+  - auto=> &hr |> 3? dsE.
+    have hds : domain_separators{hr} = A_dss (4 * chunk{hr}).
+    - by apply Array4.ext_eq => i rgi; rewrite dsE // /A_dss initiE.
+    split; [split; 1: done | move=> _ _ r _].
     - by with hint +listred (apply/allP_range' => /= /#).
-    - by with hint +listred (move=> _ r /allP_range /=).
+    by with hint +listred (move=> /allP_range /=).
 (* the two-polynomial tail, when k * l = 2 (mod 4) *)
 if; last first.
 + skip => &hr |> hv hne; have := klmod4; rewrite hne /= => h0.
+  rewrite /matA_leak h0 /= cats0.
   by move: hv; rewrite (_ : 4 * (kvec * lvec %/ 4) = kvec * lvec) //; smt(divz_eq).
-seq 6 : (A_valid_up_to rho_ matrix_A (kvec * lvec)); last by auto.
+seq 7 : (leak = matA_leak rho_ /\ A_valid_up_to rho_ matrix_A (kvec * lvec)); last by auto.
 seq 1 : (rho = rho_ /\ seed = rho /\ index = kvec * lvec - 2 /\ kvec * lvec %% 4 = 2 /\
-         A_valid_up_to rho matrix_A (kvec * lvec - 2)).
+         A_valid_up_to rho matrix_A (kvec * lvec - 2) /\
+         leak = chunks_leak rho (kvec * lvec %/ 4) /\
+         domain_separators = A_dss (kvec * lvec - 6)).
 + auto => &hr |> hv h2.
-  by move: hv; rewrite (_ : 4 * (kvec * lvec %/ 4) = kvec * lvec - 2) //; smt(divz_eq).
-seq > ^while : (#pre /\
-  (forall i, 0 <= i < 2 =>
-     domain_separators.[i] = A_ds (A_rc_of_index (kvec * lvec - 2 + i)))
-).
+  have e : 4 * (kvec * lvec %/ 4) = kvec * lvec - 2 by smt(divz_eq).
+  by move: hv; rewrite e /= /#.
+seq > ^while : (#{/~domain_separators}pre /\ domain_separators = A_dss_tail).
 - hoare split; last by conseq |>.
   while (
        0 <= lane <= 2 /\ index = kvec * lvec - 2
-    /\ (forall i, 0 <= i < lane =>
-            domain_separators.[i] = A_ds (A_rc_of_index (kvec * lvec - 2 + i)))
-  ); last by auto=> &hr |> /#.
+    /\ (forall i, 0 <= i < 4 =>
+            domain_separators.[i] =
+              if i < lane then A_ds (A_rc_of_index (kvec * lvec - 2 + i))
+              else A_ds (A_rc_of_index (kvec * lvec - 6 + i)))
+  ); last first.
+  - auto=> &hr |> *; split.
+    - by move=> i *; rewrite ifF 1:/# /A_dss initiE.
+    move=> ds l h1 h2 h3 hds; apply Array4.ext_eq => i rgi.
+    rewrite /A_dss_tail initiE //= hds // (_ : l = 2) 1:/#.
+    by case: (i < 2).
   hoare split; last by auto=> |> /#.
   auto=> &hr |> 2? ih ? i *.
   rewrite ds_entryE; 1: smt(param_sets).
-  by case: (i < lane{hr}) => ?; rewrite get_set_if //#.
+  rewrite get_set_if; case: (i = lane{hr}) => [->> /= | ?]; 1: smt().
+  by rewrite ih 1:// /#.
 seq 1: (#pre
+  /\ leak_c = sample4_leak rho A_dss_tail
   /\ aux   = Apoly rho (A_rc_of_index (kvec * lvec - 2))
   /\ aux_0 = Apoly rho (A_rc_of_index (kvec * lvec - 2 + 1))); last first.
-- proc rewrite 1 replace_256_klE.
-  proc rewrite 2 replace_256_klE.
-  auto=> &hr |> 2?.
+- proc rewrite 2 replace_256_klE.
+  proc rewrite 3 replace_256_klE.
+  auto=> &hr |> h2 hv.
+  split; 1: by rewrite /matA_leak h2.
   pose tp i := Apoly rho{hr} (A_rc_of_index (kvec * lvec - 2 + i)).
   pose pa := update_polys matrix_A{hr} (kvec * lvec - 2) (mkseq tp 2).
   rewrite (_ : update_poly _ _ _ = pa);
     first by with hint +listred (rewrite /pa /update_polys /=).
-  move=> _; rewrite (_ : kvec * lvec = kvec * lvec - 2 + size (mkseq tp 2)).
+  rewrite (_ : kvec * lvec = kvec * lvec - 2 + size (mkseq tp 2)).
   + by rewrite size_mkseq /#.
   apply update_polys_A_valid_up_to; 1,3: smt(param_sets).
   - by rewrite size_mkseq /#.
   by move=> i; rewrite size_mkseq /= => rgi; rewrite nth_mkseq 1:/# /=.
-call (matrix_A____sample_4_polynomialsH rho_
+call (matrix_A____sample_4_polynomialsH rho_ A_dss_tail
   [Some (A_rc_of_index (kvec * lvec - 2)); Some (A_rc_of_index (kvec * lvec - 2 + 1))] hok
 ).
-auto=> &hr |> ? ? h; split.
-- move=> i h0 h4; case: (i = 0) => [->> /= | ne0]; 1: by rewrite h.
-  case: (i = 1) => [->> /= | ne1]; 1: by rewrite h //; congr; congr; ring.
-  by rewrite ifF 1:/#.
-move=> _ r hr; split.
+auto=> &hr |> *; split.
+- move=> i h0 h4; rewrite /A_dss_tail initiE //=.
+  case: (i = 0) => [->> // | ne0].
+  case: (i = 1) => [->> // | ne1].
+  by rewrite (ifF (i - 1 = 0)) 1:/#.
+move=> _ r _ hr; split.
 - by have := hr 0.
 by have := hr 1.
 qed.
@@ -1540,11 +1663,11 @@ lemma sample____matrix_A_ll :
   islossless M.sample____matrix_A.
 proof.
 move=> hok; have hll := matrix_A____sample_4_polynomials_ll hok.
-proc; seq 10 : true => //; last first.
+proc; seq 12 : true => //; last first.
 + if; last by auto.
   wp; call hll.
   by while true (2 - lane); [move=> z; auto=> /# | auto => /#].
-wp; while true (inc - chunk).
+wp; while true (kvec * lvec %/ 4 - chunk).
 - move=> z; wp; call hll.
   by while true (4 - lane); [move=> z'; auto=> /# | auto=> /#].
 by auto=> /#.

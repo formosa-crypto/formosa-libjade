@@ -41,10 +41,48 @@ inline fn __reduce_coefficient(reg u32 coefficient) -> reg u32 {
 
 // Writes the coefficients of the accepted candidates of a group of 8, whose
 // coefficient bytes are the low 8 bytes of coefficient_block and whose
-// acceptance mask is the low byte of good_overall: the row of the mask in
-// COMPACTION_INDEX_TABLE packs their bytes to the front, and all 8 lanes are
-// stored; the ones past the accepted candidates lie past the filled
-// coefficients. Returns good_overall shifted to the next group.
+// acceptance mask is good: the row of the mask in COMPACTION_INDEX_TABLE
+// packs their bytes to the front, and all 8 lanes are stored; the ones past
+// the accepted candidates lie past the filled coefficients.
+#[safety =
+   { requires = is_arr_init(error,0,bytes_filled)
+             && is_arr_init(shuffle_table_pointer,0,2048)
+             && bytes_filled <= 4 * COEFFICIENTS_IN_POLYNOMIAL - 32
+             && bytes_filled % 4 == 0
+             && good < 256
+   , ensures = is_arr_init(error,0,bytes_filled)
+            && bytes_filled <= 4 * COEFFICIENTS_IN_POLYNOMIAL
+            && bytes_filled % 4 == 0
+   }
+ ]
+inline fn
+__write_out_8_accepted(
+    reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL] error,
+    reg u64 bytes_filled,
+    reg u64 good,
+    reg u128 coefficient_block,
+    reg ptr u8[2048] shuffle_table_pointer
+) -> reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL], reg u64
+{
+    reg u256 error_coefficients;
+    reg u128 error_coefficients_128;
+    reg u128 shuffles;
+
+    shuffles = #VMOV_64(shuffle_table_pointer.[:u64 8 * good]);
+
+    error_coefficients_128 = #VPSHUFB_128(coefficient_block, shuffles);
+    error_coefficients = #VPMOVSX_8u8_8u32(error_coefficients_128);
+
+    error.[:u256 bytes_filled] = error_coefficients;
+
+    _, _, _, _, _, good = #POPCNT_64(good);
+    bytes_filled = #LEA_64(bytes_filled + 4 * good);
+
+    return error, bytes_filled;
+}
+
+// The same, the acceptance mask being the low byte of good_overall. Returns
+// good_overall shifted to the next group.
 #[safety =
    { requires = is_arr_init(error,0,bytes_filled)
              && is_arr_init(shuffle_table_pointer,0,2048)
@@ -64,24 +102,13 @@ __write_out_8_coefficients(
     reg ptr u8[2048] shuffle_table_pointer
 ) -> reg ptr u32[COEFFICIENTS_IN_POLYNOMIAL], reg u64, reg u64
 {
-    reg u256 error_coefficients;
-    reg u128 error_coefficients_128;
-    reg u128 shuffles;
-
     reg u64 good;
 
     good = (64u)(8u)good_overall;
     good_overall >>= 8;
 
-    shuffles = #VMOV_64(shuffle_table_pointer.[:u64 8 * good]);
-
-    error_coefficients_128 = #VPSHUFB_128(coefficient_block, shuffles);
-    error_coefficients = #VPMOVSX_8u8_8u32(error_coefficients_128);
-
-    error.[:u256 bytes_filled] = error_coefficients;
-
-    _, _, _, _, _, good = #POPCNT_64(good);
-    bytes_filled = #LEA_64(bytes_filled + 4 * good);
+    error, bytes_filled = __write_out_8_accepted(
+        error, bytes_filled, good, coefficient_block, shuffle_table_pointer);
 
     return error, bytes_filled, good_overall;
 }
@@ -143,7 +170,7 @@ fn rejection_sample_multiple_blocks(
     reg u128 coefficient_block;
     reg ptr u8[2048] shuffle_table_pointer;
 
-    reg u64 good_overall;
+    reg u64 good_overall good;
 
     reg u64 xof_offset;
     reg u64 bytes_filled filled;
@@ -240,13 +267,15 @@ fn rejection_sample_multiple_blocks(
 
         comparisons = #VPSUB_32u8(candidates, bound);
         good_overall = (64u)#MOVEMASK_32u8(comparisons);
-        () = #declassify(good_overall);
-        good_overall = #protect(good_overall, ms);
+        // only the mask of the 8 candidates of the group is declassified
+        good = (64u)(8u)good_overall;
+        () = #declassify(good);
+        good = #protect(good, ms);
 
         coefficients = #VPSHUFB_256(values, candidates);
         coefficient_block = #VEXTRACTI128(coefficients, 0);
-        error, bytes_filled, _ = __write_out_8_coefficients(
-            error, bytes_filled, good_overall, coefficient_block, shuffle_table_pointer);
+        error, bytes_filled = __write_out_8_accepted(
+            error, bytes_filled, good, coefficient_block, shuffle_table_pointer);
 
         xof_offset += 4;
     }
@@ -320,7 +349,7 @@ fn rejection_sample_one_block(
 
     reg u64 stop_sampling;
 
-    reg u32 coefficient;
+    reg u32 coefficient accepted;
     reg bool condition_loop condition;
     #[msf] reg u64 ms;
 
@@ -334,10 +363,16 @@ fn rejection_sample_one_block(
         ms = #update_msf(condition_loop, ms);
         coefficient = (32u)randombytes[xof_offset];
         coefficient &= 0xF;
-        () = #declassify(coefficient);
-        coefficient = #protect_32(coefficient, ms);
 
-        condition = coefficient < ERROR_REJECTION_BOUND;
+        // 1 if the candidate is below the bound: only this bit is
+        // declassified, not the candidate (a coefficient of the secret).
+        accepted = coefficient;
+        accepted -= ERROR_REJECTION_BOUND;
+        accepted >>= 31;
+        () = #declassify(accepted);
+        accepted = #protect_32(accepted, ms);
+
+        condition = accepted != 0;
         if (condition) {
             ms = #update_msf(condition, ms);
             #[inline] if (ETA == 2) {
@@ -357,10 +392,16 @@ fn rejection_sample_one_block(
             ms = #update_msf(condition, ms);
             coefficient = (32u)randombytes[xof_offset];
             coefficient >>= 4;
-            () = #declassify(coefficient);
-            coefficient = #protect_32(coefficient, ms);
 
-            condition = coefficient < ERROR_REJECTION_BOUND;
+            // 1 if the candidate is below the bound: only this bit is
+            // declassified, not the candidate (a coefficient of the secret).
+            accepted = coefficient;
+            accepted -= ERROR_REJECTION_BOUND;
+            accepted >>= 31;
+            () = #declassify(accepted);
+            accepted = #protect_32(accepted, ms);
+
+            condition = accepted != 0;
             if (condition) {
                 ms = #update_msf(condition, ms);
                 #[inline] if (ETA == 2) {

@@ -15,3 +15,13 @@ theorem        = { file = "properties/MLDSA_Security.ec", lemma = "mldsa_secure"
 "44" = { file = "properties/Security44.ec", lemma = "mldsa44_secure" }
 "65" = { file = "properties/Security65.ec", lemma = "mldsa65_secure" }
 "87" = { file = "properties/Security87.ec", lemma = "mldsa87_secure" }
+
+# the same theorem in the game without the leakage of key generation
+[[spec_security.corollaries]]
+game           = "the adversary receives the public key without the leakage of key generation"
+theorem        = { file = "properties/MLDSA_Security.ec", lemma = "mldsa_secure_std" }
+
+[spec_security.corollaries.instances]
+"44" = { file = "properties/Security44.ec", lemma = "mldsa44_secure_std" }
+"65" = { file = "properties/Security65.ec", lemma = "mldsa65_secure_std" }
+"87" = { file = "properties/Security87.ec", lemma = "mldsa87_secure_std" }
