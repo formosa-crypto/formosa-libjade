@@ -35,7 +35,8 @@ from JazzEC require import BArray2 BArray8 BArray16 BArray32 BArray40 BArray64 B
   BArray800 BArray848 BArray1024 BArray1280 BArray1312 BArray1664 BArray2048 BArray2304
   BArray2420 BArray2560 BArray4096 BArray16384.
 from JazzEC require import SBArray128_32 SBArray128_64 SBArray224_200 SBArray272_136 SBArray384_96
-  SBArray680_136 SBArray680_576 SBArray768_192 SBArray848_168 SBArray1280_320
+  SBArray680_136 SBArray680_576 SBArray768_192 SBArray848_168
+  SBArray848_576 SBArray848_680 SBArray1280_320
   SBArray1312_32 SBArray1312_1280 SBArray1664_416 SBArray2304_576 SBArray2420_32
   SBArray2420_84 SBArray2420_2304 SBArray2560_32 SBArray2560_64 SBArray2560_384
   SBArray2560_1664 SBArray4096_1024 SBArray16384_1024 SBArray16384_4096.
@@ -88,6 +89,8 @@ clone SubByteArrayInit as SBI680_136 with theory SB <- SBArray680_136.
 clone SubByteArrayInit as SBI680_576 with theory SB <- SBArray680_576.
 clone SubByteArrayInit as SBI768_192 with theory SB <- SBArray768_192.
 clone SubByteArrayInit as SBI848_168 with theory SB <- SBArray848_168.
+clone SubByteArrayInit as SBI848_576 with theory SB <- SBArray848_576.
+clone SubByteArrayInit as SBI848_680 with theory SB <- SBArray848_680.
 clone SubByteArrayInit as SBI1280_320 with theory SB <- SBArray1280_320.
 clone SubByteArrayInit as SBI1312_32 with theory SB <- SBArray1312_32.
 clone SubByteArrayInit as SBI1312_1280 with theory SB <- SBArray1312_1280.
@@ -3922,7 +3925,7 @@ seq < ^if : (exit_rejection_sampling_loop <> W64.zero
       /\ valid trace___sign_internal).
   + (* one attempt; the norm checks are chained: a failed check is reported
        by every later one *)
-    seq 12 : (BArray4096.is_init b_mask_as_ntt 0 4096
+    seq 13 : (BArray4096.is_init b_mask_as_ntt 0 4096
         /\ b_s1_doubled = BArray4096.init_arr (W8.of_int 255)
         /\ b_s2_doubled = BArray4096.init_arr (W8.of_int 255)
         /\ b_t0_doubled = BArray8192.init_arr (W8.of_int 255)

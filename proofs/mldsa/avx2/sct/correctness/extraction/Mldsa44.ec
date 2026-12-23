@@ -14925,12 +14925,20 @@ module M = {
     var mask2:W32.t Array256.t;
     var mask3:W32.t Array256.t;
     var xof_state:W256.t Array25.t;
-    var mask_encoded0:W8.t Array680.t;
-    var mask_encoded1:W8.t Array680.t;
-    var mask_encoded2:W8.t Array680.t;
-    var mask_encoded3:W8.t Array680.t;
-    var  __:W256.t Array25.t;
-     __ <- witness;
+    var mask_encoded0:W8.t Array848.t;
+    var mask_encoded1:W8.t Array848.t;
+    var mask_encoded2:W8.t Array848.t;
+    var mask_encoded3:W8.t Array848.t;
+    var aux:W256.t Array25.t;
+    var aux_0:W8.t Array680.t;
+    var aux_1:W8.t Array680.t;
+    var aux_2:W8.t Array680.t;
+    var aux_3:W8.t Array680.t;
+    aux <- witness;
+    aux_0 <- witness;
+    aux_1 <- witness;
+    aux_2 <- witness;
+    aux_3 <- witness;
     mask0 <- witness;
     mask1 <- witness;
     mask2 <- witness;
@@ -14942,9 +14950,31 @@ module M = {
     xof_state <- witness;
     xof_state <@ shake256_absorb_66_4x (xof_state, rho_prime,
     starting_domain_separator);
-    ( __, mask_encoded0, mask_encoded1, mask_encoded2, mask_encoded3) <@ 
-    shake256_squeeze_multiple_blocks_4x (xof_state, mask_encoded0,
-    mask_encoded1, mask_encoded2, mask_encoded3);
+    (aux, aux_0, aux_1, aux_2, aux_3) <@ shake256_squeeze_multiple_blocks_4x (
+    xof_state, (Array680.init (fun i => mask_encoded0.[(0 + i)])),
+    (Array680.init (fun i => mask_encoded1.[(0 + i)])),
+    (Array680.init (fun i => mask_encoded2.[(0 + i)])),
+    (Array680.init (fun i => mask_encoded3.[(0 + i)])));
+    mask_encoded0 <-
+    (Array848.init
+    (fun i => (if (0 <= i < (0 + 680)) then aux_0.[(i - 0)] else mask_encoded0.[
+                                                                 i]))
+    );
+    mask_encoded1 <-
+    (Array848.init
+    (fun i => (if (0 <= i < (0 + 680)) then aux_1.[(i - 0)] else mask_encoded1.[
+                                                                 i]))
+    );
+    mask_encoded2 <-
+    (Array848.init
+    (fun i => (if (0 <= i < (0 + 680)) then aux_2.[(i - 0)] else mask_encoded2.[
+                                                                 i]))
+    );
+    mask_encoded3 <-
+    (Array848.init
+    (fun i => (if (0 <= i < (0 + 680)) then aux_3.[(i - 0)] else mask_encoded3.[
+                                                                 i]))
+    );
     mask0 <@ gamma1____decode_to_polynomial (mask0,
     (Array576.init (fun i => mask_encoded0.[(0 + i)])));
     mask1 <@ gamma1____decode_to_polynomial (mask1,
@@ -17956,8 +17986,8 @@ module M = {
     var kappa_exceeded:W64.t;
     var last_norm_check_result:W64.t;
     var mask:W32.t Array1024.t;
-    var copied_32_bytes:W256.t;
     var mask_as_ntt:W32.t Array1024.t;
+    var copied_32_bytes:W256.t;
     var w:W32.t Array1024.t;
     var w0:W32.t Array1024.t;
     var w1:W32.t Array1024.t;
@@ -18094,6 +18124,7 @@ module M = {
       (* Erased call to spill *)
       (mask, domain_separator_for_mask) <@ sample____mask (seed_for_mask,
       domain_separator_for_mask);
+      mask_as_ntt <- witness;
       j <- 0;
       while ((j < (4 * ((256 * 32) %/ 8)))) {
         copied_32_bytes <-
