@@ -468,9 +468,9 @@ abstract theory WE.
   - by rewrite lezNgt.
   qed.
 
-  lemma to_uintUD (w1 w2: W.t) : to_uint w2 <> 0 =>
+  lemma to_uintUD (w1 w2: W.t) :
     to_uint (w1 \udiv w2) = to_uint w1 %/ to_uint w2.
-  proof. move=> @/(\udiv) @/ulift2; smt(to_uint_cmp to_uint_small). qed.
+  proof. move=> @/(\udiv) @/ulift2; smt(to_uint_cmp to_uint_small divz0). qed.
 
   lemma to_uintUM (w1 w2: W.t) :
     to_uint (w1 \umod w2) = to_uint w1 %% to_uint w2.

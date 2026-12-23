@@ -1219,12 +1219,12 @@ proc.
     + by islossless.
   + case (H1.bad). 
     + conseq(:nobias); 1: smt().
-      rnd;rnd;auto => /> &hr ?; rewrite DBool.dbool_ll /=.
+      rnd;rnd;auto => /> &hr ?; rewrite DBool.dbool_ll //=.
        rewrite -(mu_eq _ (pred1 true)).
        by move=> x; rewrite /pred1 /#.
       by apply DBool.dbool1E.
     conseq(: b' = b); 1:smt(). 
-    rnd;rnd;auto => /> &hr ?; rewrite DBool.dbool_ll /=.
+    rnd;rnd;auto => /> &hr ?; rewrite DBool.dbool_ll //=.
      rewrite -(mu_eq _ (pred1 b'{hr})).
      by move=> x; rewrite /pred1 /= (eq_sym x).
     by apply DBool.dbool1E.
