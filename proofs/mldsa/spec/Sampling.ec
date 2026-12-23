@@ -7,6 +7,7 @@ from Spec require import Parameters GFq Rq.
 require import Rejstream.
 from Spec require import Symmetric.
 require import Leakage.
+require JWordExtra.
 
 abstract theory SamplingT.
 
@@ -23,7 +24,15 @@ op "_.[_]" : 'a list -> int -> 'a = nth witness.
 type sib_leakage = leakage.
 
 (* Declassification of a list of bytes *)
-op bytes_decl (bs : W8.t list) : decl = List (map (fun (b : W8.t) => Int (W8.to_uint b)) bs).
+op bytes_decl (bs : W8.t list) : decl = ints_decl (map W8.to_uint bs).
+
+op bytes_of (d : decl) : W8.t list =
+  map (fun x => W8.of_int (decl_to_int x)) (decl_list d).
+
+lemma bytes_ofE (l : W8.t list) : bytes_of (bytes_decl l) = l.
+proof.
+by rewrite /bytes_of /bytes_decl /= -map_comp /(\o) /= JWordExtra.map_to_uintK.
+qed.
 
 (* Leakage of the sign bytes of SampleInBall *)
 op signs_leak (s : Bytes8.t) : leakage = [bytes_decl (Bytes8.to_list s)].
@@ -33,17 +42,15 @@ op signs_leak (s : Bytes8.t) : leakage = [bytes_decl (Bytes8.to_list s)].
    target ([MLDSATarget.ct_enc]) *)
 op ctilde_enc (ct : BytesCT.t) : int list = map W8.to_uint (BytesCT.to_list ct).
 op ctilde_dec (l : int list) : BytesCT.t = BytesCT.of_list (map W8.of_int l).
-op ctilde_leak (ct : BytesCT.t) : leakage = [List (map Int (ctilde_enc ct))].
+op ctilde_leak (ct : BytesCT.t) : leakage = ints_leak (ctilde_enc ct).
 
 lemma ctilde_encK : cancel ctilde_enc ctilde_dec.
 proof.
-move=> ct; rewrite /ctilde_dec /ctilde_enc -map_comp.
-rewrite (eq_map _ idfun); 1: by move=> b; rewrite /(\o) W8.to_uintK.
-by rewrite map_id BytesCT.to_listK.
+by move=> ct; rewrite /ctilde_dec /ctilde_enc JWordExtra.map_to_uintK BytesCT.to_listK.
 qed.
 
 lemma ctilde_leakE (ct : BytesCT.t) : ctilde_leak ct = [bytes_decl (BytesCT.to_list ct)].
-proof. by rewrite /ctilde_leak /bytes_decl /ctilde_enc -map_comp. qed.
+proof. by []. qed.
 
 (* Leakage of the seed rho of A (its bytes), once at the start of signing;
    [rho] is part of the public key *)
@@ -73,7 +80,7 @@ qed.
 (* Leakage of RejNTTPoly: all the candidates read on the stream, accepted
    or rejected, in order (declassified by the implementation before the
    test against q) *)
-op rej_leak (vs : int list) : leakage = [List (map Int vs)].
+abbrev rej_leak (vs : int list) : leakage = ints_leak vs.
 
 (* The challenge oracle (LeakyRO): c~ and the challenge c, with the leakage
    of SampleInBall on c~ (the leakage of c~ itself is added by the signing
@@ -874,7 +881,7 @@ while (rho = _rho /\ 0 <= r <= kvec /\ al = expandA_leak_n _rho (r * lvec)
                  Bytes34.of_list (Bytes32.to_list rho{hr} ++ [W8.of_int s{hr}; W8.of_int r{hr}]).
     * by rewrite /expandA_seed modzMDl pmod_small 1:/# divzMDl 1:/# pdiv_small 1:/#.
     do! split; 1..2, 5: smt().
-    * rewrite /rej_leak /expandA_leak_n (_ : r{hr} * lvec + (s{hr} + 1) = r{hr} * lvec + s{hr} + 1) 1:/#.
+    * rewrite /expandA_leak_n (_ : r{hr} * lvec + (s{hr} + 1) = r{hr} * lvec + s{hr} + 1) 1:/#.
       by rewrite iotaSr 1:/# map_rcons -cats1 /= hseed.
     move=> i ge0i lti; rewrite /PolyMat."_.[_<-_]" KLMatrix.get_setE; 1: smt(StdOrder.IntOrder.mulr_ge0).
     case: (i = r{hr} * lvec + s{hr}) => [->> |ne]; last by rewrite hi /#.
@@ -959,6 +966,92 @@ by case: (expandS _rho).
 qed.
    
 (*************** End ExpandS CORRECTNESS BRIDGE ****************)
+
+(*************** Begin ExpandS LEAKAGE ****************)
+
+(* Leakage of RejBoundedPoly: the acceptance bit of every half-byte
+   candidate read on the stream, in order (the low half of a byte, then its
+   high half when a coefficient is still missing), up to the 256th
+   accepted one. The bits are a function of the stream only; the
+   implementation declassifies them, not the candidates. *)
+op accept_leak (bs : bool list) : leakage = [List (map (fun b => Int (b2i b)) bs)].
+
+(* RejBoundedPoly with its leakage *)
+module RejBoundedPolyL(XOF : XOF_RejBPoly) = {
+  proc sample(rho : Bytes66.t) : poly * leakage = {
+    var j,z,z0,z1,bs;
+    var a : poly;
+    a <- witness;
+    bs <- [];
+    XOF.init(rho);
+    j <- 0;
+    while (j < 256) {
+      z <@ XOF.next();
+      z0 <- CoeffFromHalfByte (to_uint z %% 16);
+      z1 <- CoeffFromHalfByte (to_uint z %/ 16);
+      bs <- rcons bs (z0 <> None);
+      if (z0 <> None) { a.[j] <- incoeff (oget z0); j <- j + 1; }
+      if (j < 256) { bs <- rcons bs (z1 <> None); }
+      if ((z1 <> None) && (j < 256)) { a.[j] <- incoeff (oget z1); j <- j + 1; }
+    }
+    return (a, accept_leak bs);
+  }
+}.
+
+(* ExpandS with its leakage: the leakages of the lvec + kvec polynomials,
+   in the order of the nonces *)
+module ExpandSL(XOF : XOF_RejBPoly) = {
+   proc sample(rho : Bytes64.t) : (polylvec * polykvec) * leakage = {
+      var si,r,rhop,l;
+      var s1 : polylvec;
+      var s2 : polykvec;
+      var sl : leakage;
+      s1 <- witness;
+      s2 <- witness;
+      sl <- Empty;
+      r <- 0;
+      while (r < lvec) {
+         rhop <- Bytes66.of_list (Bytes64.to_list rho ++ (IntegerToBytes r 2));
+         (si, l) <@ RejBoundedPolyL(XOF).sample(rhop);
+         s1 <- s1.[r <- si];
+         sl <- lcat sl l;
+         r <- r + 1;
+      }
+      r <- 0;
+      while (r < kvec) {
+         rhop <- Bytes66.of_list (Bytes64.to_list rho ++ (IntegerToBytes (r+lvec) 2));
+         (si, l) <@ RejBoundedPolyL(XOF).sample(rhop);
+         s2 <- s2.[r <- si];
+         sl <- lcat sl l;
+         r <- r + 1;
+      }
+      return ((s1,s2), sl);
+   }
+}.
+
+(* Forgetting the leakage gives RejBoundedPoly and ExpandS *)
+equiv RejBoundedPolyL_eq (XOF <: XOF_RejBPoly) :
+  RejBoundedPolyL(XOF).sample ~ RejBoundedPoly(XOF).sample :
+  ={rho, glob XOF} ==> res{1}.`1 = res{2} /\ ={glob XOF}.
+proof.
+proc; while (={j, a, glob XOF}).
+- by wp; call (: true); auto.
+by wp; call (: true); auto.
+qed.
+
+equiv ExpandSL_eq (XOF <: XOF_RejBPoly) :
+  ExpandSL(XOF).sample ~ ExpandS(XOF).sample :
+  ={rho, glob XOF} ==> res{1}.`1 = res{2} /\ ={glob XOF}.
+proof.
+proc.
+while (={r, rho, s1, s2, glob XOF}).
+- by wp; call (RejBoundedPolyL_eq XOF); auto.
+wp; while (={r, rho, s1, s2, glob XOF}).
+- by wp; call (RejBoundedPolyL_eq XOF); auto.
+by auto.
+qed.
+
+(*************** End ExpandS LEAKAGE ****************)
 
 
 module ExpandMask = {

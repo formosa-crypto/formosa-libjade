@@ -21,13 +21,6 @@ module MLDSA_RO_DS1(H : BlockOracle, G : Oracle) = {
   var pkv : BytesPK.t
   var bad : bool
 
-  proc keygen() : BytesPK.t * BytesSK.t = {
-    var r;
-    r <@ MLDSA_RO_DS(H, G).keygen();
-    pkv <- r.`1;
-    return r;
-  }
-
   proc sign = MLDSA_RO_DS(H, G).sign
 
   proc verify(pk : BytesPK.t, m : W8.t list, sigma : BytesSig.t) : bool = {
@@ -37,6 +30,24 @@ module MLDSA_RO_DS1(H : BlockOracle, G : Oracle) = {
     bs <@ Squeeze(H).squeeze(BytesPK.to_list pk, 64);
     bad <- b /\ BytesCT.to_list ct = bs;
     return b /\ BytesCT.to_list ct <> bs;
+  }
+}.
+
+(* G0' with the leakage of key generation *)
+module MLDSA_RO_DS1L(H : BlockOracle, G : Oracle) = {
+  proc keygen() : (BytesPK.t * leakage) * BytesSK.t = {
+    var r;
+    r <@ MLDSA_RO_DS(H, G).keygen();
+    MLDSA_RO_DS1.pkv <- r.`1.`1;
+    return r;
+  }
+
+  proc sign = MLDSA_RO_DS(H, G).sign
+
+  proc verify(pk : BytesPK.t * leakage, m : W8.t list, sigma : BytesSig.t) : bool = {
+    var b;
+    b <@ MLDSA_RO_DS1(H, G).verify(pk.`1, m, sigma);
+    return b;
   }
 }.
 
@@ -547,7 +558,7 @@ auto => &hr /=; apply xle_cxr => /> *.
 by rewrite /rel /=; smt(w1_bytes_big Bytes66.size_to_list).
 qed.
 
-ehoare RejBoundedPoly_norel (v : xreal) : RejBoundedPoly(XOFS_O(DS2.RO1.RO)).sample :
+ehoare RejBoundedPolyL_norel (v : xreal) : RejBoundedPolyL(XOFS_O(DS2.RO1.RO)).sample :
   (norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v
   ==> (norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v.
 proof.
@@ -558,27 +569,27 @@ seq 1 : ((norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v).
 by auto.
 qed.
 
-ehoare ExpandS_norel (v : xreal) : ExpandS(XOFS_O(DS2.RO1.RO)).sample :
+ehoare ExpandSL_norel (v : xreal) : ExpandSL(XOFS_O(DS2.RO1.RO)).sample :
   (norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v
   ==> (norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v.
 proof.
 proc; while ((norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v).
 + by move=> &hr; apply xle_cxr_r.
-+ by wp; call (RejBoundedPoly_norel v); auto => &hr; apply xle_cxr => />.
++ by wp; call (RejBoundedPolyL_norel v); auto => &hr; apply xle_cxr => />.
 wp; while ((norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v);
   [by move=> &hr; apply xle_cxr_r | | by auto].
-by wp; call (RejBoundedPoly_norel v); auto => &hr; apply xle_cxr => />.
+by wp; call (RejBoundedPolyL_norel v); auto => &hr; apply xle_cxr => />.
 qed.
 
 ehoare keygen_norel (v : xreal) : MLDSA_RO_DS(DS2.RO1.RO, DS2.RO2.RO).keygen :
   (DS2.RO1.RO.m = empty) `|` v
-  ==> (inv_m DS2.RO1.RO.m res.`1 /\ norel DS2.RO1.RO.m) `|` v.
+  ==> (inv_m DS2.RO1.RO.m res.`1.`1 /\ norel DS2.RO1.RO.m) `|` v.
 proof.
-proc; inline MLDSA_RO(DS2.RO1.RO, DS2.RO2.RO).keygen_derand; wp.
+proc; inline MLDSA_RO(DS2.RO1.RO, DS2.RO2.RO).keygen_derand_leak; wp.
 call /(fun y => (inv_m DS2.RO1.RO.m pk0 /\ norel DS2.RO1.RO.m) `|` y) (skEncode_e v).
-seq 10 : ((norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v).
+seq 13 : ((norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` v).
 + call /(fun y => (norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` y) (pkEncode_e v).
-  wp; call (ExpandS_norel v).
+  wp; call (ExpandSL_norel v).
   call /(fun y => (norel DS2.RO1.RO.m /\ allsize DS2.RO1.RO.m) `|` y) (ExpandA_e v); wp.
   seq 3 : ((DS2.RO1.RO.m = empty) `|` v).
   + auto => &hr /=; apply xle_cxr_r => hm.
@@ -650,36 +661,47 @@ module CountA(A : DS2.Adversary)(H1 : DS2.POracle1, H2 : DS2.POracle2, O : DS2.S
   }
 }.
 
+(* query counting of a leaky adversary *)
+module CountAL(A : DS2L.Adversary)(H1 : DS2.POracle1, H2 : DS2.POracle2, O : DS2.SOracle) = {
+  proc forge(pk : BytesPK.t * leakage) : W8.t list * BytesSig.t = {
+    var r;
+    CountH.c <- 0;
+    CountS.c <- 0;
+    r <@ A(CountH(H1), H2, CountS(O)).forge(pk);
+    return r;
+  }
+}.
+
 section.
 
-declare module A <: DS2.Adversary {
-  -DS2.RO1.RO, -DS2.RO2.RO, -DS2.EUF_CMA, -XOFA_O, -XOFS_O, -MLDSA_RO_DS1, -CountH, -CountS }.
+declare module A <: DS2L.Adversary {
+  -DS2.RO1.RO, -DS2.RO2.RO, -DS2.EUF_CMA, -DS2L.EUF_CMA, -XOFA_O, -XOFS_O, -MLDSA_RO_DS1, -CountH, -CountS }.
 
 local equiv verify_rel :
-  MLDSA_RO_DS(DS2.RO1.RO, DS2.RO2.RO).verify ~ MLDSA_RO_DS1(DS2.RO1.RO, DS2.RO2.RO).verify :
+  MLDSA_RO_DS(DS2.RO1.RO, DS2.RO2.RO).verify ~ MLDSA_RO_DS1L(DS2.RO1.RO, DS2.RO2.RO).verify :
   ={pk, m, glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O} /\ s{1} = sigma{2} ==>
   res{1} => res{2} \/ MLDSA_RO_DS1.bad{2}.
 proof.
-proc.
+proc; inline{2} 1.
 wp; call{2} Squeeze_RO1_ll; wp.
 call (: ={glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O}); 1: by sim.
 by auto => /> /#.
 qed.
 
 lemma hop1_uptobad &m :
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : res] <=
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : res] +
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : MLDSA_RO_DS1.bad].
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : res] <=
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m : res] +
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m : MLDSA_RO_DS1.bad].
 proof.
-have h1 : Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : res] <=
-          Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m :
+have h1 : Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : res] <=
+          Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m :
              res \/ MLDSA_RO_DS1.bad].
 + byequiv (: ={glob A, glob XOFA_O, glob XOFS_O} ==>
              res{1} => res{2} \/ MLDSA_RO_DS1.bad{2}) => //.
   proc.
-  seq 5 5 : (={pk, m, s, glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O, DS2.EUF_CMA.qs}).
+  seq 5 5 : (={pk, m, s, glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O, DS2L.EUF_CMA.qs}).
   + call (: ={glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O,
-              DS2.EUF_CMA.sk, DS2.EUF_CMA.qs}).
+              DS2L.EUF_CMA.sk, DS2L.EUF_CMA.qs}).
     + by sim.
     + by sim.
     + by proc; inline *; sim.
@@ -687,21 +709,21 @@ have h1 : Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : r
     call (: ={glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O}); 1: by sim.
     by inline *; auto.
   by wp; call verify_rel; auto => /> /#.
-have h2 : Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m :
+have h2 : Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m :
              res \/ MLDSA_RO_DS1.bad] <=
-          Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : res] +
-          Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : MLDSA_RO_DS1.bad].
+          Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m : res] +
+          Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m : MLDSA_RO_DS1.bad].
 + by rewrite Pr[mu_or]; smt(mu_bounded).
 smt().
 qed.
 
 local ehoare CountS_sign (qH qS : int) :
-  CountS(DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).O).sign :
+  CountS(DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).O).sign :
   pot qH qS CountH.c CountS.c DS2.RO1.RO.m MLDSA_RO_DS1.pkv
   ==> pot qH qS CountH.c CountS.c DS2.RO1.RO.m MLDSA_RO_DS1.pkv.
 proof.
-proc; inline DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).O.sign
-             MLDSA_RO_DS1(DS2.RO1.RO, DS2.RO2.RO).sign; wp.
+proc; inline DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).O.sign
+             MLDSA_RO_DS1L(DS2.RO1.RO, DS2.RO2.RO).sign; wp.
 exlim MLDSA_RO_DS1.pkv, CountH.c, CountS.c => pk0 ch cs.
 call /(fun y => (MLDSA_RO_DS1.pkv = pk0 /\ CountH.c = ch /\ CountS.c = cs + 1) `|`
                 (if ch <= qH /\ cs + 1 <= qS then y else 0%xr))
@@ -718,25 +740,25 @@ by split; [smt(RealOrder.mulr_ge0 kappa_max_bnd) | apply le_pos; smt(kappa_max_b
 qed.
 
 local lemma bad_ok (qH qS : int) &m : 0 <= qH => 0 <= qS =>
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).main() @ &m :
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).main() @ &m :
      MLDSA_RO_DS1.bad /\ CountH.c <= qH /\ CountS.c <= qS] <=
   qH%r * p512 + qS%r * ((1 + kappa_max)%r * p512) + 2%r * p512.
 proof.
 move=> hqH hqS; byehoare => //; last first.
 + have hp : 0%r <= p512 by smt(RealOrder.expr_ge0).
   by smt(RealOrder.mulr_ge0 kappa_max_bnd).
-proc; inline MLDSA_RO_DS1(DS2.RO1.RO, DS2.RO2.RO).keygen.
-seq 6 : ((pk = MLDSA_RO_DS1.pkv /\ inv_m DS2.RO1.RO.m MLDSA_RO_DS1.pkv /\
+proc; inline MLDSA_RO_DS1L(DS2.RO1.RO, DS2.RO2.RO).keygen.
+seq 6 : ((pk.`1 = MLDSA_RO_DS1.pkv /\ inv_m DS2.RO1.RO.m MLDSA_RO_DS1.pkv /\
           norel DS2.RO1.RO.m) `|`
          (qH%r * p512 + qS%r * ((1 + kappa_max)%r * p512) + 2%r * p512)%xr).
 + wp; call /(fun y => y)
            (keygen_norel (qH%r * p512 + qS%r * ((1 + kappa_max)%r * p512) +
                           2%r * p512)%xr).
   by inline *; auto.
-seq 1 : ((pk = MLDSA_RO_DS1.pkv) `|`
+seq 1 : ((pk.`1 = MLDSA_RO_DS1.pkv) `|`
          pot qH qS CountH.c CountS.c DS2.RO1.RO.m MLDSA_RO_DS1.pkv).
-+ inline DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).A.forge; wp.
-  call /(fun y => (pk = MLDSA_RO_DS1.pkv) `|` y)
++ inline DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).A.forge; wp.
+  call /(fun y => (pk.`1 = MLDSA_RO_DS1.pkv) `|` y)
        (: pot qH qS CountH.c CountS.c DS2.RO1.RO.m MLDSA_RO_DS1.pkv
           ==> pot qH qS CountH.c CountS.c DS2.RO1.RO.m MLDSA_RO_DS1.pkv).
   + proc (pot qH qS CountH.c CountS.c DS2.RO1.RO.m MLDSA_RO_DS1.pkv).
@@ -750,11 +772,12 @@ seq 1 : ((pk = MLDSA_RO_DS1.pkv) `|`
   + by apply/negP => -[x [hx [hxm _]]]; move: (hn x hxm); rewrite hx.
   by rewrite hpk hinv.
 exlim MLDSA_RO_DS1.pkv, CountH.c, CountS.c => pk0 ch cs.
+inline MLDSA_RO_DS1L(DS2.RO1.RO, DS2.RO2.RO).verify; wp.
 call /(fun y => (MLDSA_RO_DS1.pkv = pk0 /\ CountH.c = ch /\ CountS.c = cs) `|`
                 (if ch <= qH /\ cs <= qS then y else 0%xr))
      (verify_bad pk0).
 + by move=> &hr; apply xle_cxr_r => [#] _ -> ->; case: (ch <= qH /\ cs <= qS) => hok /=.
-skip => &hr /=; apply xle_cxr_r => [#] ->> ->> ->> hpk; rewrite /pot /=.
+wp; skip => &hr /=; apply xle_cxr_r => [#] ->> ->> ->> hpk; rewrite /pot /=.
 case: (CountH.c{hr} <= qH /\ CountS.c{hr} <= qS) => hok //=.
 apply xle_cxr => /> hinv _; have hp : 0%r <= p512 by smt(RealOrder.expr_ge0).
 by apply le_pos; smt(RealOrder.mulr_ge0 kappa_max_bnd).
@@ -765,31 +788,32 @@ local lemma count_ok (qH qS : int) &m :
           (O <: DS2.SOracle {-A, -CountH, -CountS}),
      hoare [A(CountH(H), G, CountS(O)).forge :
               CountH.c = 0 /\ CountS.c = 0 ==> CountH.c <= qH /\ CountS.c <= qS]) =>
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).main() @ &m :
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).main() @ &m :
      !(CountH.c <= qH /\ CountS.c <= qS)] = 0%r.
 proof.
 move=> A_count; byphoare => //; hoare; proc.
-inline DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).A.forge.
+inline DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).A.forge.
 call (: true); 1: by conseq />.
 wp; call (A_count (<: DS2.RO1.RO) (<: DS2.RO2.RO)
-                  (<: DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).O)).
+                  (<: DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).O)).
 by wp; call (: true); 1: by conseq />.
 qed.
 
 local lemma bad_count &m :
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : MLDSA_RO_DS1.bad] =
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).main() @ &m :
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m : MLDSA_RO_DS1.bad] =
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).main() @ &m :
      MLDSA_RO_DS1.bad].
 proof.
-byequiv (_ : ={glob A, glob MLDSA_RO_DS1} ==> ={MLDSA_RO_DS1.bad}) => //; proc.
-inline{2} DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).A.forge.
+byequiv (_ : ={glob A, glob XOFA_O, glob XOFS_O, glob MLDSA_RO_DS1} ==> ={MLDSA_RO_DS1.bad}) => //; proc.
+inline{2} DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).A.forge.
 call (: ={glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O, glob MLDSA_RO_DS1}); 1: by sim.
 wp; call (: ={glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O, glob MLDSA_RO_DS1,
-              DS2.EUF_CMA.sk, DS2.EUF_CMA.qs}).
+              DS2L.EUF_CMA.sk, DS2L.EUF_CMA.qs}).
 + by proc; inline{2} 2; wp; sim.
 + by sim.
 + by proc*; inline{2} 1; wp; call (: ={glob DS2.RO1.RO}); [by sim | auto].
-by wp; call (: ={glob DS2.RO1.RO, glob DS2.RO2.RO, glob MLDSA_RO_DS1}); [sim | inline *; auto].
+by wp; call (: ={glob DS2.RO1.RO, glob DS2.RO2.RO, glob XOFA_O, glob XOFS_O, glob MLDSA_RO_DS1});
+   [sim | inline *; auto].
 qed.
 
 (* Hop 1: verification additionally rejects c~ = tr *)
@@ -798,8 +822,8 @@ lemma hop1 (qH qS : int) &m : 0 <= qH => 0 <= qS =>
           (O <: DS2.SOracle {-A, -CountH, -CountS}),
      hoare [A(CountH(H), G, CountS(O)).forge :
               CountH.c = 0 /\ CountS.c = 0 ==> CountH.c <= qH /\ CountS.c <= qS]) =>
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : res] <=
-  Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, A).main() @ &m : res] +
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS, A).main() @ &m : res] <=
+  Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, A).main() @ &m : res] +
   (qH + qS * (1 + kappa_max) + 2)%r * p512.
 proof.
 move=> hqH hqS A_count.
@@ -807,11 +831,11 @@ have h1 := hop1_uptobad &m.
 have h2 := bad_count &m.
 have h4 := bad_ok qH qS &m hqH hqS.
 have h5 := count_ok qH qS &m A_count.
-have h3 : Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).main() @ &m :
+have h3 : Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).main() @ &m :
              MLDSA_RO_DS1.bad] <=
-          Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).main() @ &m :
+          Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).main() @ &m :
              MLDSA_RO_DS1.bad /\ CountH.c <= qH /\ CountS.c <= qS] +
-          Pr[DS2.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1, CountA(A)).main() @ &m :
+          Pr[DS2L.EUF_CMA(DS2.RO1.RO, DS2.RO2.RO, MLDSA_RO_DS1L, CountAL(A)).main() @ &m :
              !(CountH.c <= qH /\ CountS.c <= qS)].
 + rewrite Pr[mu_split (CountH.c <= qH /\ CountS.c <= qS)]; apply RealOrder.ler_add2l.
   by rewrite Pr[mu_sub].

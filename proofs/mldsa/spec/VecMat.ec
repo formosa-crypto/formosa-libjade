@@ -320,6 +320,23 @@ have : i * lvec + lvec <= kvec * lvec
 smt(gt0_l).
 qed.
 
+(* |c * v|_inf <= ||c||_1 * ||v||_inf (convolution theorem + conv_coeff_bnd) *)
+lemma smul_norm_bound (c : poly) (v : polykvec) (B : int) :
+    0 <= B => l1 c <= tau =>
+    PolyKVec.infnorm_lt v (B + 1) =>
+    PolyKVec.infnorm_lt (PolyKVec.psmul c v) (tau * B + 1).
+proof.
+move=> hB hc hv; rewrite -PolyKVec.invnttv_ntt_smul /PolyKVec.infnorm_lt allP => k /mem_iota rgk /=.
+rewrite allP => j /mem_iota rgj /=.
+rewrite PolyKVec.invnttv_ntt_smul_k 1:/# /PolyKVec.nttv mapiE 1:/# /= conv Rq_mulC.
+have hvk : forall i, 0 <= i < 256 => `|v.[k].[i]| <= B.
+- move=> i rgi; move: hv; rewrite /PolyKVec.infnorm_lt allP => /(_ k _); 1: by rewrite mem_iota /#.
+  by rewrite /= allP => /(_ i _) /=; [rewrite mem_iota /# | smt()].
+have := conv_coeff_bnd c v.[k] B j _ hvk; 1: smt().
+have : l1 c * B <= tau * B by apply StdOrder.IntOrder.ler_wpmul2r.
+smt().
+qed.
+
 (* NTT/INTT cancellation + polynomial multiplication norm bound:
    invnttv(ntt_smul(ntt c)(nttv s2)) = c * s2 componentwise (convolution
    theorem), and |c * s2|_inf <= ||c||_1 * ||s2||_inf <= tau * Eta = Beta.
@@ -330,16 +347,8 @@ lemma cs2_norm_bound (c : poly) (s2 : polykvec) :
     PolyKVec.infnorm_lt s2 (Eta + 1) =>
     PolyKVec.infnorm_lt (PolyKVec.invnttv (PolyKVec.ntt_smul (ntt c) (PolyKVec.nttv s2))) (Beta + 1).
 proof.
-move=> hc hs2; rewrite /PolyKVec.infnorm_lt allP => k /mem_iota rgk /=.
-rewrite allP => j /mem_iota rgj /=.
-rewrite PolyKVec.invnttv_ntt_smul_k 1:/# /PolyKVec.nttv mapiE 1:/# /= conv Rq_mulC.
-have hEta : 0 <= Eta by have := param_sets; smt().
-have hs2k : forall i, 0 <= i < 256 => `|s2.[k].[i]| <= Eta.
-- move=> i rgi; move: hs2; rewrite /PolyKVec.infnorm_lt allP => /(_ k _); 1: by rewrite mem_iota /#.
-  by rewrite /= allP => /(_ i _) /=; [rewrite mem_iota /# | smt()].
-have := conv_coeff_bnd c s2.[k] Eta j _ hs2k; 1: smt().
-have : l1 c * Eta <= tau * Eta by apply StdOrder.IntOrder.ler_wpmul2r.
-by rewrite /Beta; smt().
+move=> hc hs2; rewrite PolyKVec.invnttv_ntt_smul /Beta.
+by apply smul_norm_bound => //; have := param_sets; smt().
 qed.
 
 (* -------------------------------------------------------------------- *)

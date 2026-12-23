@@ -228,7 +228,7 @@ lemma leak_to_streamK (ir : challenge_ir) (r : rej_ir) :
 proof.
 rewrite /leak_to_stream /sib_leak /bytes_leak /full_leak /pairs_to_leakage /stream /=.
 congr.
-- by rewrite -map_comp -{2}(map_id ir.`1); apply eq_map => b; rewrite /(\o) /= tK.
+- by rewrite -!map_comp -{2}(map_id ir.`1); apply eq_map => b; rewrite /(\o) /= tK.
 rewrite -map_comp (_ : (fun (d : decl) => from_int (nth 0 (decl_to_ints d) 1)) \o
           (fun (p : int * int) => List [Int p.`1; Int p.`2]) = from_int \o snd).
 - by apply fun_ext => p; rewrite /(\o).

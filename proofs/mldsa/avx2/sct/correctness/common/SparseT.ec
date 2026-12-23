@@ -1,5 +1,5 @@
 require import AllCore List IntDiv RealExp StdBigop.
-from Jasmin require import JModel_x86.
+from Jasmin require import JModel_x86 JLeakage.
 from Spec require import GFq Rq Parameters MLDSA_W32_Rep.
 from JazzEC require import Array8 Array256 Array512 WArray1024 WArray2048.
 require import JWordExtra JModelExtra W16extra.
@@ -51,6 +51,47 @@ op positions_of (pos : W32.t Array_tau1.t) (c : poly) =
      to_uint pos.[tau] = np
   /\ perm_eq (map (fun m => to_uint pos.[m]) (range 0 np)) (cpos c Zq.one)
   /\ perm_eq (map (fun m => to_uint pos.[m]) (range np tau)) (cpos c (- Zq.one)).
+
+(* the array built by __challenge_positions, exactly: the +1 positions in
+   increasing order from index 0, the -1 positions in increasing order
+   from index tau - 1 down (so [np, tau) holds rev (cpos c (-1))), np at
+   index tau *)
+op pos_arr (c : poly) : W32.t Array_tau1.t =
+  Array_tau1.init (fun m =>
+    if m < size (cpos c Zq.one) then W32.of_int (nth 0 (cpos c Zq.one) m)
+    else if m < tau then W32.of_int (nth 0 (cpos c (- Zq.one)) (tau - 1 - m))
+    else W32.of_int (size (cpos c Zq.one))).
+
+lemma pos_arr_positions_of (c : poly) : challenge_shape c => positions_of (pos_arr c) c.
+proof.
+move=> [_ hsz]; have ht := tau_bound.
+have hs0 := size_ge0 (cpos c Zq.one); have hs1 := size_ge0 (cpos c (- Zq.one)).
+have hin : forall b i, 0 <= i < size (cpos c b) => 0 <= nth 0 (cpos c b) i < 256.
++ move=> b i hi; have := mem_nth 0 (cpos c b) i hi.
+  by rewrite /ipos mem_filter mem_iota /#.
+have hof : forall x, 0 <= x <= 256 => to_uint (W32.of_int x) = x.
++ by move=> x hx; rewrite W32.of_uintK modz_small /#.
+rewrite /positions_of /=; split.
++ by rewrite /pos_arr Array_tau1.initiE 1:/# /= !ifF 1,2:/# hof /#.
+split.
++ have -> : map (fun m => to_uint (pos_arr c).[m]) (range 0 (size (cpos c Zq.one)))
+            = cpos c Zq.one.
+  + apply (eq_from_nth 0); 1: by rewrite size_map size_range /#.
+    move=> m; rewrite size_map size_range => hm.
+    rewrite (nth_map 0) 1:size_range 1:/# nth_range 1:/# /=.
+    rewrite /pos_arr Array_tau1.initiE 1:/# /= ifT 1:/#; apply hof.
+    by have := hin Zq.one m _; smt().
+  exact perm_eq_refl.
+have -> : map (fun m => to_uint (pos_arr c).[m]) (range (size (cpos c Zq.one)) tau)
+          = rev (cpos c (- Zq.one)).
++ apply (eq_from_nth 0); 1: by rewrite size_map size_range size_rev /#.
+  move=> m; rewrite size_map size_range => hm.
+  rewrite (nth_map 0) 1:size_range 1:/# nth_range 1:/# /= nth_rev 1:/#.
+  rewrite /pos_arr Array_tau1.initiE 1:/# /= ifF 1:/# ifT 1:/# hof.
+  + by have := hin (- Zq.one) (tau - 1 - (size (cpos c Zq.one) + m)) _; smt().
+  by congr; smt().
+by apply perm_eq_sym; apply perm_eq_rev.
+qed.
 
 (* ------------------------------------------------------------------ *)
 (* The product by a challenge, coefficient by coefficient               *)
@@ -191,8 +232,6 @@ op doubled32_of (d : W32.t Array512.t) (s : W32.t Array256.t) =
 
 
 
-lemma eta_le4 : Eta <= 4 by smt(param_sets).
-
 lemma tau_eta : 0 < Eta /\ 0 < tau /\ tau * Eta <= 240 by smt(param_sets).
 
 
@@ -253,10 +292,23 @@ proc; wp; while (condition_group = (offset < 1024)) (1024 - offset).
 by auto => /#.
 qed.
 
-lemma polynomial____challenge_positions_correct (_c : W32.t Array256.t) :
+(* the leak: the array returned *)
+lemma polynomial____challenge_positions_leak :
+  hoare [ M.polynomial____challenge_positions :
+    true ==> res.`1 = [Leak_arrW32 (Array_tau1.to_list res.`2)] ].
+proof.
+proc; wp; while (leak = []).
++ wp; while (leak = []); 1: by auto.
+  wp; call (: true); auto; while (leak = []); 1: by auto.
+  by wp; call (: true); auto.
+by auto.
+qed.
+
+(* the array returned *)
+lemma polynomial____challenge_positions_arr (_c : W32.t Array256.t) :
   hoare [ M.polynomial____challenge_positions :
     challenge = _c /\ wpoly_srng 1 1 _c /\ challenge_shape (lifts_wpoly _c)
-    ==> positions_of res (lifts_wpoly _c) ].
+    ==> res.`2 = pos_arr (lifts_wpoly _c) ].
 proof.
 proc.
 wp; while (0 <= j <= 256 /\ j %% 8 = 0 /\ offset = 4 * j /\ condition_group = (offset < 1024)
@@ -389,35 +441,38 @@ have hnpv : to_uint np0 = size (cpos (lifts_wpoly _c) Zq.one) by rewrite hnp hj.
 have hs0 := size_ge0 (cpos (lifts_wpoly _c) Zq.one).
 have hs1 := size_ge0 (cpos (lifts_wpoly _c) (- Zq.one)).
 have ht := tau_bound.
-rewrite /positions_of /=.
-split.
-+ rewrite Array_tau1.get_setE 1:/# /= W2u32.to_uint_truncateu32 hnpv modz_small //.
-  smt().
-split.
-+ have -> : map (fun m => to_uint pos0.[tau <- truncateu32 np0].[m])
-              (range 0 (size (cpos (lifts_wpoly _c) Zq.one))) = cpos (lifts_wpoly _c) Zq.one.
-  + apply (eq_from_nth 0); 1: by rewrite size_map size_range /#.
-    move=> m; rewrite size_map size_range => hm.
-    rewrite (nth_map 0) 1:size_range 1:/# nth_range 1:/# /=.
-    by rewrite Array_tau1.get_setE 1:/# ifF 1:/# hP /#.
-  exact perm_eq_refl.
-have -> : map (fun m => to_uint pos0.[tau <- truncateu32 np0].[m])
-            (range (size (cpos (lifts_wpoly _c) Zq.one)) tau)
-          = rev (cpos (lifts_wpoly _c) (- Zq.one)).
-+ apply (eq_from_nth 0); 1: by rewrite size_map size_range size_rev /#.
-  move=> m; rewrite size_map size_range => hm.
-  rewrite (nth_map 0) 1:size_range 1:/# nth_range 1:/# /= nth_rev 1:/#.
-  rewrite Array_tau1.get_setE 1:/# ifF 1:/#.
-  have := hN (tau - 1 - (size (cpos (lifts_wpoly _c) Zq.one) + m)) _; 1: smt().
-  by rewrite (_ : tau - 1 - (tau - 1 - (size (cpos (lifts_wpoly _c) Zq.one) + m)) =
-                  size (cpos (lifts_wpoly _c) Zq.one) + m) 1:#ring => ->; congr; smt().
-by apply perm_eq_sym; apply perm_eq_rev.
+apply Array_tau1.tP => m hm; rewrite /pos_arr Array_tau1.initiE //= Array_tau1.get_setE 1:/#.
+case: (m = tau) => [-> /= | hne].
++ rewrite ifF 1:/#; apply W32.to_uint_eq.
+  by rewrite W2u32.to_uint_truncateu32 hnpv W32.of_uintK.
+case: (m < size (cpos (lifts_wpoly _c) Zq.one)) => hm1.
++ apply W32.to_uint_eq; rewrite hP 1:/# W32.of_uintK modz_small //.
+  have := mem_nth 0 (cpos (lifts_wpoly _c) Zq.one) m _; 1: smt().
+  by rewrite /ipos mem_filter mem_iota /#.
+rewrite ifT 1:/#; apply W32.to_uint_eq; rewrite W32.of_uintK.
+have := hN (tau - 1 - m) _; 1: smt().
+rewrite (_ : tau - 1 - (tau - 1 - m) = m) 1:#ring => ->; rewrite modz_small //.
+have := mem_nth 0 (cpos (lifts_wpoly _c) (- Zq.one)) (tau - 1 - m) _; 1: smt().
+by rewrite /ipos mem_filter mem_iota /#.
+qed.
+
+lemma polynomial____challenge_positions_correct (_c : W32.t Array256.t) :
+  hoare [ M.polynomial____challenge_positions :
+    challenge = _c /\ wpoly_srng 1 1 _c /\ challenge_shape (lifts_wpoly _c)
+    ==> res.`2 = pos_arr (lifts_wpoly _c)
+     /\ res.`1 = [Leak_arrW32 (Array_tau1.to_list (pos_arr (lifts_wpoly _c)))]
+     /\ positions_of res.`2 (lifts_wpoly _c) ].
+proof.
+conseq (polynomial____challenge_positions_arr _c) polynomial____challenge_positions_leak.
+by move=> &m [#] _ _ hcs r [h1 h2]; rewrite h2 h1 /=; apply pos_arr_positions_of.
 qed.
 
 lemma polynomial____challenge_positions_ph (_c : W32.t Array256.t) :
   phoare [ M.polynomial____challenge_positions :
     challenge = _c /\ wpoly_srng 1 1 _c /\ challenge_shape (lifts_wpoly _c)
-    ==> positions_of res (lifts_wpoly _c) ] = 1%r.
+    ==> res.`2 = pos_arr (lifts_wpoly _c)
+     /\ res.`1 = [Leak_arrW32 (Array_tau1.to_list (pos_arr (lifts_wpoly _c)))]
+     /\ positions_of res.`2 (lifts_wpoly _c) ] = 1%r.
 proof.
 by conseq polynomial____challenge_positions_ll (polynomial____challenge_positions_correct _c).
 qed.
@@ -428,7 +483,7 @@ qed.
 
 lemma polynomial____double_16_ll : islossless M.polynomial____double_16.
 proof.
-proc; while (inc = 16) (inc - i); 1: by move=> z; auto => /#.
+proc; while true (16 - i); 1: by move=> z; auto => /#.
 by auto => /#.
 qed.
 
@@ -437,7 +492,7 @@ lemma polynomial____double_16_correct (_s : W32.t Array256.t) :
     polynomial = _s /\ wpoly_srng Eta Eta _s ==> doubled16_of res _s ].
 proof.
 proc.
-while (0 <= i <= 16 /\ inc = 16 /\ zeros = set0_256 /\ polynomial = _s
+while (0 <= i <= 16 /\ zeros = set0_256 /\ polynomial = _s
   /\ wpoly_srng Eta Eta _s
   /\ forall t, 0 <= t < 16 * i =>
           W16.to_sint (PW256.lane16 doubled t) = - W32.to_sint _s.[t]
@@ -454,7 +509,7 @@ while (0 <= i <= 16 /\ inc = 16 /\ zeros = set0_256 /\ polynomial = _s
   rewrite (_ : (512 + 32 * i{hr}) %/ 2 = 256 + 16 * i{hr}) 1:/#.
   rewrite (_ : 32 * i{hr} %/ 2 = 16 * i{hr}) 1:/#.
   have hsr : forall k, 0 <= k < 256 => -4 <= to_sint _s.[k] <= 4.
-  + by move=> k hk; move: hs; rewrite /wpoly_srng allP => /(_ k hk) /=; smt(eta_le4).
+  + by move=> k hk; move: hs; rewrite /wpoly_srng allP => /(_ k hk) /=; smt(eta_bound).
   case: (t < 16 * i{hr}) => ht.
   + by rewrite !ifF 1..4:/#; apply H.
   rewrite ifF 1:/# ifT 1:/# ifT 1:/# W16u16.map2bE 1:/# W16u16.get_zero !hl 1,2:/# /=.
@@ -478,7 +533,7 @@ proof. by conseq polynomial____double_16_ll (polynomial____double_16_correct _s)
 
 lemma polynomial____double_32_ll : islossless M.polynomial____double_32.
 proof.
-proc; while (inc = 32) (inc - i); 1: by move=> z; auto => /#.
+proc; while true (32 - i); 1: by move=> z; auto => /#.
 by auto => /#.
 qed.
 
@@ -487,7 +542,7 @@ lemma polynomial____double_32_correct (_s : W32.t Array256.t) :
     polynomial = _s /\ wpoly_srng 4095 4096 _s ==> doubled32_of res _s ].
 proof.
 proc.
-while (0 <= i <= 32 /\ inc = 32 /\ zeros = set0_256 /\ polynomial = _s
+while (0 <= i <= 32 /\ zeros = set0_256 /\ polynomial = _s
   /\ wpoly_srng 4095 4096 _s
   /\ forall t, 0 <= t < 8 * i =>
           W32.to_sint doubled.[t] = - W32.to_sint _s.[t]
@@ -698,7 +753,7 @@ lemma polynomial____sparse_multiply_16_ok
     doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s ==> prod_ok res _s _pos 256 ].
 proof.
 proc.
-seq 6 : (doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
+seq 5 : (doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
   /\ to_uint n_plus = to_uint _pos.[tau] /\ chunk = 0).
 + by auto => />; rewrite /SLH64.protect_64 W2u32.to_uint_zeroextu64.
 while (0 <= chunk <= 2 /\ doubled = _d /\ positions = _pos /\ prod_pre _d _pos _s
@@ -895,7 +950,7 @@ lemma polynomial____sparse_multiply_32_ok
     doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s ==> prod_ok res.`1 _s _pos 256 ].
 proof.
 proc.
-seq 5 : (doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s
+seq 4 : (doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s
   /\ to_uint n_plus = to_uint _pos.[tau] /\ chunk = 0).
 + by auto => />; rewrite /SLH64.protect_64 W2u32.to_uint_zeroextu64.
 while (0 <= chunk <= 4 /\ doubled = _d /\ positions = _pos /\ prod_pre32 _d _pos _s

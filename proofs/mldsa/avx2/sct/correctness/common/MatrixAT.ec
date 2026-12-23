@@ -195,15 +195,17 @@ rewrite /wpolymat_urng KLMatrix.allP => i rgi.
 by rewrite hent // Apoly_urng.
 qed.
 
+(* the code's matrix is the spec's ExpandA, and its leak is [matA_leak] *)
 phoare matrix_A_correct _rho :
     [ M.sample____matrix_A : arg = _rho ==>
-        liftu_wpolymat (mat_unflatten256 res) = expandA (Bytes32.of_list (to_list _rho))
-     /\ wpolymat_urng (mat_unflatten256 res) q] = 1%r.
+        res.`1 = matA_leak _rho
+     /\ liftu_wpolymat (mat_unflatten256 res.`2) = expandA (Bytes32.of_list (to_list _rho))
+     /\ wpolymat_urng (mat_unflatten256 res.`2) q] = 1%r.
 proof.
 conseq (sample____matrix_A_ll stream_ok_all)
        (sample____matrix_A_P _rho (stream_ok_all _rho)) => //.
-move=> &hr _ r; split=> [[_ //] | [_ hv]].
-by split => //; apply A_valid_specE.
+move=> &hr _ r; split=> [[_ //] | [_ [hl hv]]].
+by rewrite hl hv /=; apply A_valid_specE.
 qed.
 
 end MatrixAT.

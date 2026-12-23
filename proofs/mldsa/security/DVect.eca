@@ -1,7 +1,7 @@
 (* Lifting DRing to vectors *)
 
 require import AllCore IntDiv Distr List Nat Finite.
-require MatPlus DRing.
+require MatPlus DRing ListExtra.
 
 clone import DRing as DR.
 import RqRing.
@@ -108,40 +108,15 @@ qed.
    (None when all of them are accepted). This is the data leaked by a
    short-circuit cascade of n tests; out-of-range entries are zero (getv0E). *)
 op first_fail (ok : Rq -> bool) (n : int) (v : vector) : int option =
-  let i = find (fun i => !ok v.[i]) (range 0 n) in
-  if i < n then Some i else None.
-
-lemma first_fail_has ok n v :
-  (find (fun i => !ok v.[i]) (range 0 n) < n) = has (fun i => !ok v.[i]) (range 0 n).
-proof. by rewrite has_find size_range; smt(find_ge0). qed.
+  ListExtra.first_fail (fun i => !ok v.[i]) n.
 
 lemma first_fail_None ok n v :
   first_fail ok n v = None <=> forall i, 0 <= i < n => ok v.[i].
-proof.
-rewrite /first_fail /= first_fail_has.
-case: (has (fun i => !ok v.[i]) (range 0 n)) => /=.
-- by move/hasP => [i] []; rewrite mem_range /#.
-by rewrite hasPn => hall i rg_i; have := hall i _; [by rewrite mem_range|smt()].
-qed.
-
-lemma first_fail_Some ok n v i :
-  first_fail ok n v = Some i =>
-  0 <= i < n /\ !ok v.[i] /\ forall j, 0 <= j < i => ok v.[j].
-proof.
-rewrite /first_fail /= first_fail_has.
-case: (has (fun i => !ok v.[i]) (range 0 n)) => //= hh.
-have hf := hh; rewrite has_find size_range in hf.
-have := nth_find 0 (fun i => !ok v.[i]) (range 0 n) hh.
-rewrite nth_range /=; 1: smt(find_ge0).
-move => nok <-; split; 1: smt(find_ge0).
-split => // j rg_j.
-have := before_find 0 (fun i => !ok v.[i]) (range 0 n) j _; 1: smt(find_ge0).
-by rewrite nth_range /= /#.
-qed.
+proof. by rewrite /first_fail (ListExtra.first_fail_noneP (fun i => !ok v.[i]) n). qed.
 
 lemma first_fail_range ok n v i :
   first_fail ok n v = Some i => 0 <= i < n.
-proof. by move/first_fail_Some. qed.
+proof. exact (ListExtra.first_fail_bound (fun i => !ok v.[i]) n). qed.
 
 (* The cascade of norm tests accepts iff the infinity norm is small *)
 lemma first_fail_norm a n v :
@@ -372,15 +347,7 @@ qed.
 lemma first_fail_SomeE ok n v i :
   first_fail ok n v = Some i <=>
   (0 <= i < n /\ !ok v.[i] /\ forall j, 0 <= j < i => ok v.[j]).
-proof.
-split; 1: exact first_fail_Some.
-move=> [rg_i [nok_i ok_lt]].
-case _: (first_fail ok n v) => [/first_fail_None h | i' /first_fail_Some [rg_i' [nok_i' ok_lt']]].
-- by have := h i rg_i.
-case: (i' < i) => [lt_i'i | /lezNgt le_ii']; 1: by have := ok_lt i' _ => // /#.
-case: (i < i') => [lt_ii' | /lezNgt le_i'i]; 1: by have := ok_lt' i _ => // /#.
-by rewrite (_ : i' = i) 1:/#.
-qed.
+proof. by rewrite /first_fail (ListExtra.first_fail_someP (fun i => !ok v.[i]) n). qed.
 
 (* The coordinates of [y] are independent: probability of the outcome
    [Some i] of the cascade on [y + v], for [y] sampled in [dvector d n] *)

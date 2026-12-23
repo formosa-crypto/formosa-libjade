@@ -34,6 +34,23 @@
         "type": "github"
       }
     },
+    "jasmin-main": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796723087,
+        "narHash": "sha256-G8i9c+243uaoNfUrlAV4KIR3/WQDEusMt02LCYLVSFY=",
+        "owner": "jasmin-lang",
+        "repo": "jasmin-compiler",
+        "rev": "0d41f6c8eb8eeec01df7a59f89a764c60f1b9cfe",
+        "type": "gitlab"
+      },
+      "original": {
+        "owner": "jasmin-lang",
+        "repo": "jasmin-compiler",
+        "rev": "0d41f6c8eb8eeec01df7a59f89a764c60f1b9cfe",
+        "type": "gitlab"
+      }
+    },
     "jasmin-safety": {
       "flake": false,
       "locked": {
@@ -234,6 +251,7 @@
           "opam-nix",
           "flake-utils"
         ],
+        "jasmin-main": "jasmin-main",
         "jasmin-safety": "jasmin-safety",
         "nixpkgs": [
           "opam-nix",

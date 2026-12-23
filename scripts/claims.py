@@ -9,7 +9,10 @@ Usage:  claims.py
       operations, and the security theorem of the specification: the
       generic theorem, and its instance for each parameter set it covers:
       the theorem restated for the set, in a file that clones the theory of
-      the generic theorem
+      the generic theorem. Its corollaries ([[spec_security.corollaries]])
+      are the same theorem in other games: each has the difference of its
+      game with the one of the theorem (game), its generic statement and its
+      instances, as the theorem has
   src/<prim>/<target>/<profile>/<set>/meta.toml
       an implementation: the properties it claims and its provable security
       (provsec, "functional": correctness and the instance of the security
@@ -116,6 +119,33 @@ def instance(base, ref, theorem, dirs):
     return lemma(base, ref, dirs)
 
 
+def statement(meta, st, sets, dirs, errors):
+    """{theorem, instances} of the statement st = {theorem, instances} of
+    the meta.toml file meta: a generic theorem and its instances, for
+    parameter sets among sets (nothing when dirs is None: the lemmas are
+    not looked up)"""
+    insts = st.get("instances", {})
+    for p in insts:
+        if p not in sets:
+            errors.append(f"{rel(meta)}: an instance for {p}, no such parameter set")
+    out = {}
+    if dirs is None:
+        return out
+    try:
+        out["theorem"] = lemma(meta.parent, st["theorem"], dirs)
+    except Error as e:
+        errors.append(str(e))
+        return out
+    out["instances"] = {}
+    for p in sets:
+        if p in insts:
+            try:
+                out["instances"][p] = instance(meta.parent, insts[p], out["theorem"], dirs)
+            except Error as e:
+                errors.append(str(e))
+    return out
+
+
 def spec(meta, dirs, errors):
     s = load(meta)
     out = {"primitive": s["primitive"], "standard": s["standard"],
@@ -128,22 +158,16 @@ def spec(meta, dirs, errors):
         insts = sec.get("instances", {})
         out["security"] = {k: sec[k] for k in ("notion", "leakage", "assumptions") if k in sec}
         out["security"]["parameter_sets"] = [p for p in s["parameter_sets"] if p in insts]
-        for p in insts:
-            if p not in s["parameter_sets"]:
-                errors.append(f"{rel(meta)}: an instance for {p}, no such parameter set")
-        if dirs is not None:
-            try:
-                theorem = lemma(meta.parent, sec["theorem"], dirs)
-                out["security"]["theorem"] = theorem
-                out["security"]["instances"] = {}
-                for p in out["security"]["parameter_sets"]:
-                    try:
-                        out["security"]["instances"][p] = instance(meta.parent, insts[p],
-                                                                   theorem, dirs)
-                    except Error as e:
-                        errors.append(str(e))
-            except Error as e:
-                errors.append(str(e))
+        out["security"].update(statement(meta, sec, s["parameter_sets"], dirs, errors))
+        corollaries = []
+        for c in sec.get("corollaries", []):
+            if not c.get("game") or "theorem" not in c:
+                errors.append(f"{rel(meta)}: a corollary without game or theorem")
+            else:
+                corollaries.append({"game": c["game"], **statement(
+                    meta, c, s["parameter_sets"], dirs, errors)})
+        if corollaries and dirs is not None:
+            out["security"]["corollaries"] = corollaries
     return out
 
 

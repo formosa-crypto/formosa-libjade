@@ -47,11 +47,14 @@ op ( \sx ) (w1 w2 : W32.t) =
   W64.( * ) (W2u32.sigextu64 w1) (W2u32.sigextu64 w2).
 
 (* ==================================================================== *)
-op mmr (u w : W32.t) =
-  let a = u \sx w in
+(* Montgomery reduction of a 64-bit value; mmr is its instance on a
+   product. The dot product reduces a sum of products with mred. *)
+op mred (a : W64.t) : W32.t =
   let t = W2u32.truncateu32 (a * W64.of_int 58728449) in
   let t = t \sx W32.of_int 8380417 in
   W2u32.truncateu32 ((a - t) `>>>` 32).
+
+op mmr (u w : W32.t) = mred (u \sx w).
 
 (* ==================================================================== *)
 (* Interpretation of word-level data                                    *)
@@ -95,160 +98,6 @@ proof. by rewrite /mrepr modz_mod. qed.
 (* ==================================================================== *)
 (* Montgomery multiply-reduce: congruence and bound                     *)
 (* ==================================================================== *)
-(* master lemma: the word-level mmr computes the exact integer
-   (u*z - T*q) / 2^32, where T is the (signed) low-word multiplier *)
-lemma mmr_svalE (u z : W32.t) :
-  sval (mmr u z)
-    = (sval u * sval z
-        - sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q)
-      %/ 2^32.
-proof.
-rewrite /mmr /=.
-have hA : W64.to_uint (u \sx z) = (sval u * sval z) %% W64.modulus.
-- by rewrite /(\sx) W64.to_uintM /sigextu64 !W64.of_uintK modzMml modzMmr.
-have hT64 : W64.to_uint
-    (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449) \sx W32.of_int 8380417)
-  = (sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q)
-    %% W64.modulus.
-- rewrite /(\sx) W64.to_uintM /sigextu64 !W64.of_uintK modzMml modzMmr.
-  have -> // : sval (W32.of_int 8380417) = q.
-  rewrite W32.to_sintK_small.
-  - by rewrite /=.
-  by rewrite /q.
-rewrite W32.to_sintE W2u32.to_uint_truncateu32 W64.to_uint_shr //.
-rewrite W64.to_uintD W64.to_uintN hA hT64.
-have -> : (sval u * sval z %% JModel_x86.ptr_modulus +
-    (- sval (truncateu32 ((u \sx z) * of_int 58728449)) * q %%
-       JModel_x86.ptr_modulus) %%
-    JModel_x86.ptr_modulus) %% JModel_x86.ptr_modulus
-  = (sval u * sval z - sval (truncateu32 ((u \sx z) * of_int 58728449)) * q)
-    %% JModel_x86.ptr_modulus.
-- by smt(modzBm modz_mod modzNm modzDml modzDmr).
-rewrite (: JModel_x86.ptr_modulus = 2^64) 1:// (: W32.modulus = 2^32) 1://.
-rewrite modz_pow2_div 1:// (: 64 - 32 = 32) 1:// modz_mod.
-have c1 : `|sval u| <= 2147483648.
-- by have := W32.to_sint_cmp u => /= /#.
-have c2 : `|sval z| <= 2147483648.
-- by have := W32.to_sint_cmp z => /= /#.
-have c3 : `|sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449))| <= 2147483648.
-- by have := W32.to_sint_cmp (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) => /= /#.
-have habs : `|sval u * sval z| <= 2147483648 * 2147483648.
-- by rewrite normrM; apply IntOrder.ler_pmul; smt(IntOrder.normr_ge0).
-have habsT : `|sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q|
-    <= 2147483648 * q.
-- rewrite normrM (: `|q| = q) 1:/q //.
-  by apply IntOrder.ler_pmul; smt(IntOrder.normr_ge0).
-rewrite /W32.smod /=.
-smt().
-qed.
-
-lemma mmr_mont (u z : W32.t) :
-  (2^32 * sval (mmr u z)) %% q = (sval u * sval z) %% q.
-proof.
-have hA : W64.to_uint (u \sx z) = (sval u * sval z) %% W64.modulus.
-- by rewrite /(\sx) W64.to_uintM /sigextu64 !W64.of_uintK modzMml modzMmr.
-have hu : W32.to_uint (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449))
-    = (sval u * sval z * 58728449) %% 2^32.
-- rewrite W2u32.to_uint_truncateu32 W64.to_uintM hA W64.of_uintK.
-  rewrite modzMml modzMmr (: W64.modulus = 2^64) 1:// (: W32.modulus = 2^32) 1://.
-  by rewrite modz_dvd_pow 1://.
-have hT : sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) %% 2^32
-    = (sval u * sval z * 58728449) %% 2^32.
-- rewrite W32.to_sintE /W32.smod /=.
-  by case (2147483648 <= W32.to_uint (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449))) => _;
-       rewrite hu; smt().
-have hdvd : 2^32 %|
-    (sval u * sval z - sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q).
-- rewrite dvdzE.
-  rewrite -modzBm -(modzMml (sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449))) q) hT.
-  rewrite (modzMml (sval u * sval z * 58728449) q) modzBm.
-  have -> : sval u * sval z - sval u * sval z * 58728449 * q
-          = (sval u * sval z) * (1 - 58728449 * q) by ring.
-  rewrite -modzMmr.
-  have -> : (1 - 58728449 * q) %% W32.modulus = 0.
-  - by rewrite /q /=.
-  by rewrite /=.
-rewrite mmr_svalE.
-have -> : 2^32 * ((sval u * sval z
-      - sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q) %/ 2^32)
-  = sval u * sval z - sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q.
-- by rewrite mulzC divzK.
-rewrite -modzBm modzMl /=.
-by rewrite modz_mod.
-qed.
-
-lemma mmr_small (u z : W32.t) :
-  2 * `|sval z| < q => `|sval (mmr u z)| < q.
-proof.
-move=> hz.
-rewrite mmr_svalE.
-have c1 : `|sval u| <= 2147483648.
-- by have := W32.to_sint_cmp u => /= /#.
-have hsz : `|sval z| <= 4190208.
-- by move: hz; rewrite /q /#.
-have habs : `|sval u * sval z| <= 2147483648 * 4190208.
-- rewrite normrM.
-  apply IntOrder.ler_pmul.
-  - by apply IntOrder.normr_ge0.
-  - by apply IntOrder.normr_ge0.
-  - by apply c1.
-  by apply hsz.
-have c3 : `|sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449))| <= 2147483648.
-- by have := W32.to_sint_cmp (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) => /= /#.
-have hq : `|q| = q.
-- by rewrite /q.
-have habsT : `|sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q|
-    <= 2147483648 * q.
-- rewrite normrM hq.
-  apply IntOrder.ler_pmul.
-  - by apply IntOrder.normr_ge0.
-  - by rewrite /q.
-  - by apply c3.
-  by done.
-(* bound the dividend, then conclude by monotonicity of division:
-   no division reasoning is left to the provers *)
-have hDu : sval u * sval z
-    - sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q
-    <= 26995211632640000.
-- by move: habs habsT; rewrite /q /#.
-have hDl : -26995211632640000
-    <= sval u * sval z
-       - sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q.
-- by move: habs habsT; rewrite /q /#.
-have hup := leq_div2r (2^32)
-  (sval u * sval z - sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q)
-  26995211632640000 hDu _.
-- by apply expr_ge0.
-have hdn := leq_div2r (2^32) (-26995211632640000)
-  (sval u * sval z - sval (W2u32.truncateu32 ((u \sx z) * W64.of_int 58728449)) * q)
-  hDl _.
-- by apply expr_ge0.
-move: hup hdn.
-rewrite (: 26995211632640000 %/ 2^32 = 6285312) 1://.
-rewrite (: (-26995211632640000) %/ 2^32 = -6285313) 1://.
-move=> hup hdn.
-apply (IntOrder.ler_lt_trans 6285313).
-- rewrite IntOrder.ler_norml.
-  split.
-  - by apply hdn.
-  move=> _.
-  apply (IntOrder.ler_trans 6285312).
-  - by apply hup.
-  by done.
-by rewrite /q.
-qed.
-
-(* Montgomery reduction of a 64-bit value: mmr is its instance on a
-   product, mmr u w = mred (u \sx w). The dot product reduces a sum of
-   products with it. *)
-op mred (a : W64.t) : W32.t =
-  let t = W2u32.truncateu32 (a * W64.of_int 58728449) in
-  let t = t \sx W32.of_int 8380417 in
-  W2u32.truncateu32 ((a - t) `>>>` 32).
-
-lemma mmr_mred (u w : W32.t) : mmr u w = mred (u \sx w).
-proof. by []. qed.
-
 (* the exact reading of mred: with |a| <= 2^62, the low-word multiplier t
    makes a - t*q divisible by 2^32, and mred a is the exact quotient *)
 lemma mred_exact (a : W64.t) : `|W64.to_sint a| <= 2^62 => exists t,
@@ -290,7 +139,7 @@ have hb : `|sval u * sval z| <= 2^62.
 have hp : W64.to_sint (u \sx z) = sval u * sval z.
 + rewrite /(\sx) /sigextu64 W64.of_intM W64.to_sintK_small //.
   by move: hb => /=; smt().
-by rewrite mmr_mred -hp; apply mred_exact; rewrite hp.
+by rewrite /mmr -hp; apply mred_exact; rewrite hp.
 qed.
 
 (* the product bound: wide operands are fine as long as their product  *)
@@ -318,6 +167,17 @@ lemma mred_mont (a : W64.t) : `|W64.to_sint a| <= 2^62 =>
 proof.
 move=> ha; have [t [_ ->]] := mred_exact a ha.
 by rewrite -modzBm modzMl /= modz_mod.
+qed.
+
+lemma mmr_mont (u z : W32.t) :
+  (2^32 * sval (mmr u z)) %% q = (sval u * sval z) %% q.
+proof. by have [t [_ ->]] := mmr_exact u z; rewrite -modzBm modzMl /= modz_mod. qed.
+
+lemma mmr_small (u z : W32.t) :
+  2 * `|sval z| < q => `|sval (mmr u z)| < q.
+proof.
+move=> hz; have := mmr_bnd_prod u z (2^31 * `|sval z|) _; 2: by move: hz; rewrite /q /=; smt().
+by rewrite normrM ler_wpmul2r 1:normr_ge0; have := W32.to_sint_cmp u => /= /#.
 qed.
 
 (* 2^32 is invertible mod q (q odd): cancellation *)
